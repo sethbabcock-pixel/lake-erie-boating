@@ -392,5 +392,38 @@
       "source:nws",
       "agent:devops-sre"
     ]
+  },
+  {
+    "key": "enforce-csp-frame-src",
+    "title": "Enforce CSP frame-src after clean reports",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "safety",
+    "owner": "devops-sre",
+    "summary": "frame-src is report-only in worker.js. Promote only that directive to the enforced CSP after two weeks of /api/csp-report review, then smoke-test ads, consent, Stripe and every cam provider on a preview deploy. Steps in docs/security/backlog.md. security-engineer review.",
+    "links": [
+      "area:infra",
+      "area:cams",
+      "area:ads",
+      "agent:devops-sre",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "test-marine-cams-cleans-legacy-custom-cams",
+    "title": "Test that /marine/cams cleans hostile legacy custom cams",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "safety",
+    "owner": "qa-engineer",
+    "summary": "From the PR #108 security review. Seed KV site:config with old custom cams (javascript:/data:/http: image or link, path-like yt id) and assert the public /marine/cams response drops or cleans them. That read path, via normalizeCustomCam, is what protects the public site; only its unit pieces are tested today.",
+    "links": [
+      "area:cams",
+      "area:admin",
+      "agent:qa-engineer",
+      "agent:security-engineer"
+    ]
   }
 ]
