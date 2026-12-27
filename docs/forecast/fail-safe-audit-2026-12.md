@@ -4,7 +4,7 @@
 
 **Yes, in several ways.** This breaks standing rule 1 (never call GO on missing or stale data). Alerts are handled safely; the forecasts and the marine text are not.
 
-"Tested" means reproduced against the real code with every network call stubbed. None of these was seen live: on Dec 27 all feeds were healthy. Line numbers are in `functions/marine/conditions.js` unless noted.
+"Tested" means reproduced against the real code with every network call stubbed. Findings 1 to 12 were not seen live: on Dec 27 all feeds were healthy. Finding 13, added after the audit, is live today. Line numbers are in `functions/marine/conditions.js` unless noted.
 
 | # | Severity | How GO gets through | Where | Evidence | Ticket |
 |---|---|---|---|---|---|
@@ -20,9 +20,11 @@
 | 10 | Low to medium | **A brief outage is saved** for searched points: "not marine" for 7 days, a default office for 60 days. | 1347, 1408-1409 | Tested that both records are stored and outlive recovery. That the wrong office then triggers #1 is inferred. | `dont-cache-failed-point-lookups` |
 | 11 | Low | **An open tab keeps its GO.** The homepage doesn't refresh or show an age. | `src/App.jsx:499`, `src/Landing.jsx:676`, `src/summary.js:11` | Code reading only. | `trust-states-stale-offline-failed` |
 | 12 | Low | **Alerts edge cases.** An old 200 response counts as checked; with alerts down, days beyond 48 h can stay GO (deliberate). | 924-928, 1072, 1098-1102 | Code reading only. | Watch; no ticket yet |
+| 13 | High | **Official waves written as "ft" aren't read.** `periodWaveFt` matches only "feet" and "foot", so the wave floor is skipped even when every feed is healthy. Also reported in PR #131, which estimates about 20 spots. | 1434 | Pattern checked against live text: "Seas 3 to 4 ft" (AMZ364, Tybee) reads as no waves. Effect on verdicts not measured yet. | `read-wave-heights-written-as-ft` |
 
 ## Recommended fix order
 
+0. **Read "ft" as well as "feet"** (13). It's the smallest fix and the only gap here that is open on a normal day.
 1. **GO only if the current hour is rated GO** (the rule GO emails already use, line 2425). By code reading this closes 2, 4, 5 and 8 on the page. It only adds caution.
 2. Missing, unparsed or stale marine text caps the call at CAUTION and says why (1).
 3. Match text periods by name and issue time (3).

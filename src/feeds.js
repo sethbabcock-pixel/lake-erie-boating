@@ -42,7 +42,7 @@ export const FEEDS = [
   { ...NWS, id: "nws-marine-text", label: "NWS marine text forecast", endpoint: "/products/types/{NSH|CWF}/locations/{office}", code: `${CONDITIONS}: fetchMarineText, applyMarineWaveFloor`,
     provides: "Official open-water waves, which raise the calmer near-ramp grid waves",
     role: "floor", failsafe: "gap", ticket: "verdict-no-go-without-marine-text", limitMin: null, areas: ["verdicts", "alerts", "seo"], probe: "nws-marine-text",
-    onFailure: "The wave floor disappears without a reason, so a NO-GO can become GO on the page, tiles, week and emails. Its age is never checked." },
+    onFailure: "The wave floor disappears without a reason, so a NO-GO can become GO on the page, tiles, week and emails. Its age is never checked. Wave heights written as \"ft\" aren't read at all (`read-wave-heights-written-as-ft`)." },
   { ...NWS, id: "nws-marine-zone", label: "NWS structured zone forecast", endpoint: "/zones/marine/{zone}/forecast", code: `${CONDITIONS}: fetchMarineForecast`,
     provides: "First choice for marine periods, though NWS rarely fills it",
     role: "floor", failsafe: "ok", limitMin: null, areas: ["verdicts"], probe: "nws-marine-text",

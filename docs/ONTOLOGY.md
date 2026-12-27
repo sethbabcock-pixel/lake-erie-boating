@@ -27,7 +27,7 @@ flowchart LR
 | NWS day/night forecast | Wind falls back to the current hour of the hourly forecast, which can be lower than the top of the daily range. | `verdict-no-go-without-rated-hour` |
 | NWS hourly forecast | The hour strip disappears without a reason, and gusts and storms drop out of the headline, so it can say GO while the directory says NO-GO. | `verdict-no-go-without-rated-hour` |
 | NWS forecast grid | Tiles show No data and the week disappears, but the headline can still say GO without mentioning that gusts are missing. | `verdict-no-go-without-rated-hour` |
-| NWS marine text forecast | The wave floor disappears without a reason, so a NO-GO can become GO on the page, tiles, week and emails. Its age is never checked. | `verdict-no-go-without-marine-text` |
+| NWS marine text forecast | The wave floor disappears without a reason, so a NO-GO can become GO on the page, tiles, week and emails. Its age is never checked. Wave heights written as "ft" aren't read at all (`read-wave-heights-written-as-ft`). | `verdict-no-go-without-marine-text` |
 | NWS marine zone lookup | A searched point reads "not boatable water", and that wrong answer is kept for 7 days. Built-in launches are unaffected. | `dont-cache-failed-point-lookups` |
 | NDBC buoy wind and waves | Next station, then the forecast, with "No live buoy here". If the newest row lacks a wave value, a recent rough reading is ignored. | `use-latest-buoy-wave-value` |
 | NDBC water temperature | Falls back to a temperature in the NWS text. Without that too, the cold-water warning disappears silently. | `say-when-water-temperature-is-missing` |

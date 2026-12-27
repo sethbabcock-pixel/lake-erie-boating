@@ -1,5 +1,22 @@
 [
   {
+    "key": "read-wave-heights-written-as-ft",
+    "title": "Read NWS wave heights written as \"ft\", not only \"feet\"",
+    "type": "bug",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "periodWaveFt matches only feet/foot. Live coastal forecasts say \"Seas 3 to 4 ft\" (AMZ364 and ANZ338, checked 2026-12-27), so the official wave floor is silently skipped there and waves can be under-called. Done when: ft, feet and foot all parse, including \"building to\" and line-wrapped text; tests use real text from each product type; before/after verdicts are listed for every spot. marine-data-scientist must approve.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "feed:nws-marine-text",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
     "key": "verdict-no-go-without-marine-text",
     "title": "No GO when the NWS marine text is missing, unparsed or stale",
     "type": "bug",
@@ -854,7 +871,7 @@
     "status": "todo",
     "track": "ops",
     "owner": "devops-sre",
-    "summary": "Free-tier searchable logs for the 'worker error' lines and cron invocations captured by SIB-4. Deploy config change; confirm the free daily quota first.",
+    "summary": "Free-tier searchable logs for the 'worker error' lines and cron invocations captured by SIB-4. Deploy config change; confirm the free daily quota first. Request logs record full URLs, including /unsubscribe tokens, so security-engineer reviews redaction or sampling before this is enabled. Until then, IndexNow writes its last result to the KV key indexnow:last.",
     "links": [
       "area:infra",
       "agent:devops-sre"
@@ -889,6 +906,55 @@
       "area:alerts",
       "source:nws",
       "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "weekend-email-explains-stale-forecast-caution",
+    "title": "Weekend email explains a CAUTION caused by a stale forecast",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "Since PR #99, fetchWeeks drops GO days to CAUTION (stale: true) when the NWS grid is 18 h+ old, but the weekend email's day cell shows CAUTION next to calm wind and waves with no reason. Add a line such as 'forecast not updated in N h; check before you go' when d.stale is set (functions/digest.js). Copy reviewed by marine-data-scientist.",
+    "links": [
+      "pr:99",
+      "area:alerts",
+      "area:verdicts",
+      "source:nws",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "mark-stale-capped-hours-and-days-on-the-spot-page",
+    "title": "Mark stale-capped hours and days on the spot page",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "The API flags hourly and week rows capped to CAUTION by an overdue forecast with stale: true (PR #99), but nothing in src/ reads it. Add a small marker or tooltip ('capped: forecast out of date') so a CAUTION hour isn't read as marginal conditions. Spec from ux-designer.",
+    "links": [
+      "pr:99",
+      "area:verdicts",
+      "agent:frontend-engineer",
+      "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "decide-policy-for-unknown-forecast-age",
+    "title": "Decide the policy for an unknown NWS forecast age",
+    "type": "research",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "When the NWS omits updateTime the forecast age is unknown and treated as fresh, so GO is still possible without knowing how old the data is. This is the last stale-data path to GO. Measure how often it happens across spots, then decide whether unknown age should cap GO or fall back to another freshness signal.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "agent:marine-data-scientist"
     ]
   }
 ]

@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys).
+Last updated: 2026-12-27. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys). Smaller leftovers from finished work: `docs/product/FOLLOW-UPS.md`.
 
 ## Where we're going
 
@@ -12,7 +12,7 @@ A GO / CAUTION / NO-GO label no longer sets us apart: at least four other produc
 
 | Input | Finding | Evidence |
 |---|---|---|
-| Safety | Several broken-feed cases can still show GO. This outranks everything else. | `docs/forecast/fail-safe-audit-2026-12.md` |
+| Safety | Several broken-feed cases can still show GO, and official wave heights written as "ft" are ignored even on a normal day. This outranks everything else. | `docs/forecast/fail-safe-audit-2026-12.md` |
 | Competitors | The verdict is now common. Free text alerts and boat-type limits are where rivals lead. | `docs/marketing/competitive-2026-12.md` |
 | Boaters (public reviews and forums, **not our users**) | Top complaint: the forecast didn't match the water. Then billing traps, badly timed alerts, missing buoys. | same |
 | UX | Of November's top 10 issues, 1 is fixed, 8 are partly fixed and 1 is open: the verdict word is too faint in light mode. | `docs/design/ux-debt-2026-12.md` |
@@ -33,7 +33,7 @@ A GO / CAUTION / NO-GO label no longer sets us apart: at least four other produc
 
 | # | Pri | Outcome | Tickets | Lead |
 |---|---|---|---|---|
-| 1 | **P0** | A broken feed can't produce a GO | `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time` | marine-data-scientist |
+| 1 | **P0** | A broken or misread feed can't produce a GO | `read-wave-heights-written-as-ft` (smallest, first), `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time` | marine-data-scientist |
 | 2 | **P0** | NO-GO alerts are proven to send, and we hear about it when they can't | `prove-no-go-alert-emails-send-from-the-hourly-cron`, `heartbeat-flag-cron-runs-with-no-forecast-data` (raised from P2) | devops-sre |
 | 3 | **P0** | The paid path works end to end | `prove-the-stripe-checkout-to-pro-path-in-production`, and PR #117 for the billing leftovers | backend-engineer, owner |
 | 4 | **P1** | The org runs on a schedule and its watchers are proven | `switch-on-the-org-loops`, `restore-the-weekly-guide-writer-and-confirm-cam-health-runs`, `replace-dead-cams-issue-39` | devops-sre, owner |
@@ -51,7 +51,7 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 - **P1** `honest-times-and-alternatives`: spot-local times, daylight windows, only calmer alternatives. Finishes `show-calmer-nearby-launches-under-caution-and-no-go`.
 - **P1** `spring-buoy-gap-state` and `spring-data-readiness-audit-for-all-spots`: ready before the buoys return.
 - **P1** `surface-cold-water-and-offshore-wind-risk-in-spring`.
-- **P1** `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
+- **P1** `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
 
 ### Listen to customers
 - **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.

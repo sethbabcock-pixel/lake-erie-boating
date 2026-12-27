@@ -361,5 +361,5 @@ select.adm-input { padding-right: 28px; }
 .tk-ents { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 .tk-ent { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; background: none; border: 1px solid var(--border); border-radius: var(--r-sm); padding: 7px 10px; font: inherit; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
 .tk-ent:hover { border-color: var(--accent); }
-.tk-ent-owner { display: block; }
+.tk-ent-owner { display: block; white-space: normal; }
 .tk-ent > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
