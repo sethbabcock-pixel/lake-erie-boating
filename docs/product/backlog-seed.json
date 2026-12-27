@@ -392,5 +392,128 @@
       "source:nws",
       "agent:devops-sre"
     ]
+  },
+  {
+    "key": "new-regions-data-gap-closeout",
+    "title": "Close out data gaps in the new coastal regions",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Follow-ups from the PNW/Oregon/NorCal/Northeast/Alaska launch (PR #94). A GO with no wave data must say waves are unknown (Berkeley, Sausalito, Alameda, Redwood City, Olympia). Flag forecast-only wind (Everett, Olympia, Garibaldi, Barnegat). Hand-verify the auto-derived land zones. Ad-hoc Sitka searches use the AJK forecast instead of AEG. Part of the spring readiness audit.",
+    "links": [
+      "pr:94",
+      "area:verdicts",
+      "source:nws",
+      "source:ndbc",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "advisories-in-hourly-and-outlook",
+    "title": "Apply advisories consistently in the hourly strip and outlook",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Confirm the hourly strip and weekly outlook apply marine alerts the same way the headline does. Boston showed a headline GO next to an hourly CAUTION (pre-existing). Prove it with the table-driven verdict suite.",
+    "links": [
+      "area:verdicts",
+      "area:alerts",
+      "agent:qa-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "alert-sources-surf-cache-bar-closures",
+    "title": "High Surf via zones, edge-cache alert lookups, USCG bar closures",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "High Surf alerts arrive only through the point lookup. Alert lookups have no edge cache. USCG bar closures are not ingested (research a machine-readable source). Needs marine-data-scientist review.",
+    "links": [
+      "area:alerts",
+      "source:nws",
+      "agent:marine-data-scientist",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "new-region-guides-fact-and-legal-check",
+    "title": "Fact-check and legal-review the five new region guides",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Verify the numeric claims (Cook Inlet ~30 ft tides, Cape Cod Canal ~4 kt current, Buzzards Bay 15-25 kt afternoon wind, water temps) in public/guides/boating-{puget-sound,the-oregon-coast,northern-california,the-northeast,alaska}.html. legal-compliance to review the EPIRB/PLB advice in the Alaska guide.",
+    "links": [
+      "area:guides",
+      "agent:legal-compliance",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "cam-coverage-round-two",
+    "title": "Cam coverage round two: no-cam and single-cam spots",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "webcam-curator",
+    "summary": "See docs/ops/cams-coverage-nov-2026.md. No cam: Juneau, Ketchikan, Sitka, Seward, Homer, Westport, Brookings, Grand Isle, Bath NC. One cam at popular spots: Sackets Harbor, Harbor Beach, Marquette, Houghton, Fort Pierce, St. Simons, Charleston, Morehead City, Santa Barbara, San Juan, Fajardo, Astoria, Garibaldi, Coos Bay, Monterey, Humboldt Bay, Norwalk, New Haven, Whittier, Valdez. The owner sends the drafted outreach. Re-check Rocky Point and the title-card cams in daylight. Confirm the 82 November cams via weekly Cam health.",
+    "links": [
+      "pr:97",
+      "area:cams",
+      "agent:webcam-curator"
+    ]
+  },
+  {
+    "key": "new-region-qa-gaps",
+    "title": "QA the auth states and digest emails for the new-region spots",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "qa-engineer",
+    "summary": "Not yet tested for the 40 new spots: signed-in, Pro and alert states, and digest/NO-GO emails. Also trace the console error 'Uncaught (in promise) undefined'.",
+    "links": [
+      "area:verdicts",
+      "area:alerts",
+      "area:accounts",
+      "agent:qa-engineer"
+    ]
+  },
+  {
+    "key": "cook-inlet-spots",
+    "title": "Add Cook Inlet / Turnagain Arm launches",
+    "type": "feature",
+    "priority": "P3",
+    "status": "todo",
+    "track": "data",
+    "owner": "marine-data-scientist",
+    "summary": "Anchorage-area launches that are missing today. Extreme tides and bores, so do this only after the spring audit.",
+    "links": [
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "northeast-guide-split",
+    "title": "Split the Northeast guide if search demand supports it",
+    "type": "feature",
+    "priority": "P3",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "seo-content-strategist",
+    "summary": "Possibly Cape Cod and Islands, Long Island Sound and Maine. Wait until AdSense approves (no more page volume before then). See docs/marketing/seo/new-regions-keyword-plan.md.",
+    "links": [
+      "area:guides",
+      "agent:seo-content-strategist"
+    ]
   }
 ]
