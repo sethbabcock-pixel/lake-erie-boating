@@ -73,14 +73,14 @@ export const SPOTS = {
   // optional (wind from forecast, waves from the NWS grid cover spots w/o buoys).
   rochester: { name: "Rochester", lat: 43.22, lon: -77.62, zone: "LOZ043", land: ["NYZ003", "NYC055"], office: "BUF", buoys: ["45012"], lake: "Lake Ontario", sea: 0 },
   "sodus-bay": { name: "Sodus Bay", lat: 43.27, lon: -76.97, zone: "LOZ043", land: ["NYZ004", "NYC117"], office: "BUF", buoys: ["45012"], lake: "Lake Ontario", sea: 0 },
-  oswego: { name: "Oswego", lat: 43.47, lon: -76.51, zone: "LOZ044", land: ["NYZ006", "NYC075"], office: "BUF", buoys: ["45012"], lake: "Lake Ontario", sea: 315 },
+  oswego: { name: "Oswego", lat: 43.47, lon: -76.51, zone: "LOZ044", land: ["NYZ006", "NYC075"], office: "BUF", buoys: ["45012"], lake: "Lake Ontario", sea: 330 /* SIB-9: shore normal measured 330-332 */ },
   "sackets-harbor": { name: "Sackets Harbor", lat: 43.94, lon: -76.12, zone: "LOZ045", land: ["NYZ007", "NYC045"], office: "BUF", buoys: [], lake: "Lake Ontario" },
-  olcott: { name: "Olcott / Wilson", lat: 43.34, lon: -78.72, zone: "LOZ042", land: ["NYZ001", "NYC063"], office: "BUF", buoys: [], lake: "Lake Ontario", sea: 20 },
+  olcott: { name: "Olcott / Wilson", lat: 43.34, lon: -78.72, zone: "LOZ042", land: ["NYZ001", "NYC063"], office: "BUF", buoys: [], lake: "Lake Ontario", sea: 345 /* SIB-9: south shore trends ~75 here; normal measured 337-345 */ },
 
   "port-huron": { name: "Port Huron", lat: 42.98, lon: -82.42, zone: "LHZ443", land: ["MIZ063", "MIC147"], office: "DTX", buoys: [], lake: "Lake Huron", sea: 15, waterBuoys: ["45209", "AGCM4"] },
-  tawas: { name: "Tawas Bay", lat: 44.2775, lon: -83.488, zone: "LHZ349", land: ["MIZ036", "MIC069"], office: "APX", buoys: [], lake: "Lake Huron", sea: 175, gridSteps: [0.1, 0.22] },
+  tawas: { name: "Tawas Bay", lat: 44.2775, lon: -83.488, zone: "LHZ349", land: ["MIZ036", "MIC069"], office: "APX", buoys: [], lake: "Lake Huron", sea: 150 /* SIB-9: out of Tawas Bay past the point; measured 138-166 */, gridSteps: [0.1, 0.22] },
   alpena: { name: "Alpena / Thunder Bay", lat: 45.06, lon: -83.42, zone: "LHZ348", land: ["MIZ024", "MIC007"], office: "APX", buoys: ["45003"], lake: "Lake Huron", sea: 115, gridSteps: [0.14, 0.18, 0.22], waterBuoys: ["LPNM4", "45212"] },
-  "harbor-beach": { name: "Harbor Beach", lat: 43.84, lon: -82.64, zone: "LHZ442", land: ["MIZ049", "MIC063"], office: "DTX", buoys: [], lake: "Lake Huron", sea: 45, waterBuoys: ["HRBM4", "45149"] },
+  "harbor-beach": { name: "Harbor Beach", lat: 43.84, lon: -82.64, zone: "LHZ442", land: ["MIZ049", "MIC063"], office: "DTX", buoys: [], lake: "Lake Huron", sea: 70 /* SIB-9: Thumb's east shore; measured 68-72 */, waterBuoys: ["HRBM4", "45149"] },
   mackinaw: { name: "Mackinaw City / Straits", lat: 45.78, lon: -84.72, zone: "LHZ345", land: ["MIZ017", "MIC031", "MIZ016", "MIC047"] /* ~1 km east of the Cheboygan/Emmet line: watch both counties */, office: "APX", buoys: [], lake: "Lake Michigan", sea: 20, waterBuoys: ["MACM4", "45194"] },
 
   chicago: { name: "Chicago", lat: 41.89, lon: -87.60, zone: "LMZ741", land: ["ILZ104", "ILC031"], office: "LOT", buoys: ["45198"], lake: "Lake Michigan", waterBuoys: ["45170"] },
@@ -1634,7 +1634,7 @@ function bearingDeg(lat1, lon1, lat2, lon2) {
   const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
-function windReadFor(spot, dirCompass) {
+export function windReadFor(spot, dirCompass) {
   const lake = spot.lake || "Lake Erie";
   if (lake === "Lake Erie") return windRead(dirCompass); // curated south-shore reads
   const center = WATER_CENTERS[lake];
@@ -1684,6 +1684,14 @@ export function windExposure(spot) {
 // in THIS response. Great Lakes offshore buoys are pulled for the winter, and
 // a configured station is not a live one. Without `obs` (static/SSR render)
 // liveData.checked is false and callers must not claim any station is live.
+// Great Lakes NDBC moored buoys (45xxx) are recovered before ice season and
+// redeployed in spring. Dates vary by operator (many GLOS/university buoys are
+// only out ~May–Oct), so the label names no fixed months. C-MAN and shore
+// stations (THLO1, SBIO1, ...) report year-round. Whether a station is
+// reporting NOW comes only from liveData.
+export const SEASONAL_BUOY_MONTHS = "roughly spring–fall";
+export const isSeasonalBuoy = (id) => /^45\d{3}$/.test(String(id || ""));
+
 export function spotFacts(spot, obs) {
   const buoys = (spot.buoys || []).filter(Boolean);
   let liveData = { checked: false, live: null, ageMinutes: null, observedAt: null, offline: [], windFrom: null, wavesFrom: null };
@@ -1709,6 +1717,8 @@ export function spotFacts(spot, obs) {
     lat: spot.lat, lon: spot.lon,
     zone: spot.zone || null,
     buoys, // configured stations, NOT a claim that any is reporting; see liveData
+    seasonal: buoys.filter(isSeasonalBuoy), // pulled over winter: shown as "seasonal, roughly spring–fall"
+    seasonMonths: SEASONAL_BUOY_MONTHS,
     liveData,
     exposure: windExposure(spot),
     coastal: !!spot.water && spot.water !== "lake",

@@ -430,7 +430,12 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
 // from spotFacts); offshore Great Lakes buoys are pulled for winter, so the
 // card must not advertise one that isn't there. Mirrors functions/seo.js.
 const ndbcLink = (b) => <a href={`https://www.ndbc.noaa.gov/station_page.php?station=${b.toLowerCase()}`} target="_blank" rel="noopener">NDBC {b}</a>;
-const stationList = (ids) => ids.map((b, i) => <React.Fragment key={b}>{i ? ", " : ""}{ndbcLink(b)}</React.Fragment>);
+// Great Lakes moored buoys are pulled over winter: label them next to the
+// station (facts.seasonal, from spotFacts) so a configured buoy never reads
+// as year-round. A response cached from before the field just omits the label.
+const stationList = (ids, facts) => ids.map((b, i) => (
+  <React.Fragment key={b}>{i ? ", " : ""}{ndbcLink(b)}{facts?.seasonal?.includes(b) && <> (seasonal, {facts.seasonMonths || "roughly spring–fall"})</>}</React.Fragment>
+));
 // "buoy" → live, "forecast" → NWS forecast, null → no data at all: missing
 // data is shown as missing, never credited to a source we don't have.
 const fromText = (k, from) => (from === "buoy" ? null : from === "forecast" ? `${k} from the NWS forecast` : `${k} unavailable right now`);
@@ -515,17 +520,17 @@ function windBasisText(wind, fr) {
   return null;
 }
 
-const notReported = (ids) => <>{stationList(ids)} {ids.length > 1 ? "haven't" : "hasn't"} reported wind or waves in the last 3 hours</>;
+const notReported = (ids, facts) => <>{stationList(ids, facts)} {ids.length > 1 ? "haven't" : "hasn't"} reported wind or waves in the last 3 hours</>;
 function BuoyFact({ facts }) {
   const buoys = facts.buoys || [];
   const ld = facts.liveData;
   if (!buoys.length) return <span>No buoy close by: wind and waves come from the NWS forecast</span>;
-  if (!ld || !ld.checked) return <span>Buoy stations: {stationList(buoys)}</span>; // no live check: make no claim
+  if (!ld || !ld.checked) return <span>Buoy stations: {stationList(buoys, facts)}</span>; // no live check: make no claim
   if (!ld.live) {
     const both = ld.windFrom === "forecast" && ld.wavesFrom === "forecast";
     return (
       <span>
-        No live buoy right now: {notReported(ld.offline)} (it may be offline{facts.coastal ? "" : ", out for the season"}, or NOAA's feed may be down).{" "}
+        No live buoy right now: {notReported(ld.offline, facts)} (it may be offline{facts.coastal ? "" : ", out for the season"}, or NOAA's feed may be down).{" "}
         {both ? "Wind and waves come from the NWS forecast"
           : `${[fromText("Wind", ld.windFrom), fromText("waves", ld.wavesFrom)].join("; ")}. Check the NWS marine forecast before you launch`}
       </span>
@@ -537,7 +542,7 @@ function BuoyFact({ facts }) {
     <span>
       Live data: {ndbcLink(ld.live)}{age && <> ({age})</>}
       {notes.length > 0 && <>; {notes.join("; ")}</>}
-      {ld.offline.length > 0 && <> · {notReported(ld.offline)}</>}
+      {ld.offline.length > 0 && <> · {notReported(ld.offline, facts)}</>}
     </span>
   );
 }
