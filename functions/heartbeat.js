@@ -41,7 +41,11 @@ export async function withHeartbeat(env, job, { now = () => Date.now(), onError 
     ok: !error,
     // Every send in the run failed (e.g. Brevo key revoked): the cron is alive
     // but no alert reached anyone, so health reports it as down too.
-    emailFailing: !error && failures > 0 && sent === 0,
+    // A run with nothing to send (overnight skip, no NO-GO) proves nothing, so
+    // it keeps the previous verdict instead of closing the alert early.
+    emailFailing: error ? !!(prev && prev.emailFailing)
+      : failures > 0 ? sent === 0
+      : sent > 0 ? false : !!(prev && prev.emailFailing),
     result: result ? pick(result) : null,
     // Last time a run finished cleanly and last error, kept across runs.
     lastOk: error ? (prev && prev.lastOk) || null : new Date(started).toISOString(),
@@ -81,7 +85,8 @@ export async function recordWorkerError(env, err, path, nowMs = Date.now()) {
   } catch (e) { /* ignore */ }
 }
 
-// "ok" | "stale" | "error" | "email_failing" | "never" for a heartbeat record.
+// "ok" | "stale" | "error" | "email_failing" | "never" for a heartbeat record
+// ("kv_error" comes from loadCron when the heartbeat can't be read at all).
 // missingSinceMs: when a health check first saw no heartbeat (see CRON_MISSING_KEY).
 export function cronState(rec, nowMs = Date.now(), missingSinceMs = null) {
   if (!rec || !rec.lastRun) {
@@ -98,7 +103,11 @@ export function cronState(rec, nowMs = Date.now(), missingSinceMs = null) {
 // The heartbeat plus its state. With no heartbeat, remembers when that was
 // first seen (one KV write, ever, until a heartbeat appears).
 async function loadCron(env, nowMs) {
-  const rec = await env.USERS.get(CRON_KEY, "json").catch(() => null);
+  if (!env.USERS) return { rec: null, state: "kv_error", ageMin: null };
+  let rec;
+  // A failed read is not "no heartbeat": report it as its own failure (503,
+  // never a grace "never") and don't start the missing-since clock.
+  try { rec = await env.USERS.get(CRON_KEY, "json"); } catch (e) { return { rec: null, state: "kv_error", ageMin: null }; }
   let missingSince = null;
   if (!rec || !rec.lastRun) {
     const v = await env.USERS.get(CRON_MISSING_KEY).catch(() => null);
@@ -110,7 +119,7 @@ async function loadCron(env, nowMs) {
 
 // Public health body: liveness and cron freshness only, no counts or messages.
 export async function publicHealth(env, nowMs = Date.now()) {
-  const { rec, state, ageMin } = env.USERS ? await loadCron(env, nowMs) : { rec: null, ...cronState(null) };
+  const { rec, state, ageMin } = await loadCron(env, nowMs);
   const ok = state === "ok";
   return { status: ok ? 200 : 503, body: { ok, cron: { state, lastRun: rec ? rec.lastRun : null, ageMin } } };
 }

@@ -80,7 +80,12 @@ jobs:
             const { owner, repo } = context.repo;
             const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'uptime' });
             if (open.data.length) {
-              await github.rest.issues.createComment({ owner, repo, issue_number: open.data[0].number, body });
+              // Comment only when what's failing changes, not on every 15-minute run.
+              const n = open.data[0].number;
+              const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: n, per_page: 100 });
+              const last = comments.length ? comments[comments.length - 1].body : open.data[0].body;
+              if (last && last.includes(report.trim())) { core.info('Same failure as last report; not commenting.'); return; }
+              await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
             } else {
               await github.rest.issues.create({ owner, repo, title: 'Uptime: shouldiboat.com check failing', body, labels: ['uptime'] });
             }

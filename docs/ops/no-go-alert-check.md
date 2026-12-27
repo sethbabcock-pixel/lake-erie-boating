@@ -56,6 +56,9 @@ locally against **local, empty KV**, so only your seeded test account exists.
 # .dev.vars (gitignored; never commit it): BREVO_API_KEY=<your key>
 npx wrangler kv key put --binding USERS --local "user:you@yourdomain" \
   '{"email":"you@yourdomain","via":"google","prefs":{"alertEmails":true},"favorites":["<a port that is NO-GO now>"]}'
+# The cron also pings IndexNow when it sees new content. Mark it done locally so
+# a test run doesn't submit to the real engines (value = CONTENT_UPDATED in functions/seo.js):
+npx wrangler kv key put --binding USERS --local "indexnow:submitted" "<CONTENT_UPDATED>"
 npx wrangler dev --test-scheduled          # local KV by default
 curl "http://localhost:8787/__scheduled?cron=0+*+*+*+*"
 ```

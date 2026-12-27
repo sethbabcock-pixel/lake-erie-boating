@@ -1830,10 +1830,24 @@ async function run() {
       const [s1, b1] = await (async () => { const r = await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {}); return [r.status, await r.json()]; })();
       eq("health: every send failed → 503", s1, 503);
       eq("health: … state email_failing", b1.cron.state, "email_failing");
-      await withHeartbeat(envM, async () => ({ alerts: 2, failures: 1 }), { now: () => tm });
-      eq("health: partial send failure → still 200", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
       await withHeartbeat(envM, async () => ({ skipped: "outside windows" }), { now: () => tm });
-      eq("health: skipped run (nothing to send) → 200", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
+      eq("health: skipped run keeps email_failing (no false recovery)", (await (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).json()).cron.state, "email_failing");
+      await withHeartbeat(envM, async () => ({ alerts: 0, digests: 0, failures: 0 }), { now: () => tm });
+      eq("health: nothing-to-send run keeps email_failing", (await (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).json()).cron.state, "email_failing");
+      await withHeartbeat(envM, async () => ({ alerts: 2, failures: 1 }), { now: () => tm });
+      eq("health: a run that sends clears it (partial failure → 200)", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
+      await withHeartbeat(envM, async () => ({ skipped: "outside windows" }), { now: () => tm });
+      eq("health: skipped run after a good one → 200", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
+
+      // KV read failure / missing binding → kv_error (503), not a grace "never".
+      const kvBad = makeKV(); kvBad.get = async () => { throw new Error("KV down"); };
+      const rK = await worker.fetch(new Request(ORIGIN + "/api/health"), { USERS: kvBad }, {});
+      check("health: KV read throws → 503 kv_error", rK.status === 503 && (await rK.json()).cron.state === "kv_error");
+      const { publicHealth } = await import("../functions/heartbeat.js");
+      eq("health: no USERS binding → kv_error", (await publicHealth({})).body.cron.state, "kv_error");
+      const kvW = makeKV(); kvW.get = async () => { throw new Error("KV down"); };
+      await publicHealth({ USERS: kvW });
+      check("health: failed read doesn't start the missing-since clock", !kvW._map.has("ops:cron-missing-since"));
     } finally { Date.now = realNow; }
 
     // No heartbeat ever: "never" only for the grace window, then stale (503).

@@ -361,5 +361,21 @@
       "area:alerts",
       "agent:devops-sre"
     ]
+  },
+  {
+    "key": "heartbeat-flag-cron-runs-with-no-forecast-data",
+    "title": "Flag cron runs that had no forecast data",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "The SIB-4 heartbeat calls a run healthy even when NWS was down and no port had data (no verdicts, so no alerts). Record how many ports had data and surface 'no data' on /admin and /api/health. Needs marine-data-scientist review.",
+    "links": [
+      "area:infra",
+      "area:alerts",
+      "source:nws",
+      "agent:devops-sre"
+    ]
   }
 ]

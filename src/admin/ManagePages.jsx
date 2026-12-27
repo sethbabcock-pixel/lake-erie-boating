@@ -239,6 +239,7 @@ function CronHealthPanel() {
             {c.state === "never" ? "No heartbeat yet: it appears after the first cron run following this deploy."
               : c.state === "stale" ? `No run for over ${c.staleAfterMin} minutes. Check Cloudflare → Worker → Settings → Triggers.`
               : c.state === "error" ? "The last run threw before finishing. Alert emails may not have gone out."
+              : c.state === "kv_error" ? "The heartbeat couldn't be read from KV. Check the USERS binding and Cloudflare status."
               : c.state === "email_failing" ? `Every email send failed on the last run (${r.failures} failed): NO-GO alerts aren't reaching anyone. Check BREVO_API_KEY and the email log.`
               : r.skipped ? `Ran (${r.skipped}).` : `${r.alerts || 0} NO-GO alert${r.alerts === 1 ? "" : "s"} · ${r.goAlerts || 0} GO · ${r.digests || 0} digest${r.digests === 1 ? "" : "s"} · ${r.users ?? "—"} accounts checked`}
           </Check>
