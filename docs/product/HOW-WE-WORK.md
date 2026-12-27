@@ -7,10 +7,10 @@ The operating model for shouldiboat.com: one roadmap, one ticket board, short ch
 |---|---|---|
 | Roadmap (Now / Next / Later / Not doing) | `docs/product/ROADMAP.md` | product-manager, approved by the owner |
 | Tickets (SIB-n) | `/admin#tickets`, seeded from `docs/product/backlog-seed.json` | whoever is named as owner on the ticket |
-| Ontology (what a ticket can link to) | `src/ontology.js`, with spots, buoys and guides added by `functions/tickets.js` | product-manager |
+| Ontology (what a ticket can link to, who owns it, who reviews it) | `src/ontology.js` and `src/feeds.js`, readable in `docs/ONTOLOGY.md`; spots, buoys and guides added by `functions/tickets.js` | product-manager; feeds: marine-data-scientist |
 
 ## Tickets
-- Every piece of work gets a ticket. It has a **track**, a **priority**, an **owner agent**, and **links** to the ontology entities it touches: area, region, water, spot, buoy, guide, source, agent, pr:N, issue:N, page:/path.
+- Every piece of work gets a ticket. It has a **track**, a **priority**, an **owner agent**, and **links** to the ontology entities it touches: area, region, water, spot, buoy, guide, source, feed, loop, agent, pr:N, issue:N, page:/path.
 - Priorities:
   - **P0**: safety, money or security is broken now. Fix it this week.
   - **P1**: in the current roadmap window.
@@ -43,11 +43,17 @@ Merging to `main` deploys to production, so every PR runs `/release-review <PR>`
 
 Any BLOCK or CHANGES REQUESTED stops the merge until it's fixed and re-reviewed. Non-blocking items become tickets. The gate's result is posted on the PR as a `Release gate` comment, and the PR template's checklist is ticked.
 
+## Changing a data feed
+Add or change the feed in `src/feeds.js` in the same PR as the code, then run `node scripts/ontology.mjs --write`. `npm test` fails if the Worker calls a host that isn't listed, a verdict feed has no probe or safety review, or a fail-safe gap has no ticket. To see who to involve: `node scripts/ontology.mjs --feed <id>` or `--area <id>`.
+
 ## Keeping chats tight
 - One chat, one ticket (or one small batch). Start with the ticket id, e.g. "Work SIB-8".
 - If something new comes up mid-chat, open a ticket for it rather than expanding scope.
 - End every chat with: what shipped, the PR link, and the tickets opened or closed.
 
 ## Cadence
+- **Daily** (`/ops-watch`): reliability check, triage of open alerts.
+- **Tuesday and Thursday** (`/build-next`): the top unblocked item, from spec to reviewed PR.
+- **Monthly** (`/discovery`): feedback, competitors and UX, at most three roadmap changes.
 - **Weekly** (`/weekly-review`): re-rank Now, close Done, move Blocked items to the owner.
 - **Each window boundary**: product-manager rewrites ROADMAP.md and seeds the tickets for the next window.

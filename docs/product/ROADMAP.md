@@ -1,81 +1,123 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27. Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys).
+
+## Where we're going
+
+**By April 1, a boater can see the call, see what it's based on, and trust that we'd tell them if we didn't know.**
+
+A GO / CAUTION / NO-GO label no longer sets us apart: at least four other products advertise one, including a western Lake Erie local. What we can own is a call that is easy to check, honest about missing data, and local.
+
+## What the team found
+
+| Input | Finding | Evidence |
+|---|---|---|
+| Safety | Several broken-feed cases can still show GO. This outranks everything else. | `docs/forecast/fail-safe-audit-2026-12.md` |
+| Competitors | The verdict is now common. Free text alerts and boat-type limits are where rivals lead. | `docs/marketing/competitive-2026-12.md` |
+| Boaters (public reviews and forums, **not our users**) | Top complaint: the forecast didn't match the water. Then billing traps, badly timed alerts, missing buoys. | same |
+| UX | Of November's top 10 issues, 1 is fixed, 8 are partly fixed and 1 is open: the verdict word is too faint in light mode. | `docs/design/ux-debt-2026-12.md` |
+| Reliability | Cam health stopped after Sep 21 and nobody noticed. If NWS is down, NO-GO alerts stop while the cron reports ok. | `docs/ops/reliability-plan.md` |
+| Tech debt | 16 items. Two files hold most of the risk. No production dependency advisories. | `docs/engineering/tech-debt-register.md` |
+
+**Our biggest blind spot is our own customers.** We have no traffic baseline and no stored feedback, so everything above except safety is a best guess until the January items land.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
-2. The verdict is the product. It is fast on a phone, and ads and sponsors never obscure or influence it.
+2. The verdict is the product: fast on a phone, never obscured or influenced by ads or sponsors.
 3. Prove what we shipped before building more.
-4. No roadmap call without a feedback signal. We currently have no GA4 baseline.
-5. Pre-season deadline: ready by **2027-03-15**, season starts about April 1.
-
-Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth items sit in the closest track).
+4. Finish before starting: two agent PRs waiting on the owner means no new build.
+5. One build in four pays down tech or design debt.
+6. Ready by **2027-03-15**; the season starts about April 1.
 
 ## Now (Dec 27 to Jan 10)
-1. **P0** `[safety]` Close out PRs #53, #69, #71, #77, open since Nov 6. The current `main` checkout already seems to contain the #69, #71 and #77 behavior, so check on GitHub, merge what is missing and close the rest. (`security-engineer`; owner merges)
-2. **P0** `[revenue]` Prove the paid path: webhook secret and Pro price IDs set, one real checkout grants Pro, no failing webhook deliveries. (`backend-engineer`; owner action)
-3. **P0** `[safety]` Prove NO-GO alert emails send from the hourly cron, then add cron heartbeat and uptime alerts. (`devops-sre`)
-4. **P1** `[data]` Baseline the funnel (`spot_view`, `signup_gate_view`, `signup_gate_click`, `subscribe_click`, `share_verdict`, `wrong_call_click`) from GA4, AdSense and Stripe exports. (`revenue-analyst`; blocked on owner)
-5. **P1** `[revenue]` AdSense: confirm Search Console indexing of the guides, then request re-review. (`seo-content-strategist`; owner action)
-6. **P1** `[revenue]` Sponsor kit (rate card, one-pager, 20 paying prospects). Marinas budget Jan to Mar; the 25 link-partner leads are not sponsor pipeline. (`sales-sponsorships`)
-7. **P1** `[safety]` Fix launch facts: pulled winter buoys shown as live (45027, 45004), and finish the Huron/Ontario wind-exposure headings. Verdicts unaffected. (`marine-data-scientist`)
-8. **P1** `[product]` Ship admin Tickets (SIB-n IDs linked to ontology) and seed this backlog. (`backend-engineer`; `security-engineer` review)
+
+| # | Pri | Outcome | Tickets | Lead |
+|---|---|---|---|---|
+| 1 | **P0** | A broken feed can't produce a GO | `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time` | marine-data-scientist |
+| 2 | **P0** | NO-GO alerts are proven to send, and we hear about it when they can't | `prove-no-go-alert-emails-send-from-the-hourly-cron`, `heartbeat-flag-cron-runs-with-no-forecast-data` (raised from P2) | devops-sre |
+| 3 | **P0** | The paid path works end to end | `prove-the-stripe-checkout-to-pro-path-in-production`, and PR #117 for the billing leftovers | backend-engineer, owner |
+| 4 | **P1** | The org runs on a schedule and its watchers are proven | `switch-on-the-org-loops`, `restore-the-weekly-guide-writer-and-confirm-cam-health-runs`, `replace-dead-cams-issue-39` | devops-sre, owner |
+| 5 | **P1** | The verdict is readable in sunlight | `readable-verdicts` | frontend-engineer |
+| 6 | **P1** | We know our traffic and funnel | `baseline-the-ga4-funnel-and-revenue-kpis` (needs owner exports) | revenue-analyst |
+| 7 | **P1** | Sponsor outreach can start while marinas set budgets | PR #116 | sales-sponsorships, owner |
+
+AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with the owner and doesn't use build time.
 
 ## Next (Jan 11 to Mar 15, pre-season)
-### Safety and forecast
-- **P1** `[safety]` Spring readiness audit: every spot's buoys, zones and fallbacks, stale limits, and buoy redeployment behavior. (`marine-data-scientist`)
-- **P1** `[safety]` Cold-water and offshore-wind warnings that are prominent in spring; they add caution and never relax a verdict. (`marine-data-scientist`)
-- **P2** `[safety]` One table-driven test suite for headline, hourly, tile and email verdicts, so they cannot disagree. (`qa-engineer`)
 
-### Learning from users
-- **P1** `[data]` "Wrong call?" in-app report that stores verdict, inputs and timestamp as a ticket; today it is a mailto. (`product-manager` spec, then `backend-engineer`)
-- **P1** `[data]` Restart the weekly review (last one Nov 6): funnel, wrong calls, errors, revenue. (`revenue-analyst`)
-- **P2** `[data]` Test with five real boaters (kayak, charter, new boater) before April. (`ux-designer`)
+### Trust the call
+- **P1** `trust-states-stale-offline-failed`: a failed refresh or old data is visible where people are looking.
+- **P1** `checkable-call`: reading, forecast, age and camera together. Our main answer to rivals and to the top complaint.
+- **P1** `honest-times-and-alternatives`: spot-local times, daylight windows, only calmer alternatives. Finishes `show-calmer-nearby-launches-under-caution-and-no-go`.
+- **P1** `spring-buoy-gap-state` and `spring-data-readiness-audit-for-all-spots`: ready before the buoys return.
+- **P1** `surface-cold-water-and-offshore-wind-risk-in-spring`.
+- **P1** `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
 
-### Product
-- **P1** `[product]` On CAUTION and NO-GO, put calmer nearby launches directly under the verdict. (`ux-designer`)
-- **P2** `[product]` Landing and location picker show live verdict chips and distance; missing data shows as "No data". (`frontend-engineer`)
-- **P2** `[product]` Verify which November UX fixes landed (contrast, 44px tap targets) and close the gaps. (`qa-engineer`)
+### Listen to customers
+- **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.
+- **P1** `was-this-call-right`: one tap, yes or no, so we can measure accuracy and not just complaints.
+- **P2** Five sessions with real boaters before April (kayak, angler, charter, new boater). Test the checkable call and boat limits with them before building further.
+- Monthly `/discovery` turns feedback, competitors and UX into at most three roadmap changes.
 
-### Tech debt
-- **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
-- **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
-- **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. (`devops-sre`)
+### Reliability
+- **P1** `agents-can-read-the-ticket-board`: without it the build loop can't see status or your comments.
+- **P2** `worker-watches-scheduled-jobs`, `external-uptime-monitor`, `enable-workers-logs-observability`, `email-alert-on-worker-5xx-spikes`.
+
+### Debt burn-down
+In this order, one build in four:
+1. **P1** `one-source-for-verdict-thresholds`
+2. **P1** `billing-and-prefs-write-race`
+3. **P1** `current-node-and-reproducible-deploys`, `move-contact-email-out-of-source` (owner picks the address)
+4. **P2** `one-verdict-test-suite-across-headline-hourly-tiles-and-emai`, `lint-and-coverage-gate`
+5. **P2** `one-shell-for-static-pages`, `one-token-source-and-dead-css`, `wet-hands-targets`
+6. **P2** `paginate-kv-lists`, then split `conditions.js` and `auth.js` one slice at a time
+
+| Tracked weekly | Dec 27 | Mar 15 target |
+|---|---|---|
+| Feeds with a fail-safe gap | 8 of 23 | 0 |
+| November UX top 10 fixed | 1 | 10 |
+| Verdict labels under 4.5:1 contrast | several | 0 |
+| Files over 800 lines | 4 | 2 |
+| Unused CSS classes | 36 | 0 |
+| Dev dependency advisories | 8 | 0 |
 
 ### Revenue and growth
-- **P1** `[revenue]` Founding-sponsor outreach, target 3 signed before April 1. (`sales-sponsorships`)
-- **P2** `[revenue]` Merge and schedule the community posts campaign (on a branch); owner sends. (`growth-marketer`)
-- **P2** `[revenue]` Merch go/no-go on Feb 15; no spend before then. (`merch-manager`)
-- **P2** `[safety]` Legal leftovers: EEA/UK consent approach, sticky-ad label, Amazon disclosure wording. (`legal-compliance`)
+- **P1** Founding sponsors: 3 signed before April 1.
+- **P2** `write-positioning-see-the-call`, then the community posts campaign. Don't promote NO-GO alerts until item 2 above is proven.
+- **P2** `resolve-remaining-legal-review-items`. Merch go/no-go on Feb 15, no spend before.
 
-## Later (season 2027, April onward)
-- **P2** `[product]` Offline and weak-signal mode: last verdict shown with its age, never presented as current. (`frontend-engineer`)
-- **P2** `[data]` Monthly verdict-accuracy review from wrong-call reports against observations. (`marine-data-scientist`)
-- **P2** `[product]` Craft-aware explanations (kayak/SUP, small boat, offshore), same verdict logic. (`product-manager`)
-- **P2** `[revenue]` Pro conversion and yearly-plan experiments once there is a baseline. (`growth-marketer`)
-- **P3** `[debt]` Shared header, footer and theme for guides, about, advertise and legal pages; retire `public/adtest.html` if `/admin#ads` covers it. (`frontend-engineer`)
-- **P3** `[debt]` Split `src/App.jsx`, `src/styles.css` and `scripts/test-billing.mjs` as they are touched. (`frontend-engineer`)
-- **P3** `[safety]` Enforce CSP `frame-src` after two weeks of clean reports (`docs/security/backlog.md`). (`devops-sre`)
-- **P3** `[revenue]` Cleveland Boat Show presence, if dates and venue are confirmed. (`sales-sponsorships`)
+## Later (season 2027)
+- **P2** `alerts-that-fit-the-trip`: days, times and window length; then assess text or push.
+- **P2** `my-boat-without-an-account`: may add caution, never relax a verdict.
+- **P2** Last verdict offline, clearly marked as old.
+- **P2** Monthly accuracy report from customer answers against observations, published once it's sound.
+- **P2** Pro conversion and yearly-plan experiments, once there's a baseline.
+- **P3** Marina widget, only if a marina asks during sponsor outreach.
+- **P3** Enforce CSP `frame-src`; React and Vite major versions; `delete-merged-branches`.
 
 ## RICE for the discretionary bets
-Estimates without traffic data; rescore after the January baseline. Score = reach (1-10) x impact (0.5-3) x confidence / effort (person-weeks). Safety and verification work is not RICE-ranked; it goes first.
+Estimates without traffic data; rescore after the January baseline. Score = reach (1-10) x impact (0.5-3) x confidence / effort (weeks). Safety and verification work isn't ranked; it goes first.
 
 | Bet | R | I | C | E | Score |
 |---|---|---|---|---|---|
+| Readable verdicts | 10 | 1 | 0.9 | 0.5 | 18.0 |
+| Honest times and alternatives | 8 | 2 | 0.8 | 1 | 12.8 |
+| Stale, offline and failed states | 7 | 2 | 0.8 | 1 | 11.2 |
+| Checkable call | 8 | 2 | 0.7 | 1.5 | 7.5 |
+| Stored wrong-call report + one tap | 6 | 2 | 0.8 | 1.5 | 6.4 |
 | Sponsor kit and outreach | 4 | 3 | 0.5 | 1 | 6.0 |
-| Calmer launches under the verdict | 7 | 2 | 0.8 | 1 | 11.2 |
-| In-app wrong-call report | 5 | 2 | 0.8 | 1 | 8.0 |
-| Verdict chips on landing and picker | 8 | 1 | 0.8 | 1.5 | 4.3 |
-| Offline mode | 6 | 2 | 0.5 | 3 | 2.0 |
-| Craft-aware explanations | 4 | 2 | 0.5 | 4 | 1.0 |
+| Spring buoy-gap state | 5 | 1 | 0.7 | 0.75 | 4.7 |
+| One shell for static pages | 7 | 1 | 0.6 | 1 | 4.2 |
+| My boat without an account | 5 | 2 | 0.5 | 2 | 2.5 |
+| Alerts that fit the trip | 3 | 2 | 0.5 | 2 | 1.5 |
 | Merch | 2 | 0.5 | 0.5 | 3 | 0.2 |
 
-Cut first if capacity runs short: merch, boat show, craft-aware explanations.
+Cut first if capacity runs short: merch, alert controls, my boat, static-page shell.
 
 ## Not doing
 - New regions before the spring readiness audit is done.
-- More SEO page volume until AdSense approves (sitemap was cut from 116 to 27 URLs).
+- A numeric score or confidence percentage we can't back with measured accuracy.
+- Chat features, routing, charts or model maps. Windy and PredictWind do those well.
+- More SEO page volume until AdSense approves.
 - Paywalling safety information: verdicts and NO-GO alerts stay free.
 - A framework rewrite or native app.
-- Merch spend before the Feb 15 decision.

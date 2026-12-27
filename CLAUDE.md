@@ -5,7 +5,7 @@ GO / CAUTION / NO-GO boating conditions app (Lake Erie + coastal regions), built
 ## Stack (quick facts)
 - React 18 + Vite frontend in `src/` (multi-page: `index.html`, `account.html`, `admin.html`); static pages/guides in `public/`.
 - Cloudflare Worker backend: `worker.js` → `functions/marine/conditions.js` (verdicts), `functions/auth.js` (accounts, Stripe, admin API), `functions/digest.js` (hourly cron alerts/digest), `functions/seo.js`. KV binding `USERS`. Config in `wrangler.jsonc`.
-- Commands: `npm run build`, `npm test` (offline billing/auth harness), `npm run check:cams` (needs network).
+- Commands: `npm run build`, `npm test` (offline billing/auth harness), `npm run check:cams` and `npm run check:feeds` (need network).
 - Monetization: see `MONETIZATION.md`.
 
 ## Standing rules
@@ -38,6 +38,10 @@ You (the main session) act as COO: break work down, delegate to the right agent 
 | Revenue | `merch-manager` | Merch line, print-on-demand vendors, margins, shop, co-branded merch |
 | Support | `customer-support` | Replies, triage, FAQ |
 | Legal | `legal-compliance` | Disclaimers, privacy, platform policy, claims |
+
+Before staffing work, ask the ontology who owns and reviews it: `node scripts/ontology.mjs --area <id>` or `--feed <id>` (readable: `docs/ONTOLOGY.md`). New or changed data feeds go in `src/feeds.js` in the same PR.
+
+Recurring loops: `/ops-watch` (daily), `/build-next` (twice a week), `/weekly-review`, `/discovery` (monthly). Limits: `docs/ORG.md` → "What runs without you".
 
 Cross-team workflows: `/ship-feature`, `/release-review`, `/weekly-review`, `/launch-campaign`, `/security-audit`, `/triage`.
 

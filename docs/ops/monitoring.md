@@ -10,6 +10,7 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 | **Cron exception** | `withHeartbeat()` in `functions/heartbeat.js` catches the throw | Same panel, "Last cron error" | Email to the admin notice recipients (Settings → Admin notifications), at most once per 6 h |
 | **Worker request errors** | `worker.js` catches uncaught errors: answers a plain 500 and writes KV `ops:worker-error` (path + message, at most one write per 10 min per isolate, 7-day TTL) | Settings → Cron heartbeat → "Last Worker error"; full stack in Workers Logs | None yet (see "Not covered") |
 | **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when the set of failing checks or their HTTP codes changes, closes itself on recovery |
+| **Feed health** | `.github/workflows/feed-health.yml` runs `scripts/check-feeds.mjs` every 3 h: NWS, NDBC, Windy and the freshness of our own verdicts. Failures are tried again after 10 min | Actions → Feed health | One open issue labeled `feed-health`, closes itself on recovery. Owners per feed: `docs/ONTOLOGY.md` |
 
 ### `/api/health` (public)
 
