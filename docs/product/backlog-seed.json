@@ -1,5 +1,553 @@
 [
   {
+    "key": "read-wave-heights-written-as-ft",
+    "title": "Read NWS wave heights written as \"ft\", not only \"feet\"",
+    "type": "bug",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "periodWaveFt matches only feet/foot. Live coastal forecasts say \"Seas 3 to 4 ft\" (AMZ364 and ANZ338, checked 2026-12-27), so the official wave floor is silently skipped there and waves can be under-called. Done when: ft, feet and foot all parse, including \"building to\" and line-wrapped text; tests use real text from each product type; before/after verdicts are listed for every spot. The change can move calls both ways: the text also fills in where the grid has no waves, so flag every spot that becomes more permissive. The same pattern is used in four places in the parser. marine-data-scientist must approve.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "feed:nws-marine-text",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "wave-floor-from-every-watched-zone",
+    "title": "Take the wave floor from every zone a launch watches",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone` while their grid cells sit in an `alertZones` zone, so rougher official seas can be missed. Use the higher of zone and alertZones; also covers Houghton's Keweenaw Bay side (LSZ246). List before/after verdicts. From FOLLOW-UPS.md, spot geometry. Do after read-wave-heights-written-as-ft.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "feed:nws-marine-text",
+      "agent:marine-data-scientist",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "verdict-no-go-without-marine-text",
+    "title": "No GO when the NWS marine text is missing, unparsed or stale",
+    "type": "bug",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "When the marine text forecast fails or its zone isn't found, the open-water wave floor disappears silently and a NO-GO can become GO on the page, tiles, week and emails. Text age is never checked. Done when a missing, unparsed or old text caps lake, ocean and bar spots at CAUTION with a stated reason, with tests for each surface. Finding 1 in docs/forecast/fail-safe-audit-2026-12.md. Also decide what lakes do when NWS stops the text for winter: a CAUTION cap all season should be deliberate and have its own wording.",
+    "links": [
+      "feed:nws-marine-text",
+      "feed:nws-marine-zone",
+      "area:verdicts",
+      "area:alerts",
+      "source:nws",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "verdict-no-go-without-rated-hour",
+    "title": "Headline can't be GO unless the current hour is rated GO",
+    "type": "bug",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "If the hourly, grid or all NWS forecasts fail, gusts and storms drop out and the headline can read GO (reproduced with a thunderstorm, 28 kt gusts, and with only one calm buoy reporting). Apply the rule GO emails already use: GO only if the current hour is GO. It only adds caution. Closes findings 2, 4 and 8, and 5 on lake and ocean spots only (sheltered spots: missing-forecast-layers-are-unknown), in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:nws-hourly",
+      "feed:nws-grid",
+      "feed:nws-points",
+      "area:verdicts",
+      "source:nws",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "keep-daily-wind-range-when-daily-forecast-fails",
+    "title": "Don't lower the wind when the daily forecast is missing",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "With no buoy, the headline uses the top of the daily wind range. If the daily forecast fails it falls back to the current hour, which can be lower: a 13 kt range top is CAUTION, the 10 kt hour is GO. Use the highest wind over the coming daytime hours instead, or cap at CAUTION.",
+    "links": [
+      "feed:nws-daily",
+      "area:verdicts",
+      "source:nws",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "match-marine-text-periods-by-issue-time",
+    "title": "Match marine text periods by name and issue time",
+    "type": "bug",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Between a new early-morning issuance and 6 AM local, TODAY's waves are pinned to the previous night, so daytime hours get TONIGHT's calmer seas and the 6 AM digest can offer a GO window on a 4-6 ft day. Finding 3 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:nws-marine-text",
+      "area:verdicts",
+      "area:alerts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "use-latest-buoy-wave-value",
+    "title": "Use the latest buoy wave value within the age limit",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Only the newest buoy row is read. If it has no wave value, a rough reading 30 minutes older is ignored and a NO-GO can become GO. Finding 7 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:ndbc-buoys",
+      "area:verdicts",
+      "source:ndbc",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "sheltered-spots-without-wave-data",
+    "title": "Cap or disclose GO when sheltered spots lose wave data",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The no-waves rule covers lake, ocean and bar spots only; 31 sheltered launches can show GO on wind alone. Finding 6 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:nws-grid",
+      "feed:nws-marine-text",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "dont-cache-failed-point-lookups",
+    "title": "Don't save location lookups that failed during an outage",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "A brief NWS outage saves 'not boatable water' for 7 days, or the wrong forecast office for 60 days, for searched and user-built points. Finding 10 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:nws-zone-lookup",
+      "feed:nws-points",
+      "area:verdicts",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "spring-buoy-gap-state",
+    "title": "Say plainly when the lake buoy isn't in the water yet",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "In spring boaters look for a wave reading that doesn't exist. Per launch: which buoy is out, when it usually returns, and that the call rests on the forecast. Theme D in docs/marketing/competitive-2026-12.md. Verdict logic unchanged.",
+    "links": [
+      "feed:ndbc-buoys",
+      "area:verdicts",
+      "source:ndbc",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "replace-dead-cams-issue-39",
+    "title": "Fix the dead cams reported in August",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "webcam-curator",
+    "summary": "Issue 39 has been open since Aug 24 with no response. Re-run the cam check, replace or remove dead feeds, close the issue.",
+    "links": [
+      "issue:39",
+      "feed:youtube-cams",
+      "feed:embedded-cams",
+      "area:cams",
+      "agent:webcam-curator"
+    ]
+  },
+  {
+    "key": "switch-on-the-org-loops",
+    "title": "Switch on the four Claude loops",
+    "type": "chore",
+    "priority": "P1",
+    "status": "blocked",
+    "track": "ops",
+    "owner": "owner",
+    "summary": "Daily operations check, build-next twice a week, weekly review, monthly discovery. The commands exist; each needs a schedule after this lands on main. See docs/ORG.md, 'What runs without you'.",
+    "links": [
+      "loop:ops-watch",
+      "loop:build-next",
+      "loop:weekly-review",
+      "loop:discovery",
+      "agent:owner"
+    ]
+  },
+  {
+    "key": "agents-can-read-the-ticket-board",
+    "title": "Let agents read the ticket board",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Agents can add tickets through the seed file but can't see status, priority or comments, so the build loop can pick finished or blocked work. Add a read-only, revocable token for GET /api/admin/tickets that exposes tickets only, never users. security-engineer review required.",
+    "links": [
+      "area:admin",
+      "loop:build-next",
+      "page:/admin",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "readable-verdicts",
+    "title": "Make every verdict readable in sunlight",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "In light mode the big verdict word measures 2.6 to 3.9:1 against a 4.5 target, and it's 28px on phones. Done when every verdict label is at least 4.5:1 in both themes, 12px or more, icon plus word, on one line at 360px, with an automated check. N1 and N8 in docs/design/ux-debt-2026-12.md.",
+    "links": [
+      "area:design-system",
+      "area:verdicts",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "trust-states-stale-offline-failed",
+    "title": "Show stale, offline and failed states where people are looking",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "Offline, a failed refresh reports its error off screen while the sticky bar still says GO. The homepage doesn't refresh or show an age. Done when a failed refresh is visible within 2 seconds at any scroll position and every visible verdict carries its data age. N2, N10, N11 in docs/design/ux-debt-2026-12.md; finding 11 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "area:verdicts",
+      "area:design-system",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "honest-times-and-alternatives",
+    "title": "Spot-local times, daylight windows, and only calmer alternatives",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "Times use the viewer's zone with no label, best window can be midnight to 6 AM, 'Calmer launch?' lists worse ones, and NO-GO reasons can lead with 'manageable'. N3 to N6 in docs/design/ux-debt-2026-12.md.",
+    "links": [
+      "area:verdicts",
+      "area:design-system",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "was-this-call-right",
+    "title": "Ask one tap: was this call right?",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "data",
+    "owner": "product-manager",
+    "summary": "Builds on the stored wrong-call report. Asking only for wrong calls gives no denominator; a one-tap yes or no after a visit gives us accuracy by launch and a reason to come back. No account, no free text by default. legal-compliance for privacy, marine-data-scientist for how results are used.",
+    "links": [
+      "area:verdicts",
+      "area:analytics",
+      "feed:ga4-events",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "checkable-call",
+    "title": "Make the call checkable: reading, forecast, age and camera together",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "ux-designer",
+    "summary": "At least four rivals now show a GO / NO-GO label, so the label alone doesn't set us apart. Under the verdict, show observed against forecast, the age of each and the nearest camera, and say when they disagree. Opportunity 1 in docs/marketing/competitive-2026-12.md. Verdict logic unchanged.",
+    "links": [
+      "area:verdicts",
+      "area:cams",
+      "feed:ndbc-buoys",
+      "feed:nws-grid",
+      "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "one-source-for-verdict-thresholds",
+    "title": "Use one set of verdict thresholds in the UI and the Worker",
+    "type": "debt",
+    "priority": "P1",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "The hour strip copies lake limits, so ocean hours are tinted 'bad' at 4 ft when the verdict is CAUTION. DEBT-01 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:verdicts",
+      "area:design-system",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "billing-and-prefs-write-race",
+    "title": "Stop a settings save from undoing a billing update",
+    "type": "debt",
+    "priority": "P1",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "Billing and preferences share one record and the last write wins, so a save racing a Stripe webhook can restore an old Pro status. DEBT-02 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:billing",
+      "area:accounts",
+      "feed:stripe-api",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "move-contact-email-out-of-source",
+    "title": "Replace the personal email in API requests with a role address",
+    "type": "debt",
+    "priority": "P1",
+    "status": "blocked",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "A personal address is hardcoded in the identity sent to NWS and OpenStreetMap, in a public repo. The owner picks a role address; it moves to config. DEBT-09 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "feed:nws-points",
+      "feed:geocoding",
+      "area:infra",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "current-node-and-reproducible-deploys",
+    "title": "Node 22, npm ci and safe dependency updates",
+    "type": "debt",
+    "priority": "P1",
+    "status": "todo",
+    "track": "debt",
+    "owner": "devops-sre",
+    "summary": "CI runs on end-of-life Node 20, deploys use npm install so they can differ from what CI tested, and there are 8 advisories in dev tools (none in production). DEBT-03 and DEBT-04 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "worker-watches-scheduled-jobs",
+    "title": "Have the Worker notice when GitHub schedules stop",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "GitHub disables schedules after 60 quiet days, which is the likely reason Cam health stopped after Sep 21. Once a day the Worker checks the last run of each job and emails the owner. Section 3 in docs/ops/reliability-plan.md.",
+    "links": [
+      "loop:uptime",
+      "loop:feed-health",
+      "loop:cam-health",
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "external-uptime-monitor",
+    "title": "Add a free uptime monitor outside GitHub and Cloudflare",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "owner",
+    "summary": "Covers the case where both watchers fail together. Watch the home page and /api/health. Section 3 in docs/ops/reliability-plan.md.",
+    "links": [
+      "area:infra",
+      "loop:uptime",
+      "agent:owner"
+    ]
+  },
+  {
+    "key": "lint-and-coverage-gate",
+    "title": "Lint and a coverage floor in CI",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "devops-sre",
+    "summary": "No lint or typecheck today. Needed before the large files are split. DEBT-05 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "paginate-kv-lists",
+    "title": "Page through all KV lists, account deletion first",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "Several lists stop at 1,000 keys, so account deletion can leave data behind and admin totals go wrong as we grow. DEBT-08 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:accounts",
+      "area:admin",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "one-shell-for-static-pages",
+    "title": "One header, theme and stylesheet for guides and static pages",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "31 guides plus about, legal and advertise have their own palette, no logo and no link to today's conditions. Most of our search traffic lands there. Section 2 in docs/design/ux-debt-2026-12.md.",
+    "links": [
+      "area:guides",
+      "area:design-system",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "one-token-source-and-dead-css",
+    "title": "One source of design tokens, dead CSS removed",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "styles.css overrides tokens.css, about 36 classes are unused, gear still uses emoji, and adtest.html is public. docs/design/ux-debt-2026-12.md section 2, DEBT-12 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:design-system",
+      "area:ads",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "wet-hands-targets",
+    "title": "44px targets and a 12px text floor",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "27 or more controls on a launch page are under 44px at 360px wide, and some text is 10px. Rank 4 in docs/design/ux-debt-2026-12.md.",
+    "links": [
+      "area:design-system",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "missing-forecast-layers-are-unknown",
+    "title": "Treat missing gusts, rain and forecast age as unknown",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "A missing gust layer is ignored, missing rain counts as 0% and an undated forecast counts as current. On the 31 sheltered launches this still allows GO with a real 28 kt gust when the grid is down, even after verdict-no-go-without-rated-hour. Done when missing gusts cap the call at CAUTION with a reason. Findings 5 (sheltered) and 9 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "links": [
+      "feed:nws-grid",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "say-when-water-temperature-is-missing",
+    "title": "Say when water temperature is missing",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "With no reading the tile shows a dash and the cold-water warning disappears silently. docs/forecast/fail-safe-audit-2026-12.md; N10 in docs/design/ux-debt-2026-12.md.",
+    "links": [
+      "feed:ndbc-water-temp",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "alerts-that-fit-the-trip",
+    "title": "Let boaters choose alert days, times and window length",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "product-manager",
+    "summary": "Public complaints are about alerts at the wrong time or on a single good hour. Email first; assess text or push only after sends are proven. Opportunity 3 in docs/marketing/competitive-2026-12.md.",
+    "links": [
+      "area:alerts",
+      "feed:brevo-email",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "my-boat-without-an-account",
+    "title": "My boat limits without an account",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "product-manager",
+    "summary": "Rivals offer boat type or length up front. Stored on the device; it may add caution, never relax a verdict. Opportunity 5 in docs/marketing/competitive-2026-12.md.",
+    "links": [
+      "area:verdicts",
+      "area:accounts",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "write-positioning-see-the-call",
+    "title": "Positioning: see the call, then check it",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "growth",
+    "owner": "product-marketing-manager",
+    "summary": "Stop leading with 'go/no-go app' as if it were unique. legal-compliance reviews the line. docs/marketing/competitive-2026-12.md.",
+    "links": [
+      "area:seo",
+      "agent:product-marketing-manager"
+    ]
+  },
+  {
+    "key": "delete-merged-branches",
+    "title": "Delete 46 merged branches and turn on auto-delete",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "owner",
+    "summary": "58 remote branches, 46 already merged; 9 unmerged ones need a look first. DEBT-15 in docs/engineering/tech-debt-register.md.",
+    "links": [
+      "area:infra",
+      "agent:owner"
+    ]
+  },
+  {
     "key": "close-out-stale-prs-53-69-71-77",
     "title": "Close out stale PRs #53, #69, #71, #77",
     "type": "chore",

@@ -10,6 +10,7 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 | **Cron exception** | `withHeartbeat()` in `functions/heartbeat.js` catches the throw | Same panel, "Last cron error" | Email to the admin notice recipients (Settings → Admin notifications), at most once per 6 h |
 | **Worker request errors** | `worker.js` catches uncaught errors: answers a plain 500 and writes KV `ops:worker-error` (path + message, at most one write per 10 min per isolate, 7-day TTL) | Settings → Cron heartbeat → "Last Worker error"; full stack in Workers Logs | None yet (see "Not covered") |
 | **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when the set of failing checks or their HTTP codes changes, closes itself on recovery |
+| **Feed health** | `.github/workflows/feed-health.yml` runs `scripts/check-feeds.mjs` every 3 h: NWS, NDBC, Windy and the freshness of our own verdicts. Failures are tried again after 10 min | Actions → Feed health | One open issue labeled `feed-health`, closes itself on recovery. Owners per feed: `docs/ONTOLOGY.md` |
 
 ### `/api/health` (public)
 
@@ -54,3 +55,9 @@ Note the incident in `docs/ops/incidents/` if users were affected (missed NO-GO 
 
 - An email for Worker request errors. Today they show on `/admin` only. A threshold alert (for example, more than N 5xx in 15 min) needs counting, which costs KV writes, or a paid Cloudflare alert. Tracked as a follow-up ticket.
 - Brevo deliverability (bounces, spam placement). See the Brevo dashboard.
+
+### When a `feed-health` issue opens
+1. **"SEV1" or `site-false-go`:** the site shows GO on missing or old data. `marine-data-scientist` looks first, and the owner decides on a rollback.
+2. **`probe`:** the check crashed or timed out, so nothing is being watched. Read the run log and fix the script.
+3. **Any `nws-*` or `ndbc`:** run `node scripts/ontology.mjs --feed <id>` for the owner and what boaters see. Usually it's an outage at NWS or NDBC: confirm the site shows CAUTION or NO DATA, not GO, and wait.
+4. **`site-*` with the NWS checks healthy:** the problem is on our side. Check the last deploy first.

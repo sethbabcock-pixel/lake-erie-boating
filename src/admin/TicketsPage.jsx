@@ -185,7 +185,7 @@ function OntologyView({ entities, tickets, onPickRef }) {
               const c = counts.get(e.ref);
               return (
                 <button type="button" key={e.ref} className="tk-ent" onClick={() => onPickRef(e.ref)} title={e.desc || e.ref}>
-                  <span>{e.label}</span>
+                  <span>{e.label}{e.owner && <small className="adm-muted tk-ent-owner">{e.gap ? "Fail-safe gap · " : ""}{e.owner}</small>}</span>
                   {c ? <Badge tone={c.open ? "info" : "neutral"}>{c.open} open{c.all > c.open ? ` / ${c.all}` : ""}</Badge> : <small className="adm-muted">—</small>}
                 </button>
               );
