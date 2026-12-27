@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, from the gust-verdict fix and 360px checks, #55 to #88, and from the Stripe webhook hardening in #58, #62, #66, #74 and #78). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, from the gust-verdict fix and 360px checks, #55 to #88, from the Stripe webhook hardening in #58, #62, #66, #74 and #78, and from the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -52,10 +52,17 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 Sources: `docs/ops/cams-great-lakes-audit-2026-11.md`, `docs/ops/cams-coastal-review-2026-11.md`, `docs/design/cams-ux-review-2026-11.md`.
 - **P1** `[product]` Daylight view-check of cams added on operator labels only (Grand Haven x2, Erie Yacht Club x2, Put-in-Bay Ship House and Condo, Manistee), and of the held-out cams (Petoskey Visitors Bureau, Marquette WMTA, Drummond Island, Whitefish Point, Bayfield Inn, Erie Bayfront). Disable or restore each from the admin cam page. (`webcam-curator`; owner can do it in a desktop browser)
 - **P1** `[safety]` Photo cams: have the server status check read each image's Last-Modified and flag photos older than 60 minutes as stale. Today the chip says "time taken unknown". (`backend-engineer`; `marine-data-scientist` review)
-- **P2** `[product]` Fill spots with no honest cam nearby: Marquette (Windy replay only), Bath NC, Grand Isle, Westport, Juneau, Ketchikan, Sitka, Seward, Homer; about 28 more spots have a single cam. (`webcam-curator`)
-- **P2** `[product]` Send the cam-owner outreach drafts (Michigan Tech, Superior Watershed Partnership, WMTA, Tawas Bay Weather, Town of Newfane, Lake Metroparks, FishUSA, Milwaukee Sailing Center) and confirm ODOT TripCheck hotlink terms for the Oregon bar cams. (`webcam-curator` drafts; owner sends)
+- **P2** `[product]` Fill spots with no honest cam nearby: Marquette (Windy replay only), Houghton, Harbor Beach, Bath NC, Grand Isle, Westport, Astoria, Brookings, Juneau, Ketchikan, Sitka, Seward, Homer; about 28 more spots have a single cam. St. Simons, Charleston and Morehead City have no curated cam but show Windy water cams (checked by eye Nov 6). Coastal leads: `docs/ops/cams/2026-11-06-coastal-audit.md`. (`webcam-curator`)
+- **P2** `[product]` Send the cam-owner outreach drafts (Michigan Tech, Superior Watershed Partnership, WMTA, Tawas Bay Weather, Town of Newfane, Lake Metroparks, FishUSA, Milwaukee Sailing Center) and confirm ODOT TripCheck hotlink terms for the Oregon bar cams. Coastal asks from the Nov 6 audit:
+  - WebCOOS / SECOORA: public image URLs for their NOAA-funded cams at Charleston, Beaufort and Port Aransas.
+  - Bath Harbor: their harbor live cam.
+  - Express Watersports: the embed id for their Ozolio cam in Murrells Inlet.
+  - The Harbor Beach marina cam.
+
+  (`webcam-curator` drafts; owner sends)
 - **P2** `[product]` Windy fallback cams: let the admin disable them (reports are recorded, but the disabled list does not apply server-side), and tighten the title filter that can pick a non-water view. (`backend-engineer`)
 - **P2** `[product]` Cam data model: add `verified` date, `view` and `seasonal` fields; show "last verified" and report history in admin. (`backend-engineer`, `webcam-curator`)
+- **P3** `[product]` Monthly visual cam pass. Open each cam's current frame and pull any that are frozen (on-screen date weeks old), point away from the water, or show an off-air card. `check-cams.mjs` and the player's watchdog miss these: a frozen stream still "plays", and a stale `*_live.jpg` thumbnail still returns 200. Include the Windy fallback cams. The Windy water-only filter was verified in production on Nov 6. (`webcam-curator`)
 - **P3** `[product]` Batch cam-report emails into a daily digest (each report emails the admin today, up to 12 an hour per IP). (`backend-engineer`)
 - **P3** `[product]` Remaining UX review items: thumbnails in the cam picker, a dead-feed beacon to admin, and no third-party thumbnail request before the visitor taps play. (`frontend-engineer`)
 
@@ -124,7 +131,6 @@ Optional items left by the security reviews of #58 to #78 (`/stripe/webhook` in 
 - **P3** `[product]` The freshness line under the verdict names every buoy that fed it. The API already returns `freshness.buoys`; `FreshLine` in `src/App.jsx` and the launch-facts card still name one station. Display only. (`frontend-engineer`)
 - **P3** `[product]` The header location picker truncates long spot names at 390px ("St. Augustin…"). (`frontend-engineer`)
 - **P3** `[product]` Auth: on password reset, add a hidden `autocomplete="username"` field so password managers save to the right account; scope link-based sign-in (needs a security design first). (`frontend-engineer`; `security-engineer` review)
-- **P3** `[debt]` Verify the Windy water-category cam fallback in production (`fetchWindyCams` category ids were never confirmed; check the `windy` field of `/marine/cams` for a coastal spot with no curated cam). (`backend-engineer`)
 - **P3** `[debt]` `public/spots/` holds about 27 MB of photos in git; move them to R2 or Cloudflare Images if the set keeps growing. (`devops-sre`)
 - **P3** `[product]` Seasonal cam recheck in May: Little Traverse Bay ferry cam, Superior Watershed Presque Isle stream, and other summer-only feeds. (`webcam-curator`)
 - **P3** `[revenue]` Cleveland Boat Show presence, if dates and venue are confirmed. (`sales-sponsorships`)
