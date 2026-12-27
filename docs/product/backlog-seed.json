@@ -356,7 +356,7 @@
     "status": "todo",
     "track": "ops",
     "owner": "devops-sre",
-    "summary": "Free-tier searchable logs for the 'worker error' lines and cron invocations captured by SIB-4. Deploy config change; confirm the free daily quota first.",
+    "summary": "Free-tier searchable logs for the 'worker error' lines and cron invocations captured by SIB-4. Deploy config change; confirm the free daily quota first. Request logs record full URLs, including /unsubscribe tokens, so security-engineer reviews redaction or sampling before this is enabled. Until then, IndexNow writes its last result to the KV key indexnow:last.",
     "links": [
       "area:infra",
       "agent:devops-sre"
