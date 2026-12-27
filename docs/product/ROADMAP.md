@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, and the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, the gust-verdict fix and 360px checks, #55 to #88, and the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -50,6 +50,8 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
     - The Harbor Beach marina cam.
   - Marquette and Houghton had curated cams on Nov 6. Find out what removed them before replacing them.
 - **P2** `[product]` Verify which November UX fixes landed (contrast, 44px tap targets) and close the gaps. (`qa-engineer`)
+- **P2** `[product]` Guides at 360px (all 28 pages checked; everything else passes): the warnings table in `small-craft-advisory-explained.html` is 311px wide in a 258px scroller, so the Meaning column is cut off with no scroll hint, and the scroller has no `tabindex` or label. Stack `.tblwrap` rows on phones (wind range and meaning under each warning) in `public/guides/guides.css`. Same PR: cut `.card` padding to about 16px on phones (the reading column is 258px, about 28 characters per line). The 360px checks of the spot page, homepage, account and admin pages are done (fixed in #70, #79, #85, #88). (`frontend-engineer`; `qa-engineer` sign-off)
+- **P3** `[debt]` Every page logs "Uncaught (in promise) undefined" from Google's AdSense or Funding Choices consent scripts, not site code (it goes away when those are blocked; blocking `guide-ad.js` changes nothing). Check on a real phone outside the sandbox whether visitors see it; if so, see whether a consent or ad setting causes it. (`revenue-analyst`)
 
 ### Spot geometry and alert follow-ups
 Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdicts, so each needs `marine-data-scientist` review. Fold them into the spring readiness audit where they overlap.
@@ -66,6 +68,14 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P3** `[debt]` When the zone-alert lookup fails, cache the directory summary for ~60 s instead of 10 min. Share zone-alert results between the summary and digest calls in one cron run.
 - No action: Everett, Seward and Whittier are rated on more exposed water than their own launch (stricter, accepted).
 
+### Buoy fallback follow-ups
+Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy). Items that touch verdict text need `marine-data-scientist` review.
+- **P2** `[safety]` Gear block and verdict disagree on cold water near 60°F. The gear block gets the rounded water temp, so 59.6°F shows as 60 and the cold-water gear is hidden while the verdict still shows the cold-shock reason. Pass the unrounded value. (`frontend-engineer`)
+- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`) and the gear block at 360px and desktop. They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
+- **P3** `[safety]` Waves-only buoy with light forecast wind (under 12 kt): no reason says the wind is forecast. Only the wind tile does. Add a short "Wind from forecast" reason. (`marine-data-scientist`)
+- **P3** `[data]` `fetchBuoy` keeps temps from the first station with any temperature. If that station reports air only, a later station's water temp is dropped and the tile falls back to `waterBuoys` or the nearshore text. Pick water and air separately. (`backend-engineer`)
+- Fold into the spring readiness audit: a temps-only station listed ahead of the wind/wave buoy now supplies the Water/Air tiles and the cold-water reason. Confirm the order in each spot's `buoys` list puts the right station first.
+
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
@@ -76,6 +86,7 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P2** `[revenue]` Community posts: `docs/marketing/campaigns/winter-2026-community-playbook.md` is on main, but its Nov 13 to Dec 11 dates have passed. Re-date it for Jan to Mar (Florida, Gulf and SoCal in season, Great Lakes from March). Before the first post: verify each community's self-promotion rules (unverified when drafted), pick the 3 Facebook groups left as placeholders, and replace the guessed founder story in posts 5 and 8. Owner posts. (`growth-marketer`)
 - **P2** `[revenue]` Link partners: verify the 25 prospects in `docs/sales/link-partner-outreach.md` on each business's own site (found via listings only; check the four flagged stale ones first), then the owner sends. Second batch: Louisiana and Florida Atlantic inlets. The emails don't promise a site listing because there's no partners page. Add one only if this converts. (`sales-sponsorships`; owner sends)
 - **P3** `[revenue]` Ramp QR flyers: print and post `docs/marketing/print/ramp-flyers-winter-2026.pdf` (46 Florida, Gulf, SoCal and Hawaii launches, `utm_source=flyer`) at ramps and bait shops. Add Great Lakes pages before April. (owner)
+- **P3** `[revenue]` Release note for the gust and missing-data fixes (#55, #59): lake verdicts now count gusts in the headline, hourly strip, week and tiles; the ocean headline without a buoy uses forecast gusts; missing live wind, or missing waves on the Great Lakes, now gives CAUTION instead of GO. Copy never promises safety. (`product-marketing-manager`; `marine-data-scientist` check)
 - **P2** `[revenue]` Merch go/no-go on Feb 15; no spend before then. (`merch-manager`)
 - **P2** `[safety]` Legal leftovers: EEA/UK consent approach, sticky-ad label, Amazon disclosure wording. Also from `docs/legal/review-2026-11-branch.md`: an attorney confirms the spot-page disclaimer ("You are responsible for the decision to boat") against the Terms, and the Commons photo credit format and CC BY-SA scope. Smaller items: soften the GO summary "Looks good to boat." (needs `marine-data-scientist`), hedge the GO share text, mention the cookieless `/api/adstat` counts in the privacy policy, and add a rights note and credit field to admin photo uploads. (`legal-compliance`)
 
