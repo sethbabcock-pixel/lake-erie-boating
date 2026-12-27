@@ -71,21 +71,28 @@ jobs:
             const fs = require('fs');
             let report = 'No detail captured.';
             try { report = fs.readFileSync('failures.txt', 'utf8'); } catch {}
+            // Signature = which checks fail and their HTTP codes, without the
+            // per-run detail (ageMin, lastRun), so repeats can be recognised.
+            const sig = report.split('\n').map((l) => l.split(',')[0].trim()).filter(Boolean).sort().join(' | ');
+            const marker = `<!-- uptime-sig: ${sig.replace(/--/g, '')} -->`;
             const body = [
               `Uptime check failed at ${new Date().toISOString()}:`,
               '', report, '',
               'What to do: docs/ops/monitoring.md. This issue closes itself on the next clean run.',
               `Run: ${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
+              marker,
             ].join('\n');
             const { owner, repo } = context.repo;
             const open = await github.rest.issues.listForRepo({ owner, repo, state: 'open', labels: 'uptime' });
             if (open.data.length) {
-              // Comment only when what's failing changes, not on every 15-minute run.
-              const n = open.data[0].number;
-              const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number: n, per_page: 100 });
-              const last = comments.length ? comments[comments.length - 1].body : open.data[0].body;
-              if (last && last.includes(report.trim())) { core.info('Same failure as last report; not commenting.'); return; }
-              await github.rest.issues.createComment({ owner, repo, issue_number: n, body });
+              // Comment only when what's failing changes. Compare against this
+              // workflow's own posts only: anyone can comment on a public issue.
+              const issue = open.data[0];
+              const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number: issue.number, per_page: 100 });
+              const ours = [issue, ...comments].filter((c) => c.user && c.user.type === 'Bot' && /<!-- uptime-sig: /.test(c.body || ''));
+              const last = ours.length ? ours[ours.length - 1].body : '';
+              if (last.includes(marker)) { core.info('Same failing checks as the last report; not commenting.'); return; }
+              await github.rest.issues.createComment({ owner, repo, issue_number: issue.number, body });
             } else {
               await github.rest.issues.create({ owner, repo, title: 'Uptime: shouldiboat.com check failing', body, labels: ['uptime'] });
             }

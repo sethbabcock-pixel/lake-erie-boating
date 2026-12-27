@@ -9,7 +9,7 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 | **Cron heartbeat** | Every hourly run (sent mail, skipped, or threw) writes KV `ops:cron`: last run, ok/error, counts (alerts, digests, failures), last error, last failed send | `/admin` → Settings → **Cron heartbeat**; `/admin` Overview "Needs attention" when stale or errored | Uptime workflow opens an issue when `/api/health` is 503 |
 | **Cron exception** | `withHeartbeat()` in `functions/heartbeat.js` catches the throw | Same panel, "Last cron error" | Email to the admin notice recipients (Settings → Admin notifications), at most once per 6 h |
 | **Worker request errors** | `worker.js` catches uncaught errors: answers a plain 500 and writes KV `ops:worker-error` (path + message, at most one write per 10 min per isolate, 7-day TTL) | Settings → Cron heartbeat → "Last Worker error"; full stack in Workers Logs | None yet (see "Not covered") |
-| **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when what's failing changes, closes itself on recovery |
+| **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when the set of failing checks or their HTTP codes changes, closes itself on recovery |
 
 ### `/api/health` (public)
 
@@ -49,6 +49,8 @@ Note the incident in `docs/ops/incidents/` if users were affected (missed NO-GO 
 - **Cloudflare Notifications** (Dashboard → Notifications): the account-level alerts available on the free plan vary. Health Checks and Workers error-rate alerts need a paid plan, which is why uptime runs in GitHub Actions.
 
 ## Not covered yet
+
+- `email_failing` clears only on the next run that actually sends an email. In a quiet stretch (no NO-GO, no digest subscribers) it can stay set after Brevo is fixed; check the email log, or send yourself a test email, to confirm.
 
 - An email for Worker request errors. Today they show on `/admin` only. A threshold alert (for example, more than N 5xx in 15 min) needs counting, which costs KV writes, or a paid Cloudflare alert. Tracked as a follow-up ticket.
 - Brevo deliverability (bounces, spam placement). See the Brevo dashboard.
