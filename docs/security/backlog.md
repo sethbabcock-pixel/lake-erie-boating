@@ -20,3 +20,24 @@ A missing host in an enforced policy blanks ads or checkout. Before promoting it
    Angelcam, WetMet, IPCamLive, Ozolio, Windy) on a preview deploy.
 
 Owner: devops-sre (deploy), security-engineer (review).
+
+**Status (2026-12-27):** The cam players (#106) and GA4 / consent-banner endpoints (#109)
+are allowlisted. The `csp:` keys in the `USERS` KV store held 0 violations for the
+last 7 days (reports expire after 7 days). Before treating that as "clean", confirm the
+collector still works: trigger one known violation on a preview deploy and check that
+a `csp:` key appears.
+
+### Small CSP follow-ups (from the #106 / #109 reviews)
+- **Watch for, don't add speculatively:** `https://www.google.ca` (GA4 Signals sends
+  to local Google domains; there are many Canadian visitors) and `https://adservice.google.com`
+  in `connect-src`. Add either one as an exact host only if it shows up in reports.
+  Never add `*.google.com`.
+- **Least privilege:** `https://api.stripe.com` in `connect-src` is unused (checkout is
+  a redirect and Stripe.js isn't loaded). Remove it.
+- **Before enforcing `script-src`:** www.youtube.com is allowed only at the paths
+  `/iframe_api` and `/s/player/`, which keeps its JSONP endpoints out. Keep it that way.
+  `script-src` still has `'unsafe-inline'`/`'unsafe-eval'` and `img-src https:`,
+  so connect-src is not yet a real exfiltration control; plan nonces separately.
+- **Optional privacy:** switching YouTube cams to `youtube-nocookie.com`
+  (frame-src + the IFrame API `host` option) would be a privacy improvement;
+  check with `legal-compliance` first.
