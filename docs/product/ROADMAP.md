@@ -40,6 +40,7 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
+- **P2** `[revenue]` Stripe webhook follow-ups from the #100 review: no "Pro is active" email while a sub is `past_due`, make an admin ad-free revoke stick, and three rarer edge cases. Details in `docs/security/backlog.md`. (`backend-engineer`; `security-engineer` review)
 - **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. (`devops-sre`)
 
 ### Revenue and growth

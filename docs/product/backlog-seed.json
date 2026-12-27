@@ -392,5 +392,22 @@
       "source:nws",
       "agent:devops-sre"
     ]
+  },
+  {
+    "key": "stripe-webhook-follow-ups-from-pr-100",
+    "title": "Stripe webhook follow-ups from the #100 review",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "No Pro welcome email while a sub is past_due; make an admin ad-free revoke stick; handle a blocked repoint across Stripe customers; trust only client_reference_id on tagged sessions; skip lookup alerts for deleted accounts. Details in docs/security/backlog.md. Needs security-engineer review.",
+    "links": [
+      "pr:100",
+      "area:billing",
+      "source:stripe",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
   }
 ]
