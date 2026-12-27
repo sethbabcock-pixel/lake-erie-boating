@@ -332,5 +332,123 @@
     "links": [
       "agent:merch-manager"
     ]
+  },
+  {
+    "key": "clear-default-sponsor-eyebrow-brought-to-you-by",
+    "title": "Clear default sponsor eyebrow 'Today's forecast brought to you by'",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "frontend-engineer",
+    "summary": "src/admin/SponsorsPage.jsx blankCampaign() defaults the eyebrow to \"Today's forecast brought to you by\", which ties a sponsor to the forecast. Default it to \"Sponsored by\" (or blank, with a required label) before any campaign goes live. Flagged by legal-compliance in the SIB-7 review.",
+    "links": [
+      "area:sponsors",
+      "agent:frontend-engineer",
+      "agent:legal-compliance"
+    ]
+  },
+  {
+    "key": "sponsor-report-covers-full-season-runs",
+    "title": "Sponsor report should cover full May-Sep season runs",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "The admin sponsor views/clicks report (functions/auth.js) reads at most 120 days, so a season package (May-Sep, ~150 days) loses its early days. Extend the window, or roll the data up monthly. Until it's fixed, export the report each month.",
+    "links": [
+      "area:sponsors",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "per-launch-split-in-multi-launch-sponsor-reports",
+    "title": "Per-launch split in multi-launch sponsor reports",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "The Lake Erie Launches bundle runs as one campaign targeting several launches, but the report has no breakdown by launch. Add views and clicks per launch.",
+    "links": [
+      "area:sponsors",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "lake-level-sponsor-targeting",
+    "title": "Lake-level sponsor targeting (e.g. all Lake Erie launches)",
+    "type": "feature",
+    "priority": "P3",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "Today a Lake Erie buy is a hand-picked list of launches: new launches aren't added, and it ties with single-launch campaigns on admin list order. Add a lake target so the bundle stays current and its precedence is explicit.",
+    "links": [
+      "area:sponsors",
+      "region:greatlakes",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "fill-advertise-rates-and-audience-after-approval",
+    "title": "Fill /advertise rates and audience after price approval and GA4 baseline",
+    "type": "chore",
+    "priority": "P1",
+    "status": "blocked",
+    "track": "revenue",
+    "owner": "frontend-engineer",
+    "summary": "After the owner approves docs/sales/rate-card.md and GA4 numbers exist, fill RATES and AUDIENCE in public/advertise.html. Blocked on the owner's price approval and the GA4 baseline.",
+    "links": [
+      "page:/advertise",
+      "source:ga4",
+      "area:sponsors",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "advertise-mockup-label-matches-live-sponsored",
+    "title": "/advertise mockups say 'Ad'; live banner says 'Sponsored'",
+    "type": "bug",
+    "priority": "P3",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "frontend-engineer",
+    "summary": "The mockups in public/advertise.html label the banner \"Ad\", but src/Takeover.jsx renders \"Sponsored\". Use one label so prospects see what actually ships.",
+    "links": [
+      "page:/advertise",
+      "area:sponsors",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "legal-page-covers-direct-sponsorships",
+    "title": "Legal page should disclose direct sponsorships",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "legal-compliance",
+    "summary": "public/legal.html doesn't describe direct sponsor placements. Add a disclosure (labeled, no influence on verdicts) before the first paid campaign. An attorney should also draft the sponsor agreement (see docs/legal/sib7-sponsor-kit-review.md).",
+    "links": [
+      "page:/legal",
+      "area:sponsors",
+      "agent:legal-compliance"
+    ]
+  },
+  {
+    "key": "evaluate-ny-ontario-michigan-lake-erie-launches",
+    "title": "Evaluate NY, Ontario and Michigan Lake Erie launches",
+    "type": "research",
+    "priority": "P3",
+    "status": "todo",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "Our Lake Erie launches cover only OH/PA, which limits the sponsor prospect pool (SIB-7 also found no Put-in-Bay prospect). Assess the data sources and verdict coverage for Buffalo/Dunkirk, Ontario's north shore and Monroe, MI.",
+    "links": [
+      "region:greatlakes",
+      "agent:marine-data-scientist"
+    ]
   }
 ]
