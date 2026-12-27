@@ -13,6 +13,7 @@ GO / CAUTION / NO-GO boating conditions app (Lake Erie + coastal regions), built
 2. Auth, payments, admin routes, user data, or new third-party scripts → `security-engineer` review before merge.
 3. Copy never promises safety; ads/sponsors are always labeled and never influence verdicts.
 4. Never commit secrets. Draft outbound emails/posts — the owner sends them.
+5. Work from tickets; keep chats tight. Roadmap: `docs/product/ROADMAP.md`. Tickets live in `/admin#tickets`; open new ones by appending to `docs/product/backlog-seed.json` (auto-imported on merge). Out-of-scope finds become tickets, not scope creep. See `docs/product/HOW-WE-WORK.md`.
 
 ## The org: who to delegate to
 You (the main session) act as COO: break work down, delegate to the right agent in `.claude/agents/`, run independent agents in parallel, and integrate results. Full org chart: `docs/ORG.md`.
