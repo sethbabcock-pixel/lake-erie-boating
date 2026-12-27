@@ -15,7 +15,10 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 
 `200 {"ok":true,"cron":{"state":"ok","lastRun":"…","ageMin":12}}`, or **503** when
 `state` is `stale` (no run for over 135 min, so one missed hour is tolerated), `error`
-(the last run threw) or `never` (no heartbeat yet). It contains no counts, messages or
+(the last run threw), `email_failing` (the run finished but every email send failed, e.g. a
+revoked Brevo key) or `never` (no heartbeat yet). `never` is a grace state: the first health
+check that sees no heartbeat records `ops:cron-missing-since`, and 135 min later it reads as
+`stale`, so a cron that never fires after a deploy still alerts. It contains no counts, messages or
 user data, is edge-cached for 30 s (at most one KV read per 30 s per location) and never calls NWS. The uptime workflow treats `never` as a
 warning, because it's expected for up to an hour after the first deploy.
 
@@ -35,6 +38,7 @@ warning, because it's expected for up to an hour after the first deploy.
 | Conditions API | Usually NWS (api.weather.gov) being slow or down; check Workers Logs for upstream errors. The site should already show "data unavailable", never GO, on missing data |
 | Cron heartbeat stale | Settings → Triggers lists `0 * * * *`? A deploy that dropped `triggers` in `wrangler.jsonc`? Cloudflare → Worker → Logs filtered to *scheduled* events |
 | Cron heartbeat error | Read "Last cron error" on `/admin` Settings, fix, and watch the next hourly run clear it |
+| Cron heartbeat `email_failing` | Brevo: `BREVO_API_KEY` set and valid (Settings → Integrations), account not over quota or suspended; `/admin` email log shows the `emailError` |
 
 Note the incident in `docs/ops/incidents/` if users were affected (missed NO-GO alerts count).
 

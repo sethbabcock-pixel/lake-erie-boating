@@ -50,8 +50,9 @@ jobs:
           # /api/health is 503 when the cron is stale or errored, so no retry-all-errors here.
           code=$(curl -sS -m 20 -o health.json -w "%{http_code}" "$SITE/api/health" 2>/dev/null || echo 000)
           if grep -q '"state":"never"' health.json 2>/dev/null; then
-            # Fresh deploy: no cron run has written a heartbeat yet (≤ 1 hour).
-            echo "::warning title=No cron heartbeat yet::Expected for up to an hour after the first deploy of SIB-4. If it persists, see docs/ops/monitoring.md."
+            # Fresh deploy: no cron run has written a heartbeat yet. /api/health
+            # turns this into "stale" (a failure below) after ~2 h of no heartbeat.
+            echo "::warning title=No cron heartbeat yet::Expected for up to an hour after the first deploy of SIB-4. After ~2 h it reports stale and this check fails. See docs/ops/monitoring.md."
           elif [ "$code" != "200" ]; then
             fail="$fail${nl}- Cron heartbeat (/api/health): HTTP $code, $(body health.json)"
           fi

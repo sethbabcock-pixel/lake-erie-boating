@@ -13,6 +13,10 @@
 
 export const CRON_KEY = "ops:cron";
 export const WORKER_ERR_KEY = "ops:worker-error";
+// First time a health check found no heartbeat at all. "never" is only a grace
+// state: once this is older than CRON_STALE_MIN it reads as stale, so a cron
+// that never fires after a deploy still trips the uptime monitor.
+export const CRON_MISSING_KEY = "ops:cron-missing-since";
 export const CRON_STALE_MIN = 135; // hourly cron: one missed run is tolerated, two is stale
 const ERR_WRITE_GAP_MS = 10 * 60 * 1000;
 const ERR_EMAIL_GAP_MS = 6 * 3600 * 1000;
@@ -30,10 +34,14 @@ export async function withHeartbeat(env, job, { now = () => Date.now(), onError 
   if (!env.USERS) return { result, error };
   const prev = await env.USERS.get(CRON_KEY, "json").catch(() => null);
   const failures = (result && result.failures) || 0;
+  const sent = result ? ["digests", "alerts", "goAlerts", "weekends"].reduce((n, k) => n + (Number(result[k]) || 0), 0) : 0;
   const rec = {
     lastRun: new Date(started).toISOString(),
     durationMs: now() - started,
     ok: !error,
+    // Every send in the run failed (e.g. Brevo key revoked): the cron is alive
+    // but no alert reached anyone, so health reports it as down too.
+    emailFailing: !error && failures > 0 && sent === 0,
     result: result ? pick(result) : null,
     // Last time a run finished cleanly and last error, kept across runs.
     lastOk: error ? (prev && prev.lastOk) || null : new Date(started).toISOString(),
@@ -73,26 +81,43 @@ export async function recordWorkerError(env, err, path, nowMs = Date.now()) {
   } catch (e) { /* ignore */ }
 }
 
-// "ok" | "stale" | "error" | "never" for a heartbeat record.
-export function cronState(rec, nowMs = Date.now()) {
-  if (!rec || !rec.lastRun) return { state: "never", ageMin: null };
+// "ok" | "stale" | "error" | "email_failing" | "never" for a heartbeat record.
+// missingSinceMs: when a health check first saw no heartbeat (see CRON_MISSING_KEY).
+export function cronState(rec, nowMs = Date.now(), missingSinceMs = null) {
+  if (!rec || !rec.lastRun) {
+    if (missingSinceMs != null && nowMs - missingSinceMs > CRON_STALE_MIN * 60000) return { state: "stale", ageMin: null };
+    return { state: "never", ageMin: null };
+  }
   const ageMin = Math.round((nowMs - Date.parse(rec.lastRun)) / 60000);
   if (ageMin > CRON_STALE_MIN) return { state: "stale", ageMin };
   if (!rec.ok) return { state: "error", ageMin };
+  if (rec.emailFailing) return { state: "email_failing", ageMin };
   return { state: "ok", ageMin };
+}
+
+// The heartbeat plus its state. With no heartbeat, remembers when that was
+// first seen (one KV write, ever, until a heartbeat appears).
+async function loadCron(env, nowMs) {
+  const rec = await env.USERS.get(CRON_KEY, "json").catch(() => null);
+  let missingSince = null;
+  if (!rec || !rec.lastRun) {
+    const v = await env.USERS.get(CRON_MISSING_KEY).catch(() => null);
+    missingSince = v && Number.isFinite(Date.parse(v)) ? Date.parse(v) : null;
+    if (missingSince == null) await env.USERS.put(CRON_MISSING_KEY, new Date(nowMs).toISOString()).catch(() => {});
+  }
+  return { rec, ...cronState(rec, nowMs, missingSince) };
 }
 
 // Public health body: liveness and cron freshness only, no counts or messages.
 export async function publicHealth(env, nowMs = Date.now()) {
-  const rec = env.USERS ? await env.USERS.get(CRON_KEY, "json").catch(() => null) : null;
-  const { state, ageMin } = cronState(rec, nowMs);
+  const { rec, state, ageMin } = env.USERS ? await loadCron(env, nowMs) : { rec: null, ...cronState(null) };
   const ok = state === "ok";
   return { status: ok ? 200 : 503, body: { ok, cron: { state, lastRun: rec ? rec.lastRun : null, ageMin } } };
 }
 
 // Admin health body: the full heartbeat plus the last Worker error.
 export async function adminHealth(env, nowMs = Date.now()) {
-  const rec = await env.USERS.get(CRON_KEY, "json").catch(() => null);
+  const { rec, state, ageMin } = await loadCron(env, nowMs);
   const workerError = await env.USERS.get(WORKER_ERR_KEY, "json").catch(() => null);
-  return { cron: rec ? { ...rec, ...cronState(rec, nowMs), staleAfterMin: CRON_STALE_MIN } : { ...cronState(null), staleAfterMin: CRON_STALE_MIN }, workerError };
+  return { cron: { ...(rec || {}), state, ageMin, staleAfterMin: CRON_STALE_MIN }, workerError };
 }

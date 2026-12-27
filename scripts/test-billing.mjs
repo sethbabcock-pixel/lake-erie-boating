@@ -1747,6 +1747,7 @@ async function run() {
     brevoDown = false;
     eq("cron NO-GO: failed send counted", hbF?.result?.failures, 1);
     check("cron NO-GO: failed send recorded for admin", hbF?.lastEmailFailure?.failures === 1, JSON.stringify(hbF));
+    eq("cron NO-GO: all sends failed → heartbeat flags emailFailing", hbF?.emailFailing, true);
     check("cron NO-GO: no dedupe key after a failed send", !(await env2.USERS.get("alerted:retry@example.com:sandusky:2026-07-11")));
     await tick(env2, "2026-07-11T16:00:00Z");
     eq("cron NO-GO: retried next hour, sent once", nogoMails().length, 1);
@@ -1819,6 +1820,36 @@ async function run() {
     await withHeartbeat(env, async () => ({ alerts: 0, failures: 0 }), { now: () => t, onError });
     rec = await env.USERS.get("ops:cron", "json");
     check("heartbeat: recovery clears ok, keeps last error for context", rec.ok === true && /still/.test(rec.lastError.message));
+
+    // Every send failing (Brevo key revoked) is "down", not ok; partial failure is still ok.
+    const envM = { USERS: makeKV() };
+    let tm = Date.parse("2026-07-11T15:00:00Z");
+    Date.now = () => tm + 60000;
+    try {
+      await withHeartbeat(envM, async () => ({ alerts: 0, digests: 0, goAlerts: 0, weekends: 0, failures: 3, users: 5 }), { now: () => tm });
+      const [s1, b1] = await (async () => { const r = await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {}); return [r.status, await r.json()]; })();
+      eq("health: every send failed → 503", s1, 503);
+      eq("health: … state email_failing", b1.cron.state, "email_failing");
+      await withHeartbeat(envM, async () => ({ alerts: 2, failures: 1 }), { now: () => tm });
+      eq("health: partial send failure → still 200", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
+      await withHeartbeat(envM, async () => ({ skipped: "outside windows" }), { now: () => tm });
+      eq("health: skipped run (nothing to send) → 200", (await worker.fetch(new Request(ORIGIN + "/api/health"), envM, {})).status, 200);
+    } finally { Date.now = realNow; }
+
+    // No heartbeat ever: "never" only for the grace window, then stale (503).
+    const envN = { USERS: makeKV() };
+    let tn = Date.parse("2026-07-11T15:00:00Z");
+    Date.now = () => tn;
+    try {
+      const hN = async () => { const r = await worker.fetch(new Request(ORIGIN + "/api/health"), envN, {}); return [r.status, (await r.json()).cron.state]; };
+      eq("health: no heartbeat → never", (await hN())[1], "never");
+      check("health: first-missing time recorded", !!(await envN.USERS.get("ops:cron-missing-since")));
+      tn += 60 * 60000;
+      eq("health: still never inside grace", (await hN())[1], "never");
+      tn += (CRON_STALE_MIN - 59) * 60000;
+      const [sN, stN] = await hN();
+      check("health: never past grace → stale 503", sN === 503 && stN === "stale", `${sN} ${stN}`);
+    } finally { Date.now = realNow; }
 
     // Admin route gating + body.
     const admin = await seedUser(env, "admin@example.com");

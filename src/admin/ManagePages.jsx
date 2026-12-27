@@ -235,10 +235,11 @@ function CronHealthPanel() {
       <ErrorLine err={h.err} />
       {c && (
         <div className="adm-checks">
-          <Check state={state} title={`Last run ${ago(c.ageMin)}${c.lastRun ? ` · ${fmtDate(c.lastRun)}` : ""}`}>
+          <Check state={state} title={c.lastRun ? `Last run ${ago(c.ageMin)} · ${fmtDate(c.lastRun)}` : "No cron run recorded"}>
             {c.state === "never" ? "No heartbeat yet: it appears after the first cron run following this deploy."
               : c.state === "stale" ? `No run for over ${c.staleAfterMin} minutes. Check Cloudflare → Worker → Settings → Triggers.`
               : c.state === "error" ? "The last run threw before finishing. Alert emails may not have gone out."
+              : c.state === "email_failing" ? `Every email send failed on the last run (${r.failures} failed): NO-GO alerts aren't reaching anyone. Check BREVO_API_KEY and the email log.`
               : r.skipped ? `Ran (${r.skipped}).` : `${r.alerts || 0} NO-GO alert${r.alerts === 1 ? "" : "s"} · ${r.goAlerts || 0} GO · ${r.digests || 0} digest${r.digests === 1 ? "" : "s"} · ${r.users ?? "—"} accounts checked`}
           </Check>
           <Check state={c.lastEmailFailure ? "warn" : "ok"} title="Email sends">

@@ -27,7 +27,8 @@ export default function OverviewPage({ cfg, go, counts }) {
   if (b && b.secretKey?.present && !b.webhookSecret?.present) attention.push({ state: "warn", title: "Stripe webhook secret missing: paid subscriptions won't switch to Pro", to: "system" });
   if (b && !b.email?.present) attention.push({ state: "warn", title: "Email delivery is off (BREVO_API_KEY not set)", to: "system" });
   const cron = health.data && health.data.cron;
-  if (cron && (cron.state === "stale" || cron.state === "error")) attention.push({ state: "bad", title: cron.state === "stale" ? "The hourly cron has stopped: NO-GO alerts and digests aren't going out" : "The last hourly cron run failed", to: "system" });
+  const cronMsg = { stale: "The hourly cron has stopped: NO-GO alerts and digests aren't going out", error: "The last hourly cron run failed", email_failing: "Every email send failed on the last cron run: NO-GO alerts aren't reaching anyone" };
+  if (cron && cronMsg[cron.state]) attention.push({ state: "bad", title: cronMsg[cron.state], to: "system" });
   if (counts.pages) attention.push({ state: "info", title: `${counts.pages} built page${counts.pages === 1 ? "" : "s"} waiting to be reviewed`, to: "pages" });
   if (counts.inbox) attention.push({ state: "info", title: `${counts.inbox} location and cam request${counts.inbox === 1 ? "" : "s"} in the inbox`, to: "inbox" });
 
