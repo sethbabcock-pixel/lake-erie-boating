@@ -33,9 +33,13 @@ function makeKV(seed = {}) {
     },
     async put(k, v) { m.set(k, v); }, // store as-is (strings stay strings; ArrayBuffers stay binary)
     async delete(k) { m.delete(k); },
-    async list({ prefix = "", limit = 1000 } = {}) {
-      const keys = [...m.keys()].filter((k) => k.startsWith(prefix)).sort().slice(0, limit).map((name) => ({ name }));
-      return { keys, list_complete: true, cursor: "" };
+    // Pages like Workers KV: at most `limit` keys, then a cursor for the rest.
+    async list({ prefix = "", limit = 1000, cursor } = {}) {
+      const all = [...m.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const from = cursor ? Number(cursor) : 0;
+      const keys = all.slice(from, from + limit).map((name) => ({ name }));
+      const done = from + limit >= all.length;
+      return { keys, list_complete: done, cursor: done ? "" : String(from + limit) };
     },
     _map: m,
   };
@@ -769,6 +773,104 @@ async function run() {
     await call(req("PUT", "/api/admin/config", { cookie: admin, body: { config: cfg } }), env);
     const pub = await (await call(req("GET", "/api/site-config"), env)).json();
     eq("site-config: hero.video round-trips", pub.hero.video, "/api/asset/vid1");
+  }
+
+  // 26c. SIB-1 (rebuilt from #53): admin comps are recorded, ended
+  // subscriptions are forgotten, and Stripe events never switch a comp off
+  {
+    subStatus = {};
+    const env = { USERS: makeKV(), ADMIN_EMAIL: "admin@example.com", STRIPE_SECRET_KEY: "sk_test_x", STRIPE_WEBHOOK_SECRET: "whsec_right" };
+    const admin = await seedUser(env, "admin@example.com");
+    const famCookie = await seedUser(env, "fam@example.com");
+    const on = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "fam@example.com", adFree: true } }), env)).json();
+    eq("comp: switch on grants Pro", on.user.adFree, true);
+    eq("comp: records which admin comped", on.user.comp && on.user.comp.by, "admin@example.com");
+    check("comp: records when", !!(on.user.comp && Date.parse(on.user.comp.at)), JSON.stringify(on.user.comp));
+    const meFam = await (await call(req("GET", "/auth/me", { cookie: famCookie }), env)).json();
+    check("comp: provenance not exposed on /auth/me", !("comp" in meFam.user), JSON.stringify(Object.keys(meFam.user)));
+    // An untagged (legacy) deleted event on a mapped customer must not revoke the comp
+    await env.USERS.put("stripecust:cus_fam_old", "fam@example.com");
+    await call(stripeWebhookReq({ id: "evt_comp_del", type: "customer.subscription.deleted", data: { object: { id: "sub_fam_old", customer: "cus_fam_old", status: "canceled" } } }, "whsec_right"), env);
+    eq("comp: late legacy deleted event keeps the comp", (await env.USERS.get("user:fam@example.com", "json")).adFree, true);
+    await call(stripeWebhookReq({ id: "evt_comp_upd", type: "customer.subscription.updated", data: { object: { id: "sub_fam_old", customer: "cus_fam_old", status: "canceled" } } }, "whsec_right"), env);
+    eq("comp: late legacy updated event keeps the comp", (await env.USERS.get("user:fam@example.com", "json")).adFree, true);
+    const off = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "fam@example.com", adFree: false } }), env)).json();
+    check("comp: switch off clears the record", off.user.adFree === false && off.user.comp === null && !(await env.USERS.get("user:fam@example.com", "json")).comp);
+
+    // Paying member: the switch is an override, not a comp
+    await seedUser(env, "payer@example.com", { adFree: false, stripeSubId: "sub_pay", stripeCustomerId: "cus_pay" });
+    subStatus.sub_pay = "active";
+    const pay = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "payer@example.com", adFree: true } }), env)).json();
+    check("comp: live subscriber is not recorded as a comp", pay.user.comp === null && pay.user.hasSubscription === true, JSON.stringify(pay.user));
+
+    // Stale subscription id left from before ended subs were cleared
+    await seedUser(env, "former@example.com", { adFree: false, stripeSubId: "sub_dead", stripeCustomerId: "cus_former" });
+    subStatus.sub_dead = "canceled";
+    const fm = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "former@example.com", adFree: true } }), env)).json();
+    check("comp: ended stale sub id is cleared and comp recorded", fm.user.hasSubscription === false && fm.user.comp && fm.user.comp.by === "admin@example.com", JSON.stringify(fm.user));
+    await seedUser(env, "gone@example.com", { adFree: false, stripeSubId: "sub_gone404" });
+    subStatus.sub_gone404 = "missing";
+    const gn = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "gone@example.com", adFree: true } }), env)).json();
+    eq("comp: deleted (404) stale sub id is cleared", gn.user.hasSubscription, false);
+    // Recorded sub ended, but the customer still pays through a second one
+    await seedUser(env, "twotabs@example.com", { adFree: false, stripeSubId: "sub_tt_old", stripeCustomerId: "cus_twotabs" });
+    subStatus.sub_tt_old = "canceled";
+    subList.cus_twotabs = [{ id: "sub_tt_old", status: "canceled", purpose: "adfree" }, { id: "sub_tt_new", status: "active", purpose: "adfree" }];
+    const tt = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "twotabs@example.com", adFree: true } }), env)).json();
+    check("comp: payer with a second live sub is tracked, not comped", tt.user.comp === null && (await env.USERS.get("user:twotabs@example.com", "json")).stripeSubId === "sub_tt_new", JSON.stringify(tt.user));
+    subList = {};
+    // Unconfirmed sign-ups can't be comped
+    await seedUser(env, "pending@example.com", { via: "password", emailVerified: false });
+    const pc = await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "pending@example.com", adFree: true } }), env);
+    check("comp: unconfirmed account refused", pc.status === 400 && !(await env.USERS.get("user:pending@example.com", "json")).adFree, String(pc.status));
+
+    // The recorded subscription ending forgets its id (Free, no billing controls)
+    await seedUser(env, "ender@example.com", { adFree: true, stripeSubId: "sub_end", stripeCustomerId: "cus_end" });
+    await env.USERS.put("stripecust:cus_end", "ender@example.com");
+    subStatus.sub_end = "canceled";
+    const del = await call(stripeWebhookReq({ id: "evt_end_del", type: "customer.subscription.deleted", data: { object: { id: "sub_end", customer: "cus_end", status: "canceled", metadata: { purpose: "adfree" } } } }, "whsec_right"), env);
+    eq("ended sub: deleted → 200", del.status, 200);
+    const ender = await env.USERS.get("user:ender@example.com", "json");
+    check("ended sub: revoked and subscription id cleared", ender.adFree === false && !ender.stripeSubId, JSON.stringify(ender));
+    eq("ended sub: customer id kept for history", ender.stripeCustomerId, "cus_end");
+    // ...and can now be comped cleanly
+    const ec = await (await call(req("POST", "/api/admin/user", { cookie: admin, body: { email: "ender@example.com", adFree: true } }), env)).json();
+    check("ended sub: former subscriber can be comped", ec.user.comp && ec.user.hasSubscription === false, JSON.stringify(ec.user));
+    // A late tagged "updated" for the ended sub after the comp changes nothing
+    await call(stripeWebhookReq({ id: "evt_end_late", type: "customer.subscription.updated", data: { object: { id: "sub_end", customer: "cus_end", status: "active", metadata: { purpose: "adfree" } } } }, "whsec_right"), env);
+    const ender2 = await env.USERS.get("user:ender@example.com", "json");
+    check("ended sub: late updated keeps comp, doesn't re-record the sub", ender2.adFree === true && !ender2.stripeSubId && !!ender2.comp, JSON.stringify(ender2));
+    subStatus = {};
+  }
+
+  // 26d. SIB-1 (rebuilt from #77): a password reset verifies an unverified
+  // account and retires its confirm links; account deletion purges every token
+  {
+    const env = { USERS: makeKV() };
+    const salt = "ab".repeat(16);
+    await env.USERS.put("user:resetme@example.com", JSON.stringify({ id: "r1", email: "resetme@example.com", via: "password", emailVerified: false, created: "2026-01-01T00:00:00Z", salt, pass: await pbkdf2Hex("Squatter-pass-123!", salt, 100000), passIter: 100000, prefs: {}, favorites: [] }));
+    await env.USERS.put("verify:vt_reset", "resetme@example.com");
+    await env.USERS.put("verify:vt_other", "other@example.com");
+    await env.USERS.put("reset:rt_reset", "resetme@example.com");
+    const r = await call(req("POST", "/auth/reset", { body: { token: "rt_reset", password: "Owner-pass-456!" } }), env);
+    eq("reset: unverified account → 200", r.status, 200);
+    const u = await env.USERS.get("user:resetme@example.com", "json");
+    eq("reset: account is now verified", u.emailVerified, true);
+    check("reset: pending confirm link retired", (await env.USERS.get("verify:vt_reset")) === null);
+    eq("reset: other users' confirm links untouched", await env.USERS.get("verify:vt_other"), "other@example.com");
+    eq("reset: owner's new password signs in", (await call(req("POST", "/auth/login", { body: { email: "resetme@example.com", password: "Owner-pass-456!" } }), env)).status, 200);
+    eq("reset: squatter's old password doesn't", (await call(req("POST", "/auth/login", { body: { email: "resetme@example.com", password: "Squatter-pass-123!" } }), env)).status, 401);
+
+    // Deletion pages past 1,000 keys
+    const cookie = await seedUser(env, "bye@example.com");
+    for (let i = 0; i < 1205; i++) await env.USERS.put(`sess:bulk${String(i).padStart(5, "0")}`, "bye@example.com");
+    await env.USERS.put("sess:zz_keep", "stay@example.com");
+    await env.USERS.put("reset:rt_bye", "bye@example.com");
+    const d = await call(req("POST", "/api/delete-account", { cookie, body: { email: "bye@example.com" } }), env);
+    eq("delete: → 200", d.status, 200);
+    const left = [...env.USERS._map.entries()].filter(([k, v]) => /^(sess|verify|reset):/.test(k) && v === "bye@example.com").length;
+    eq("delete: every token purged past the 1,000-key page", left, 0);
+    eq("delete: other users' sessions kept", await env.USERS.get("sess:zz_keep"), "stay@example.com");
   }
 
   // 27. admin user management: search, view, toggle ad-free; gating
