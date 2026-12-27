@@ -14,4 +14,5 @@ Work as the coordinator. Delegate each stage to the named subagent, pass the pre
 5. In parallel: **qa-engineer** (test + release readiness), **security-engineer** (if auth, payments, admin, user data, or third-party scripts changed), **marine-data-scientist** (verdict-impact review if conditions code changed).
 6. Fix anything marked Blocker/Critical/BLOCK, then re-run the reviewer that raised it.
 7. **product-marketing-manager** — if the feature is user-facing: launch tier, release notes, and hand-off copy in `docs/marketing/launches/`.
-8. Commit on the current branch with a clear message. Finish with a short summary: what shipped, how it was verified, open risks.
+8. Commit on the current branch with a clear message and open a PR using the template.
+9. Run `/release-review <PR>`: the release gate must be green and recorded on the PR before the owner merges. Finish with a short summary: what shipped, how it was verified, open risks, and the gate status.

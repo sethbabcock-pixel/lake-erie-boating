@@ -13,6 +13,7 @@
 //   GET  /api/site-config           -> public homepage hero + today's takeover
 //   GET/PUT /api/admin/config       -> admin-only site config (hero, takeovers)
 //   GET  /api/admin/notifications   -> admin-only email/notification log
+//   GET  /api/admin/health          -> admin-only cron heartbeat + last Worker error
 //   POST /api/hit                   -> public cookieless visit/visitor beacon
 //   POST /api/adstat                -> public sampled ad fill beacon
 //   POST /api/sponsor-hit           -> public sponsor view/click beacon
@@ -22,6 +23,7 @@
 //   GET  /api/admin/users           -> admin-only user search
 //   GET/POST /api/admin/user        -> admin-only user detail + flag toggle
 //   POST /api/admin/upload          -> admin image upload (stored in KV)
+//   /api/admin/tickets[/SIB-n], /api/admin/ontology -> admin ticketing (functions/tickets.js)
 //   GET  /api/asset/<id>            -> serve an uploaded image
 //   GET  /api/billing-status        -> admin-only Stripe config diagnostics
 //   GET  /api/plans                 -> public Pro plan prices (live from Stripe)
@@ -36,6 +38,9 @@
 import { resolveMarineContext } from "./marine/conditions.js";
 import { ADSENSE_DEFAULTS, AD_PLACEMENTS, sanitizeAds } from "../src/ads-config.js";
 import { REGIONS } from "../src/regions.js";
+import { handleTickets } from "./tickets.js";
+import { adminHealth } from "./heartbeat.js";
+import { CAMS, applyCamConfig } from "../src/cams.js";
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
@@ -168,6 +173,15 @@ const adminUserView = (u) => ({
   favoriteSpots: u.favorites || [],
 });
 const safeUrl = (u) => (/^(https?:\/\/|\/(?!\/))/i.test(u || "") ? u : "");
+// Absolute https: URL (normalized) or "". Used for admin-entered links that
+// end up as an href/src on public pages.
+export const httpsUrl = (u) => {
+  if (typeof u !== "string" || !u) return "";
+  try { const url = new URL(u); return url.protocol === "https:" ? url.href : ""; } catch { return ""; }
+};
+// Header photos are uploads or bundled files only: never a third-party host
+// that every visitor's browser would hit.
+const ownImageUrl = (u) => (/^\/(api\/asset\/[a-z0-9]+|spots\/[a-z0-9-]+\.(jpe?g|webp|png))$/i.test(u || "") ? u : "");
 function sanitizeSiteConfig(input) {
   const c = input && typeof input === "object" ? input : {};
   const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
@@ -196,7 +210,13 @@ function sanitizeSiteConfig(input) {
       // Per-region hero photo (REGIONS slug → URL); unset regions use the main
       // image, or the coastal illustration for warm-water regions.
       regions: Object.fromEntries(Object.entries(hero.regions && typeof hero.regions === "object" ? hero.regions : {})
-        .filter(([k, v]) => REGIONS.some((r) => r.slug === k) && typeof v === "string" && safeUrl(v.slice(0, 400)))
+        .filter(([k, v]) => REGIONS.some((r) => r.slug === k) && typeof v === "string" && ownImageUrl(v.slice(0, 400)))
+        .map(([k, v]) => [k, v.slice(0, 400)])),
+      // Per-launch header photo (spot id → uploaded image URL); overrides the
+      // bundled photo in src/spot-photos.js. Ids are slugs (built pages included).
+      spots: Object.fromEntries(Object.entries(hero.spots && typeof hero.spots === "object" ? hero.spots : {})
+        .filter(([k, v]) => /^[a-z0-9-]{1,60}$/.test(k) && typeof v === "string" && ownImageUrl(v.slice(0, 400)))
+        .slice(0, 300)
         .map(([k, v]) => [k, v.slice(0, 400)])),
     },
     takeovers,
@@ -209,14 +229,47 @@ function sanitizeSiteConfig(input) {
       return {
         disabled: (Array.isArray(cams.disabled) ? cams.disabled : []).slice(0, 300)
           .map((n) => str(n, 160)).filter(Boolean),
-        custom: (Array.isArray(cams.custom) ? cams.custom : []).slice(0, 100).map((e) => ({
-          name: str(e.name, 160), lake: str(e.lake, 40) || "Lake Erie",
-          lat: Number(e.lat) || 0, lon: Number(e.lon) || 0,
-          kind: str(e.kind, 20), id: str(e.id, 500), link: str(e.link, 500),
-        })).filter((e) => e.name && e.id),
+        // A snapshot cam's id is its image URL and its link is where "Open
+        // this cam" goes (an <a href> on the site), so both must be https URLs;
+        // a bad link is dropped, a bad image URL drops the entry.
+        custom: (Array.isArray(cams.custom) ? cams.custom : []).slice(0, 100).map((e) => {
+          const kind = str(e.kind, 20);
+          const id = str(e.id, 500).trim();
+          return {
+            name: str(e.name, 160), lake: str(e.lake, 40) || "Lake Erie",
+            lat: Number(e.lat) || 0, lon: Number(e.lon) || 0,
+            kind, id: kind === "img" ? httpsUrl(id) : id, link: httpsUrl(str(e.link, 500).trim()),
+          };
+        }).filter((e) => e.name && e.id),
       };
     })(),
   };
+}
+
+// Server-added Windy fallback cams (fetchWindyCams in marine/conditions.js) are
+// named `${label} (Windy)` or `${label} (Windy · replay)` with label <= 72 chars.
+// They are not in the cam lists, so request-cam accepts exactly that shape.
+export const WINDY_CAM_NAME = /^[^\u0000-\u001f]{1,72} \(Windy(?: · replay)?\)$/;
+
+// Per-cam reports (POST /api/request-cam with { cam, reason }).
+export const CAM_REPORT_REASONS = ["not-water", "offline", "wrong-place", "other"];
+
+// Group stored camreq records by cam name for the admin cams page:
+// { [cam]: { count, reasons: { reason: n }, last } }. Records without a cam
+// (plain suggestions, and every record written before this existed) are skipped.
+export function groupCamReports(requests) {
+  const out = Object.create(null);
+  for (const r of Array.isArray(requests) ? requests : []) {
+    if (!r || typeof r.cam !== "string" || !r.cam) continue;
+    const g = (out[r.cam] ||= { count: 0, reporters: 0, reasons: {}, last: "", _rh: new Set() });
+    if (r.rh) g._rh.add(r.rh);
+    const reason = CAM_REPORT_REASONS.includes(r.reason) ? r.reason : "other";
+    g.count++;
+    g.reasons[reason] = (g.reasons[reason] || 0) + 1;
+    if ((r.at || "") > g.last) g.last = r.at || "";
+  }
+  for (const g of Object.values(out)) { g.reporters = g._rh.size || Math.min(g.count, 1); delete g._rh; }
+  return { ...out };
 }
 
 async function createSession(env, email) {
@@ -425,6 +478,11 @@ async function adminEmails(env) {
   const list = fromCfg.length ? fromCfg : (Array.isArray(legacy) && legacy.length ? legacy : adminList(env));
   return [...new Set(list.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
 }
+// Ops alert to the admin notice recipients (cron failures; functions/heartbeat.js).
+export async function alertAdmins(env, type, subject, html) {
+  const to = await adminEmails(env);
+  return notify(env, type, {}, to.length ? { to, subject, html, ttlDays: 14 } : null);
+}
 // Footer for non-essential (relationship/marketing) email only — NOT for
 // transactional mail like verification, password reset, or receipts.
 export const emailFooter = (unsubUrl) => unsubUrl ? `<p style="color:#99a;font-size:12px;margin-top:24px;font-family:system-ui,sans-serif">You're receiving this because you have a shouldiboat.com account. <a href="${unsubUrl}" style="color:#99a">Unsubscribe from non-essential emails</a>.</p>` : "";
@@ -483,6 +541,14 @@ export async function handleAuth(request, env, url, ctx) {
   if (!env.USERS) return json({ error: "Accounts are not configured yet." }, 503);
 
   try {
+  // ---- admin: tickets + ontology (functions/tickets.js) ----
+  if (path === "/api/admin/ontology" || path === "/api/admin/tickets" || path.startsWith("/api/admin/tickets/")) {
+    const u = await userFromRequest(env, request);
+    if (!u) return json({ error: "Not signed in." }, 401);
+    if (!isAdmin(env, u)) return json({ error: "Forbidden — not an admin account." }, 403);
+    return await handleTickets(request, env, url, u);
+  }
+
   // ---- register ----
   if (path === "/auth/register" && request.method === "POST") {
     if (!(await rateLimit(env, request, "register", 12, 600))) return json({ error: "Too many attempts. Please wait a few minutes and try again." }, 429);
@@ -746,6 +812,14 @@ export async function handleAuth(request, env, url, ctx) {
     return json({ users, total: list.keys.length, shown: users.length });
   }
 
+  // ---- admin: cron heartbeat + last Worker error (functions/heartbeat.js) ----
+  if (path === "/api/admin/health" && request.method === "GET") {
+    const u = await userFromRequest(env, request);
+    if (!u) return json({ error: "Not signed in." }, 401);
+    if (!isAdmin(env, u)) return json({ error: "Forbidden — not an admin account." }, 403);
+    return json(await adminHealth(env));
+  }
+
   // ---- admin: email/notification log (newest first) ----
   if (path === "/api/admin/notifications" && request.method === "GET") {
     const u = await userFromRequest(env, request);
@@ -863,16 +937,31 @@ export async function handleAuth(request, env, url, ctx) {
     const spot = clean(body.spot, 120);
     const webcam = clean(body.webcam, 300);
     const note = clean(body.note, 500);
-    if (!spot || (!webcam && !note)) return json({ error: "Add a webcam link or a note." }, 400);
+    // Optional per-cam report: { cam, reason }. reason must be one of
+    // CAM_REPORT_REASONS; an unknown reason is a 400, not silently stored.
+    const camName = clean(body.cam, 160);
+    const reason = clean(body.reason, 20).toLowerCase();
+    if (reason && !CAM_REPORT_REASONS.includes(reason)) return json({ error: "Unknown report reason." }, 400);
+    if (reason && !camName) return json({ error: "Say which cam you are reporting." }, 400);
+    if (!spot || (!webcam && !note && !camName)) return json({ error: "Add a webcam link or a note." }, 400);
+    if (camName) {
+      // Only cams the site actually lists (built-in or admin-added) can be reported.
+      const cfg = await env.USERS.get("site:config", "json").catch(() => null);
+      const known = new Set([...CAMS, ...applyCamConfig(cfg?.cams)].map((c) => c.name));
+      if (!known.has(camName) && !WINDY_CAM_NAME.test(camName)) return json({ error: "Unknown cam." }, 400);
+    }
     const u = await userFromRequest(env, request).catch(() => null);
     let email = clean(body.email, 254); if (email && !validEmail(email)) email = "";
     email = email || (u && u.email) || "";
     const lat = Number(body.lat), lon = Number(body.lon);
-    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, webcam, note, current: clean(body.current, 300), email, at: new Date().toISOString() };
+    // Hashed IP (never the raw address) so the admin can count unique reporters.
+    const ipRaw = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+    const rh = camName ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`camreq:${ipRaw}`)))].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("") : "";
+    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, webcam, note, current: clean(body.current, 300), email, ...(camName ? { cam: camName, reason: reason || "other", rh } : {}), at: new Date().toISOString() };
     const ts = Date.now();
-    try { await env.USERS.put(`camreq:${ts}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
+    try { await env.USERS.put(`camreq:r${String(1e13 - ts).padStart(14, "0")}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const rows = [["Spot", spot], ["Suggested cam", webcam || "(none)"], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
+    const rows = [["Spot", spot], ...(camName ? [["Reported cam", `${camName} (${rec.reason})`]] : []), ["Suggested cam", webcam || "(none)"], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">Webcam suggestion</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
@@ -883,11 +972,16 @@ export async function handleAuth(request, env, url, ctx) {
     const u = await userFromRequest(env, request);
     if (!u) return json({ error: "Not signed in." }, 401);
     if (!isAdmin(env, u)) return json({ error: "Forbidden — not an admin account." }, 403);
-    const list = await env.USERS.list({ prefix: "camreq:", limit: 1000 });
+    // New keys are reverse-time ("camreq:r…", newest sort first); legacy keys
+    // are "camreq:<ms>" (oldest first) and age out within 180 days.
+    const fresh = await env.USERS.list({ prefix: "camreq:r", limit: 200 });
+    const legacy = await env.USERS.list({ prefix: "camreq:1", limit: 1000 });
+    const names = [...fresh.keys.map((k) => k.name), ...legacy.keys.slice(-200).map((k) => k.name)];
     const requests = [];
-    for (const k of list.keys.slice(-200).reverse()) { const r = await env.USERS.get(k.name, "json"); if (r) requests.push(r); }
+    for (const n of names) { const r = await env.USERS.get(n, "json"); if (r) requests.push(r); }
     requests.sort((a, b) => (b.at || "").localeCompare(a.at || ""));
-    return json({ requests: requests.slice(0, 150) });
+    const newest = requests.slice(0, 200);
+    return json({ requests: newest.slice(0, 150).map(({ rh, ...r }) => r), byCam: groupCamReports(newest) });
   }
 
   // ---- public: build a page for a point (self-serve publish) ----
@@ -1142,7 +1236,11 @@ export async function handleAuth(request, env, url, ctx) {
     const buf = await env.USERS.get(`asset:${id}`, "arrayBuffer");
     if (!buf) return new Response("Not found", { status: 404 });
     const ct = (await env.USERS.get(`asset:${id}:ct`)) || "image/jpeg";
-    return new Response(buf, { headers: { "Content-Type": ct, "Cache-Control": "public, max-age=31536000, immutable" } });
+    // Sandboxed: an uploaded SVG opened directly must not run script on our origin.
+    const headers = { "Content-Type": ct, "Cache-Control": "public, max-age=31536000, immutable",
+      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" };
+    if (/svg/i.test(ct)) headers["Content-Disposition"] = "attachment";
+    return new Response(buf, { headers });
   }
 
   // ---- admin: upload an image (stored in KV, served at /api/asset/<id>) ----
@@ -1449,6 +1547,34 @@ export async function handleAuth(request, env, url, ctx) {
     // Only the ad-free subscription may flip ad-free. Other checkouts on the
     // same Stripe account (e.g. one-time merch payments) must not grant it or
     // overwrite a subscriber's stored subscription id.
+    // Stripe lookups that fail return 503 so Stripe retries. Stripe gives up
+    // after ~3 days, so a lookup that keeps failing would silently leave a
+    // paying customer without ad-free. Alert the admins once per event, on
+    // its 3rd failed delivery (ignores one-off blips).
+    const lookupFailed = async (where, info = {}) => {
+      if (evtKey) {
+        const fk = `stripelookupfail:${event.id}`;
+        const n = (parseInt(await env.USERS.get(fk), 10) || 0) + 1;
+        await env.USERS.put(fk, String(n), { expirationTtl: 7 * 86400 });
+        if (n === 3) {
+          await runBg(ctx, notify(env, "stripe_lookup_failing",
+            { where, eventId: event.id, eventType: event.type || null, ...info },
+            { to: await adminEmails(env), subject: "shouldiboat: Stripe subscription lookup keeps failing",
+              html: `<div style="font-family:system-ui,sans-serif"><h2>Stripe lookup keeps failing</h2><p>Webhook event <code>${htmlEscape(event.id)}</code> (${htmlEscape(event.type || "?")}) has failed 3 times because Stripe could not answer a subscription lookup (${htmlEscape(where)}) for <b>${htmlEscape(info.email || "?")}</b>, subscription <code>${htmlEscape(info.sub || "?")}</code>. Until this is fixed the event isn't applied, so ad-free may be wrong for this user. Stripe stops retrying after about 3 days.</p></div>`,
+              ttlDays: 30 }));
+        }
+      }
+      return json({ error: "Could not confirm subscription with Stripe; retry later." }, 503);
+    };
+    // Live status of the user's stored sub when it differs from `subId`:
+    // "none" when there's nothing else stored, null when Stripe can't answer,
+    // else Stripe's status ("missing" for a 404).
+    const SUB_HOLDS = ["active", "trialing", "past_due"];
+    const storedSubStatus = async (user, subId) => {
+      if (!user || !user.stripeSubId || user.stripeSubId === subId) return "none";
+      const s = await stripeSubLive(env, user.stripeSubId);
+      return s ? s.status : null;
+    };
     const purpose = obj.metadata?.purpose;
     const notAdFree = purpose != null && purpose !== "adfree";
     if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
@@ -1469,7 +1595,7 @@ export async function handleAuth(request, env, url, ctx) {
       // the email in KV) after the account was deleted.
       if (obj.customer && owner) await env.USERS.put(`stripecust:${obj.customer}`, email);
       const live = await stripeSubLive(env, obj.subscription);
-      if (live === null) return json({ error: "Could not confirm subscription with Stripe; retry later." }, 503);
+      if (live === null) return lookupFailed("checkout", { email, sub: obj.subscription });
       const customerOk = !(obj.customer && live.customer && live.customer !== obj.customer);
       if (!live.ok || !customerOk) {
         // Paid checkout, but the sub isn't active/trialing yet (e.g. a retry
@@ -1481,9 +1607,30 @@ export async function handleAuth(request, env, url, ctx) {
         const recoverable = ["past_due", "unpaid", "incomplete"].includes(live.status);
         const strictCustomer = !!(obj.customer && live.customer === obj.customer);
         if (owner && recoverable && strictCustomer && !(owner.adFree && owner.stripeSubId && owner.stripeSubId !== obj.subscription)) {
-          await saveUser(env, { ...owner, stripeCustomerId: obj.customer, stripeSubId: obj.subscription });
+          // Nor over a different stored sub that is still live or in grace
+          // (checked with Stripe, not the adFree flag): a stale retry for an
+          // old unpaid sub must not displace a pending sub that's about to
+          // be paid, or an active one after an admin revoke.
+          const stored = await storedSubStatus(owner, obj.subscription);
+          if (stored === null) return lookupFailed("checkout-stored", { email, sub: owner.stripeSubId });
+          if (!SUB_HOLDS.includes(stored)) {
+            await saveUser(env, { ...owner, stripeCustomerId: obj.customer, stripeSubId: obj.subscription });
+          }
         }
         return done({ received: true, ignored: true });
+      }
+      // A different stored sub that is still billing means two live Pro
+      // subscriptions (e.g. two checkout tabs). Ad-free follows the new one
+      // (and switches back if it ends first); tell the admins so one can be
+      // refunded/canceled by hand. Alert-only: if Stripe can't answer here,
+      // grant anyway rather than hold up a paying customer.
+      const storedNow = await storedSubStatus(owner, obj.subscription);
+      if (storedNow && SUB_HOLDS.includes(storedNow)) {
+        await runBg(ctx, notify(env, "adfree_duplicate_subscription",
+          { email, customer: obj.customer || null, storedCustomer: owner.stripeCustomerId || null, trackedSub: obj.subscription, otherSub: owner.stripeSubId, otherStatus: storedNow },
+          { to: await adminEmails(env), subject: "Duplicate shouldiboat Pro subscription",
+            html: `<div style="font-family:system-ui,sans-serif"><h2>Duplicate Pro subscription</h2><p><b>${htmlEscape(email)}</b> now has two live ad-free subscriptions. Ad-free follows the new one, <code>${htmlEscape(obj.subscription)}</code> (customer <code>${htmlEscape(obj.customer || "?")}</code>). The other, <code>${htmlEscape(owner.stripeSubId)}</code> (${htmlEscape(storedNow)}${owner.stripeCustomerId && owner.stripeCustomerId !== obj.customer ? `, customer <code>${htmlEscape(owner.stripeCustomerId)}</code>` : ""}), is still billing. Please refund/cancel one in Stripe.</p></div>`,
+            ttlDays: 30 }));
       }
       const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer || null, stripeSubId: obj.subscription });
       // Welcome only on a real state change, not on every redelivery.
@@ -1507,7 +1654,7 @@ export async function handleAuth(request, env, url, ctx) {
         // Revokes need no check: failing toward revocation is safe.
         if (active && obj.id) {
           const live = await stripeSubLive(env, obj.id);
-          if (live === null) return json({ error: "Could not confirm subscription with Stripe; retry later." }, 503);
+          if (live === null) return lookupFailed("subscription-update", { email, sub: obj.id });
           active = ["active", "trialing", "past_due"].includes(live.status);
         }
         // The recorded sub ended while the user was ad-free. If they're still
@@ -1541,7 +1688,12 @@ export async function handleAuth(request, env, url, ctx) {
             return done();
           }
         }
-        await setAdFree(email, active);
+        const prevU = await setAdFree(email, active);
+        // A recorded ad-free sub that becomes paid (e.g. stored while past_due
+        // at checkout) is a real grant: welcome, once.
+        if (active && purpose === "adfree" && prevU && !prevU.adFree) {
+          await runBg(ctx, notify(env, "adfree_activated", { email }, { to: email, subject: "Welcome to shouldiboat Pro", html: adFreeHtml(), ttlDays: 30 }));
+        }
       } else if (user && event.type === "customer.subscription.updated" && purpose === "adfree" && obj.id
                  && !user.adFree && ["active", "trialing"].includes(obj.status)
                  && (!user.stripeCustomerId || user.stripeCustomerId === obj.customer)) {
@@ -1556,7 +1708,7 @@ export async function handleAuth(request, env, url, ctx) {
         // payment settled, an ACH/SEPA sub that is "active" while its first
         // payment is still processing must not grant early.
         const live = await stripeSubLive(env, obj.id, { invoice: true });
-        if (live === null) return json({ error: "Could not confirm subscription with Stripe; retry later." }, 503);
+        if (live === null) return lookupFailed("subscription-adopt", { email, sub: obj.id });
         if (live.ok && live.customer === obj.customer && live.invoicePaid === true) {
           const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer, stripeSubId: obj.id });
           if (prev && !prev.adFree) {

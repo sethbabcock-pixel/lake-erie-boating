@@ -13,6 +13,8 @@ GO / CAUTION / NO-GO boating conditions app (Lake Erie + coastal regions), built
 2. Auth, payments, admin routes, user data, or new third-party scripts → `security-engineer` review before merge.
 3. Copy never promises safety; ads/sponsors are always labeled and never influence verdicts.
 4. Never commit secrets. Draft outbound emails/posts — the owner sends them.
+5. Work from tickets; keep chats tight. Roadmap: `docs/product/ROADMAP.md`. Tickets live in `/admin#tickets`; open new ones by appending to `docs/product/backlog-seed.json` (auto-imported on merge). Out-of-scope finds become tickets, not scope creep. See `docs/product/HOW-WE-WORK.md`.
+6. **Nothing reaches production without the release gate.** Merging to `main` deploys. Every PR goes through `/release-review <PR>`, where QA, DevOps and code review always sign off, plus Security, Forecast & Safety, Design and Legal when their area is touched. The sign-offs are recorded on the PR against the reviewed commit. Only the owner merges; Claude never merges, enables auto-merge or pushes to `main`.
 
 ## The org: who to delegate to
 You (the main session) act as COO: break work down, delegate to the right agent in `.claude/agents/`, run independent agents in parallel, and integrate results. Full org chart: `docs/ORG.md`.
@@ -37,6 +39,6 @@ You (the main session) act as COO: break work down, delegate to the right agent 
 | Support | `customer-support` | Replies, triage, FAQ |
 | Legal | `legal-compliance` | Disclaimers, privacy, platform policy, claims |
 
-Cross-team workflows: `/ship-feature`, `/weekly-review`, `/launch-campaign`, `/security-audit`, `/triage`.
+Cross-team workflows: `/ship-feature`, `/release-review`, `/weekly-review`, `/launch-campaign`, `/security-audit`, `/triage`.
 
 Non-code outputs go under `docs/` (product, design, forecast, marketing, sales, merch, business, support, legal, security, ops).

@@ -9,9 +9,12 @@
 // The client reads /spot/<id> from the path (App.jsx) and renders normally.
 import { SPOTS, spotFacts } from "./marine/conditions.js";
 import { REGIONS, regionBySlug, nearMetroBySlug, seasonalRegions, LAKE_GUIDES, regionGuides } from "../src/regions.js";
+import { REGION_INTROS } from "../src/region-intros.js";
 
 const SITE = "https://shouldiboat.com";
 const lakeOf = (s) => s.lake || "Lake Erie";
+// "on the Oregon Coast", but "on Lake Erie" / "on Puget Sound".
+const onWater = (lake) => (/ Coast$/.test(lake) ? `the ${lake}` : lake);
 
 // Great-circle miles — for ranking the nearest launches to a /near/<metro>.
 const haversineMi = (a, b) => {
@@ -27,6 +30,7 @@ const nearestSpotLinks = (pt, limit = 8) =>
     .sort((a, b) => a.mi - b.mi)
     .slice(0, limit)
     .map(({ id, s, mi }) => ({ href: `/spot/${id}`, text: `${s.name} (${Math.round(mi)} mi)` }));
+const launchSpots = (n) => `${n} launch ${n === 1 ? "spot" : "spots"}`;
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 const websiteJsonld = () => ({
@@ -34,14 +38,14 @@ const websiteJsonld = () => ({
   "@type": "WebSite",
   name: "shouldiboat.com",
   url: `${SITE}/`,
-  description: "Live GO / CAUTION / NO-GO boating conditions for the Great Lakes and the warm-water coasts.",
+  description: "Live GO / CAUTION / NO-GO boating conditions for the Great Lakes and the US coasts.",
 });
 const spotJsonld = (id, s, lake) => ({
   "@context": "https://schema.org",
   "@type": "WebPage",
   name: `Should I boat at ${s.name} today?`,
   url: `${SITE}/spot/${id}`,
-  about: `Boating conditions for ${s.name} on ${lake}`,
+  about: `Boating conditions for ${s.name} on ${onWater(lake)}`,
   isPartOf: { "@type": "WebSite", name: "shouldiboat.com", url: `${SITE}/` },
   // Two levels only: every non-final crumb needs a real URL, and we don't have
   // per-lake pages yet — a middle "lake" crumb with no `item` fails validation.
@@ -59,7 +63,7 @@ const regionJsonld = (region, count) => ({
   "@type": "WebPage",
   name: `${region.title} boating conditions`,
   url: `${SITE}/${region.slug}`,
-  about: `Boating conditions for ${count} launch spots across ${region.title}`,
+  about: `Boating conditions for ${launchSpots(count)} across ${region.title}`,
   isPartOf: { "@type": "WebSite", name: "shouldiboat.com", url: `${SITE}/` },
   breadcrumb: {
     "@type": "BreadcrumbList",
@@ -141,7 +145,7 @@ function spotSections(id, s, lake, tile, updatedAt) {
   // is reporting right now (Great Lakes offshore buoys are pulled for winter).
   // Name the stations without calling them live; the app's card shows which,
   // if any, returned a fresh observation.
-  if (f.buoys.length) facts.push(`<li>Buoy stations: ${f.buoys.map((b) => link(`https://www.ndbc.noaa.gov/station_page.php?station=${b.toLowerCase()}`, `NDBC ${b}`)).join(", ")}. The live page uses a station only while it is reporting; when one hasn't reported in the last 3 hours${f.coastal ? "" : " (it may be offline, or out for the season: Great Lakes offshore buoys are pulled in winter)"}, wind and waves come from the NWS forecast</li>`);
+  if (f.buoys.length) facts.push(`<li>Buoy stations: ${f.buoys.map((b) => link(`https://www.ndbc.noaa.gov/station_page.php?station=${b.toLowerCase()}`, `NDBC ${b}`) + (f.seasonal.includes(b) ? ` (seasonal, ${esc(f.seasonMonths)})` : "")).join(", ")}. The live page uses a station only while it is reporting; when one hasn't reported in the last 3 hours${f.coastal ? "" : " (it may be offline, or out for the season: Great Lakes offshore buoys are pulled in winter)"}, wind and waves come from the NWS forecast</li>`);
   else facts.push(`<li>Buoy stations: no buoy close by, so wind and waves come from the NWS forecast</li>`);
   out.push({ h2: `About ${s.name}`, html: `<ul style="margin:0;padding-left:20px">${facts.join("")}</ul>` });
   const e = f.exposure;
@@ -202,7 +206,7 @@ export function seoForPath(pathname, live = null) {
   const tiles = ((live && live.spots) || []).filter((t) => t && t.level);
   const asOf = live && live.updatedAt ? ` as of ${fmtET(live.updatedAt)}` : "";
   if (pathname === "/" || pathname === "") {
-    const description = "A clear GO / CAUTION / NO-GO call for boating on the Great Lakes and the warm-water coasts: Florida, the Gulf, the Carolinas, Southern California, Hawaii and Puerto Rico. Built from live NOAA wind, waves, swell, marine warnings, an hour-by-hour timeline, maps and webcams.";
+    const description = "A clear GO / CAUTION / NO-GO call for boating on the Great Lakes and the US coasts: Florida, the Gulf, the Carolinas, California, the Pacific Northwest, Oregon, the Northeast, Alaska, Hawaii and Puerto Rico. Built from live NOAA wind, waves, swell, marine warnings, an hour-by-hour timeline, maps and webcams.";
     return {
       url: `${SITE}/`,
       title: "Should I boat today? Live boating conditions · shouldiboat.com",
@@ -230,7 +234,7 @@ export function seoForPath(pathname, live = null) {
   const region = rm && regionBySlug(rm[1]);
   if (region) {
     const count = Object.values(SPOTS).filter((s) => (region.lakes || []).includes(s.lake || "Lake Erie")).length;
-    const description = `Live boating conditions for ${region.title}: a clear GO / CAUTION / NO-GO call for ${count} launch spots, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and live webcams.`;
+    const description = `Live boating conditions for ${region.title}: a clear GO / CAUTION / NO-GO call for ${launchSpots(count)}, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and live webcams.`;
     return {
       url: `${SITE}/${region.slug}`,
       title: `${region.title} boating conditions · GO / CAUTION / NO-GO · shouldiboat.com`,
@@ -244,6 +248,9 @@ export function seoForPath(pathname, live = null) {
           ...(tiles.length
             ? lakeSections(tiles, region.lakes || [])
             : [{ h2: "Launches", html: `<p style="margin:0">${regionSpots(region, 99).map((x) => link(x.href, x.text)).join(" · ")}</p>` }]),
+          // Editorial intro: the unique, non-templated part of a region page.
+          REGION_INTROS[region.slug] && { h2: REGION_INTROS[region.slug].heading, html:
+            REGION_INTROS[region.slug].paragraphs.map((t) => `<p style="margin:0 0 10px">${esc(t)}</p>`).join("") },
         ],
         links: [{ href: "/", text: "All waters" }, { href: "/guides/", text: "Boating guides" }],
       }),
@@ -293,12 +300,12 @@ export function seoForPath(pathname, live = null) {
   if (m && SPOTS[m[1]]) {
     const s = SPOTS[m[1]];
     const lake = lakeOf(s);
-    const description = `Live GO / CAUTION / NO-GO boating conditions for ${s.name} on ${lake}, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and live webcams.`;
+    const description = `Live GO / CAUTION / NO-GO boating conditions for ${s.name} on ${onWater(lake)}, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and live webcams.`;
     const nearby = sameLakeSpots(m[1], lake);
     const byId = Object.fromEntries(tiles.map((t) => [t.id, t]));
     const { out } = spotSections(m[1], s, lake, byId[m[1]], live && live.updatedAt);
     if (nearby.length) {
-      out.push({ h2: `Nearby launches on ${lake}`, html: `<ul style="margin:0;padding-left:20px">${nearby.map((x) => {
+      out.push({ h2: `Nearby launches on ${onWater(lake)}`, html: `<ul style="margin:0;padding-left:20px">${nearby.map((x) => {
         const t = byId[x.id];
         return `<li>${link(x.href, x.text)} (${x.mi} mi)${t && t.level ? `: <strong>${esc(t.level)}</strong>${tileLine(t) ? `, ${esc(tileLine(t))}` : ""}` : ""}</li>`;
       }).join("")}</ul>` });
@@ -334,7 +341,7 @@ export async function seoForBuiltSpot(env, slug) {
   const b = await env.USERS.get(`builtspot:${slug}`, "json").catch(() => null);
   if (!b || b.disabled) return null;
   const lake = b.lake || "the water";
-  const description = `Live GO / CAUTION / NO-GO boating conditions for ${b.name} on ${lake}, from NOAA wind, waves, an hour-by-hour risk timeline and marine warnings.`;
+  const description = `Live GO / CAUTION / NO-GO boating conditions for ${b.name} on ${onWater(lake)}, from NOAA wind, waves, an hour-by-hour risk timeline and marine warnings.`;
   return {
     url: `${SITE}/spot/${slug}`,
     title: `Should I boat at ${b.name} today? Live conditions · shouldiboat.com`,
@@ -344,7 +351,7 @@ export async function seoForBuiltSpot(env, slug) {
     bodyHtml: ssrBody({
       h1: `Should I boat at ${b.name} today?`,
       description,
-      body: `${b.name} on ${lake}. Live GO / CAUTION / NO-GO verdict from NOAA/NWS wind, gusts and wave height, an hour-by-hour risk timeline and marine warnings. Loading live conditions…`,
+      body: `${b.name} on ${onWater(lake)}. Live GO / CAUTION / NO-GO verdict from NOAA/NWS wind, gusts and wave height, an hour-by-hour risk timeline and marine warnings. Loading live conditions…`,
       links: [{ href: "/", text: "All launches" }, { href: "/guides/", text: "Boating guides" }],
     }),
   };
@@ -375,7 +382,7 @@ export function robotsTxt() {
 
 // Editorial guides (static content pages under /guides). Listed explicitly so
 // each is a first-class indexable result; keep in sync with public/guides/.
-const GUIDES = [
+export const GUIDES = [
   "reading-a-marine-forecast",
   "go-caution-nogo-explained",
   "cold-water-safety",
@@ -399,6 +406,11 @@ const GUIDES = [
   "boating-lake-ontario",
   "boating-hawaii",
   "boating-puerto-rico",
+  "boating-puget-sound",
+  "boating-the-oregon-coast",
+  "boating-northern-california",
+  "boating-the-northeast",
+  "boating-alaska",
   "anchoring-basics",
   "launching-and-retrieving-at-the-ramp",
   "man-overboard",
@@ -409,11 +421,10 @@ const GUIDES = [
 // but only trusts it when it's accurate — so BUMP THIS when you ship a change
 // that alters what's on the pages (new content, layout, copy), not on every
 // deploy. W3C date format (YYYY-MM-DD).
-const CONTENT_UPDATED = "2026-11-06";
+const CONTENT_UPDATED = "2026-11-08";
 
 // Launch pages (/spot/*) are noindex and deliberately left out (see seoForPath).
-export async function sitemapXml() {
-  const urls = [
+const sitemapUrls = () => [
     { loc: `${SITE}/`, freq: "hourly", priority: "1.0" },
     ...REGIONS.map((r) => ({ loc: `${SITE}/${r.slug}`, freq: "hourly", priority: "0.9" })),
     { loc: `${SITE}/guides/`, freq: "weekly", priority: "0.6" },
@@ -421,9 +432,47 @@ export async function sitemapXml() {
     { loc: `${SITE}/about`, freq: "monthly", priority: "0.3" },
     { loc: `${SITE}/advertise`, freq: "monthly", priority: "0.3" },
     { loc: `${SITE}/legal`, freq: "yearly", priority: "0.2" },
-  ];
-  const body = urls
+];
+export async function sitemapXml() {
+  const body = sitemapUrls()
     .map((x) => `  <url><loc>${x.loc}</loc><lastmod>${CONTENT_UPDATED}</lastmod><changefreq>${x.freq}</changefreq><priority>${x.priority}</priority></url>`)
     .join("\n");
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+// IndexNow (Bing, Yandex, Seznam…): tell search engines our pages changed
+// instead of waiting for a crawl. The key is public by design: engines verify
+// it by fetching /<key>.txt from this host. The hourly cron calls
+// indexNowIfChanged(); it submits the sitemap URLs once per CONTENT_UPDATED
+// value (remembered in KV), so bumping CONTENT_UPDATED re-announces the site.
+const INDEXNOW_ENDPOINTS = ["https://www.bing.com/indexnow", "https://yandex.com/indexnow", "https://api.indexnow.org/indexnow"];
+export const INDEXNOW_KEY = "5cf89e27949d900bf42a833bc8d025d9";
+export async function indexNowIfChanged(env) {
+  if (!env.USERS) return;
+  const mark = "indexnow:submitted";
+  if ((await env.USERS.get(mark).catch(() => null)) === CONTENT_UPDATED) return;
+  const body = JSON.stringify({
+    host: "shouldiboat.com",
+    key: INDEXNOW_KEY,
+    keyLocation: `${SITE}/${INDEXNOW_KEY}.txt`,
+    urlList: sitemapUrls().map((x) => x.loc),
+  });
+  // Engines share submissions with each other, so one acceptance is enough.
+  // Bing first: the shared api.indexnow.org endpoint rate-limits by IP, and
+  // Workers share egress IPs (we got a 429 there on the first runs).
+  const log = [];
+  for (const ep of INDEXNOW_ENDPOINTS) {
+    let r;
+    try { r = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body }); }
+    catch (e) { log.push(`${new URL(ep).host} error ${String(e).slice(0, 120)}`); continue; }
+    const text = await r.text().catch(() => "");
+    log.push(`${new URL(ep).host} ${r.status} ${text.slice(0, 120)}`);
+    if (r.status === 200 || r.status === 202) {
+      await env.USERS.put(mark, CONTENT_UPDATED);
+      break;
+    }
+  }
+  // Last attempt per endpoint, readable via the KV API (no Worker logs).
+  await env.USERS.put("indexnow:last", `${new Date().toISOString()} | ${log.join(" | ")}`).catch(() => {});
+  console.log("indexnow", log.join(" | "));
 }
