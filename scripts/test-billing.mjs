@@ -2574,11 +2574,38 @@ async function run() {
       muskegon: [270, "SW,WSW,W,WNW,NW|NE,ENE,E,ESE,SE"],            // west-facing shore
       holland: [270, "SW,WSW,W,WNW,NW|NE,ENE,E,ESE,SE"],
       "cross-village": [270, "SW,WSW,W,WNW,NW|NE,ENE,E,ESE,SE"],
+      // SIB-9: measured against Natural Earth 10 m shorelines (mean open-water
+      // bearing within 5/10/20 km); NWS grid walk re-checked to reach wave cells.
+      "harbor-beach": [70, "NNE,NE,ENE,E,ESE|SSW,SW,WSW,W,WNW"],     // Thumb's east shore, 68-72
+      "port-huron": [15, "N,NNE,NE,ENE,NNW|SSE,S,SSW,SW,WSW"],      // up the river mouth into the lake
+      tawas: [150, "ESE,SE,SSE,S,SSW|N,NNE,WNW,NW,NNW"],            // out of Tawas Bay, 138-166
+      alpena: [115, "ENE,E,ESE,SE,SSE|WSW,W,WNW,NW,NNW"],           // down Thunder Bay, 112-139 (not 100)
+      olcott: [345, "N,NNE,WNW,NW,NNW|ESE,SE,SSE,S,SSW"],           // south shore trends ~75, 337-345
+      rochester: [0, "N,NNE,NE,NW,NNW|SE,SSE,S,SSW,SW"],
+      "sodus-bay": [0, "N,NNE,NE,NW,NNW|SE,SSE,S,SSW,SW"],
+      oswego: [330, "N,NNE,WNW,NW,NNW|ESE,SE,SSE,S,SSW"],           // 330-332
     };
     for (const [id, [sea, want]] of Object.entries(bearings)) {
       eq(`geometry: ${id} sea bearing`, SPOTS[id].sea, sea);
       eq(`geometry: ${id} onshore|offshore`, exp(id), want);
     }
+    // SIB-9: the geometry wind read off Lake Erie only adds a reason line, never
+    // a level: no non-Erie spot has a "roughest" (tone bad) direction, and the
+    // verdict is identical with the read for every direction vs. none.
+    const { windReadFor, buildRecommendation } = await import("../functions/marine/conditions.js");
+    const nonErieRough = Object.entries(SPOTS).filter(([, s]) => (s.lake || "Lake Erie") !== "Lake Erie" && windExposure(s).roughest.length).map(([id]) => id);
+    eq("geometry: no non-Erie spot has a level-raising wind direction", nonErieRough.join(), "");
+    const levelWith = (spot, read, kt, ft) => buildRecommendation({ buoy: null, alerts: [], wind: { speedKt: kt, gustKt: kt + 4, source: "forecast", gustSrc: "forecast", dir: read?.dir }, waves: { ft, source: "forecast" }, read, hours: [], profile: "lake", spot }).level;
+    const flips = [];
+    for (const id of ["harbor-beach", "tawas", "olcott", "oswego", "alpena", "port-huron", "rochester", "sodus-bay"]) {
+      for (const d of ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]) {
+        for (const [kt, ft] of [[6, 0.5], [10, 1], [12, 1.5], [16, 2.5], [22, 4]]) {
+          const read = windReadFor(SPOTS[id], d);
+          if (levelWith(SPOTS[id], read, kt, ft) !== levelWith(SPOTS[id], null, kt, ft)) flips.push(`${id}:${d}:${kt}kt`);
+        }
+      }
+    }
+    eq("geometry: Huron/Ontario wind read never changes the verdict level", flips.join(), "");
     eq("geometry: Muskegon's zone is LMZ847 (Grand Haven to Whitehall), not St Joseph's LMZ844", SPOTS.muskegon.zone, "LMZ847");
     eq("geometry: Bayfield's zone is LSZ147 (Sand Island to Bayfield), not Silver Bay MN's LSZ143", SPOTS.bayfield.zone, "LSZ147");
     eq("geometry: Sandusky's zone is LEZ144 (Sandusky Bay, Cedar Point)", SPOTS.sandusky.zone, "LEZ144");
@@ -2786,6 +2813,19 @@ async function run() {
     const coastId = Object.keys(SPOTS).find((id) => SPOTS[id].water && SPOTS[id].water !== "lake" && (SPOTS[id].buoys || []).length);
     const chtml = JSON.stringify(seoForPath(`/spot/${coastId}`));
     check("seo: coastal page has no Great Lakes winter note", /Buoy stations/.test(chtml) && !/pulled in winter/.test(chtml) && !/Live (observations|data)/.test(chtml), coastId);
+    // SIB-8: Great Lakes moored buoys carry a "seasonal, roughly spring–fall" label;
+    // year-round C-MAN/shore stations don't.
+    eq("facts: Duluth 45027 labelled seasonal", spotFacts(SPOTS.duluth).seasonal.join(), "45027");
+    eq("facts: Marquette 45004 labelled seasonal", spotFacts(SPOTS.marquette).seasonal.join(), "45004");
+    eq("facts: Toledo's C-MAN THLO1 is not seasonal", spotFacts(SPOTS.toledo).seasonal.join(), "45005");
+    eq("facts: season label names no fixed months", spotFacts(SPOTS.duluth).seasonMonths, "roughly spring–fall");
+    check("facts: seasonal label still never makes a buoy live", spotFacts(SPOTS.duluth).liveData.live === null && spotFacts(SPOTS.duluth, { buoy: null, wind: fc, waves: fc }).liveData.live === null);
+    const offLake = Object.entries(SPOTS).filter(([, s]) => spotFacts(s).seasonal.length && spotFacts(s).water !== "lake").map(([id]) => id);
+    eq("facts: only Great Lakes spots carry a seasonal 45xxx buoy", offLake.join(), "");
+    check("seo: Marquette page labels 45004 seasonal", /NDBC 45004<\/a> \(seasonal, roughly spring–fall\)/.test(html), html.slice(html.indexOf("Buoy stations"), html.indexOf("Buoy stations") + 260));
+    check("seo: Duluth page labels 45027 seasonal", /NDBC 45027<\/a> \(seasonal, roughly spring–fall\)/.test(JSON.stringify(seoForPath("/spot/duluth"))));
+    check("seo: coastal station not labelled seasonal", !/\(seasonal,/.test(chtml), coastId);
+    check("seo: Toledo labels 45005 but not THLO1", /NDBC 45005<\/a> \(seasonal/.test(JSON.stringify(seoForPath("/spot/toledo"))) && !/NDBC THLO1<\/a> \(seasonal/.test(JSON.stringify(seoForPath("/spot/toledo"))));
   }
 
   // 58. Buoy fallback: a fresh temps-only station (no wind, no waves) must not
