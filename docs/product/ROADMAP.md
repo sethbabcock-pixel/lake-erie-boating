@@ -93,6 +93,7 @@ Left open by the Nov 6 buoy work (PRs #56, #61, #69, #73). The first two can cha
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
+- **P2** `[revenue]` Stripe webhook follow-ups from the #100 review: no "Pro is active" email while a sub is `past_due`, make an admin ad-free revoke stick, and three rarer edge cases. Details in `docs/security/backlog.md`. (`backend-engineer`; `security-engineer` review)
 - **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. Then dispatch the `run-script` workflow with `scripts/check-cams.mjs`: the YouTube cams added in #95 and #98 (California, Chicago, Milwaukee, Port Huron, Duluth, Lorain) were checked only by oEmbed, YouTube's live listing and a thumbnail, and the Detroit River cam on its title alone. Cam health shows as active (Dec 27), but its latest runs are from Aug 24 to Sep 21: confirm the weekly runs happen, verify cams, and are not all rate-limited. (`devops-sre`)
 
 ### Billing webhook follow-ups
