@@ -5,7 +5,8 @@
 // static assets are served through the ASSETS binding in route(). Keeping
 // conditions.js as a module means the same code also works as a Pages Function.
 import { onRequest, cachedSummary } from "./functions/marine/conditions.js";
-import { handleAuth } from "./functions/auth.js";
+import { handleAuth, alertAdmins } from "./functions/auth.js";
+import { withHeartbeat, recordWorkerError, publicHealth } from "./functions/heartbeat.js";
 import { runScheduled } from "./functions/digest.js";
 import { robotsTxt, sitemapXml, seoForPath, seoForBuiltSpot, injectSeo, INDEXNOW_KEY, indexNowIfChanged } from "./functions/seo.js";
 
@@ -80,6 +81,25 @@ async function route(request, env, ctx) {
   const gm = p.match(/^\/guides\/([a-z0-9-]+)\.html$/);
   if (gm) return Response.redirect(`${url.origin}/guides/${gm[1] === "index" ? "" : gm[1]}`, 301);
   if (p === `/${INDEXNOW_KEY}.txt`) return new Response(INDEXNOW_KEY, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  // Liveness + cron freshness for the uptime monitor (.github/workflows/uptime.yml).
+  // No user data; 503 when the hourly cron has gone stale or its last run threw.
+  // Edge-cached for 30 s so hammering it can't drain the shared KV read quota.
+  if (p === "/api/health" && (request.method === "GET" || request.method === "HEAD")) {
+    const cache = typeof caches !== "undefined" ? caches.default : null;
+    const key = new Request(`${url.origin}/api/health`);
+    let body, status;
+    const hit = cache && await cache.match(key).catch(() => null);
+    if (hit) { status = hit.status; body = await hit.text(); }
+    else {
+      const h = await publicHealth(env);
+      status = h.status; body = JSON.stringify(h.body);
+      if (cache) {
+        const put = cache.put(key, new Response(body, { status, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=30" } })).catch(() => {});
+        if (ctx && ctx.waitUntil) ctx.waitUntil(put);
+      }
+    }
+    return new Response(request.method === "HEAD" ? null : body, { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+  }
   if (p.startsWith("/marine/")) return onRequest({ request, env, ctx });
   if (p.startsWith("/auth/") || p.startsWith("/api/") || p.startsWith("/stripe/") || p === "/unsubscribe") return handleAuth(request, env, url, ctx);
   // SEO endpoints (see functions/seo.js).
@@ -141,11 +161,28 @@ async function route(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    return withSecurityHeaders(await route(request, env, ctx));
+    try {
+      return withSecurityHeaders(await route(request, env, ctx));
+    } catch (e) {
+      // Record it for /admin (throttled), then answer a plain 500 instead of
+      // Cloudflare's error page. Workers Logs still gets the stack trace.
+      const path = new URL(request.url).pathname;
+      console.error("worker error", path, e && e.stack ? e.stack : String(e));
+      const rec = recordWorkerError(env, e, path);
+      if (ctx && ctx.waitUntil) ctx.waitUntil(rec); else await rec;
+      return withSecurityHeaders(new Response("Something went wrong. Please try again.", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } }));
+    }
   },
   // Hourly cron (wrangler.jsonc triggers): daily digest + NO-GO alert emails.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runScheduled(env, new Date(event.scheduledTime).getUTCHours(), new Date(event.scheduledTime)).catch(() => {}));
+    // Wrapped in a heartbeat (functions/heartbeat.js): every run, skipped or
+    // failed ones included, updates ops:cron for /admin and /api/health, and a
+    // run that throws emails the admins (at most once per 6 hours).
+    const at = new Date(event.scheduledTime);
+    ctx.waitUntil(withHeartbeat(env, () => runScheduled(env, at.getUTCHours(), at), {
+      onError: (e, msg) => alertAdmins(e, "cron_error", "Hourly cron failed · shouldiboat.com",
+        `<p>The hourly cron (digest + NO-GO alerts) threw at ${at.toISOString()}. Alert emails may not have gone out.</p><pre>${String(msg).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre><p>See /admin → Settings → Cron heartbeat, and docs/ops/monitoring.md.</p>`),
+    }));
     // Announce changed pages to IndexNow engines (no-op unless CONTENT_UPDATED moved).
     ctx.waitUntil(indexNowIfChanged(env).catch((e) => {
       console.log("indexnow error", String(e));

@@ -221,6 +221,41 @@ export function InboxPage({ onCount }) {
   );
 }
 
+// ── Cron heartbeat + last Worker error (GET /api/admin/health, SIB-4) ────────
+const ago = (min) => (min == null ? "never" : min < 90 ? `${min} min ago` : `${Math.round(min / 60)} h ago`);
+function CronHealthPanel() {
+  const h = useAdminFetch("/api/admin/health");
+  const c = h.data && h.data.cron;
+  const w = h.data && h.data.workerError;
+  const r = (c && c.result) || {};
+  const state = !c ? null : c.state === "ok" ? "ok" : c.state === "never" ? "warn" : "bad";
+  return (
+    <Panel title="Cron heartbeat" sub="The hourly cron sends the digest and NO-GO alerts. The uptime monitor (GitHub Actions) opens an issue when this goes stale. Runbook: docs/ops/monitoring.md."
+      actions={<RefreshButton onClick={h.reload} busy={h.loading} />}>
+      <ErrorLine err={h.err} />
+      {c && (
+        <div className="adm-checks">
+          <Check state={state} title={c.lastRun ? `Last run ${ago(c.ageMin)} · ${fmtDate(c.lastRun)}` : "No cron run recorded"}>
+            {c.state === "never" ? "No heartbeat yet: it appears after the first cron run following this deploy."
+              : c.state === "stale" ? `No run for over ${c.staleAfterMin} minutes. Check Cloudflare → Worker → Settings → Triggers.`
+              : c.state === "error" ? "The last run threw before finishing. Alert emails may not have gone out."
+              : c.state === "kv_error" ? "The heartbeat couldn't be read from KV. Check the USERS binding and Cloudflare status."
+              : c.state === "email_failing" ? `Every email send failed on the last run (${r.failures} failed): NO-GO alerts aren't reaching anyone. Check BREVO_API_KEY and the email log.`
+              : r.skipped ? `Ran (${r.skipped}).` : `${r.alerts || 0} NO-GO alert${r.alerts === 1 ? "" : "s"} · ${r.goAlerts || 0} GO · ${r.digests || 0} digest${r.digests === 1 ? "" : "s"} · ${r.users ?? "—"} accounts checked`}
+          </Check>
+          <Check state={c.lastEmailFailure ? "warn" : "ok"} title="Email sends">
+            {c.lastEmailFailure ? `${c.lastEmailFailure.failures} failed send${c.lastEmailFailure.failures === 1 ? "" : "s"} on ${fmtDate(c.lastEmailFailure.at)}. See the email log.` : "No failed sends recorded."}
+          </Check>
+          {c.lastError && <Check state={c.state === "error" ? "bad" : "info"} title={`Last cron error · ${fmtDate(c.lastError.at)}`}><span className="mono">{c.lastError.message.slice(0, 200)}</span></Check>}
+          <Check state={w ? "warn" : "ok"} title={w ? `Last Worker error · ${fmtDate(w.at)}` : "Worker errors"}>
+            {w ? <span className="mono">{w.path}: {w.message}</span> : "None in the last 7 days."}
+          </Check>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 // ── System: recipients, integrations, CSP ───────────────────────────────────
 export function SystemPage({ cfg, setCfg }) {
   const billing = useAdminFetch("/api/billing-status");
@@ -257,6 +292,7 @@ export function SystemPage({ cfg, setCfg }) {
           )}
         </Panel>
       </div>
+      <CronHealthPanel />
       <Panel title="Content-Security-Policy reports" sub="What a stricter CSP would block. Nothing is blocked yet; use this to tighten the allowlist before enforcing."
         actions={<RefreshButton onClick={csp.reload} busy={csp.loading} />}>
         <ErrorLine err={csp.err} />
