@@ -334,6 +334,21 @@
     ]
   },
   {
+    "key": "name-the-operator-of-non-noaa-great-lakes-buoys",
+    "title": "Name the operator of non-NOAA Great Lakes buoys",
+    "type": "bug",
+    "priority": "P3",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The launch-facts card labels every station \"NDBC <id>\", but only 45003, 45004, 45005 and 45012 are NOAA buoys. The other eight (45176, 45164, 45207, 45167, 45198, 45013, 45161, 45027) are GLOS or university buoys. Show the real operator, and consider per-station season windows. Found in the SIB-8 review.",
+    "links": [
+      "region:greatlakes",
+      "source:ndbc",
+      "area:seo"
+    ]
+  },
+  {
     "key": "session-generation-revocation",
     "title": "Revoke sessions in one write (session generations)",
     "type": "bug",
