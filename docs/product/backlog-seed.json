@@ -332,5 +332,64 @@
     "links": [
       "agent:merch-manager"
     ]
+  },
+  {
+    "key": "session-generation-revocation",
+    "title": "Revoke sessions in one write (session generations)",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "Account deletion scans every sess:/verify:/reset: key site-wide, so it hits the 1,000 KV ops/invocation limit at ~1k live sessions. A password reset also leaves existing sessions and other reset links valid (ASVS V3.3.3). Store sessGen on the user and check it in userFromRequest; bump it on reset and delete. Found in the SIB-1 security review.",
+    "links": [
+      "area:accounts",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "backfill-legacy-comps",
+    "title": "Backfill comp records for Pro members comped before tracking",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "Comps made before comp.by/at existed (adFree, no stripeSubId, no comp) can still be switched off by a late untagged Stripe event. After confirming in Stripe that they have no live sub, set comp: {by: 'legacy'}.",
+    "links": [
+      "area:billing",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "reset-verify-welcome-parity",
+    "title": "Send signup notice + welcome when a reset verifies an account",
+    "type": "chore",
+    "priority": "P3",
+    "status": "todo",
+    "track": "product",
+    "owner": "backend-engineer",
+    "summary": "/auth/reset now verifies an unconfirmed account but skips the admin signup notice and welcome email that /auth/verify sends on first verification.",
+    "links": [
+      "area:accounts",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "auth-generic-500-and-origin-check",
+    "title": "Generic 500s and Origin check on auth/admin POSTs",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "handleAuth's outer catch returns raw e.message to clients. Admin and account POSTs rely only on SameSite=Lax (request.json accepts text/plain); add the Origin/Content-Type check the tickets API already has.",
+    "links": [
+      "area:accounts",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
   }
 ]

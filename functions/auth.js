@@ -167,6 +167,7 @@ const adminUserView = (u) => ({
   ...adminUserSummary(u),
   stripeCustomerId: u.stripeCustomerId || null,
   hasStripeCustomer: !!u.stripeCustomerId,
+  comp: u.adFree && u.comp ? { by: u.comp.by || null, at: u.comp.at || null } : null,
   prefs: u.prefs || {},
   favoriteSpots: u.favorites || [],
 });
@@ -421,6 +422,24 @@ async function stripeVerify(rawBody, sigHeader, secret) {
   return ok;
 }
 
+// Delete every token key (sessions, confirm and reset links) that points at
+// an address. Pages through the whole prefix: a single list() stops at 1,000.
+async function purgeKeysFor(env, addr, prefixes = ["sess:", "verify:", "reset:"]) {
+  // Collect first, delete after: deleting while paging can shift a cursor.
+  const doomed = [];
+  for (const prefix of prefixes) {
+    let cursor;
+    do {
+      const list = await env.USERS.list({ prefix, limit: 1000, ...(cursor ? { cursor } : {}) });
+      for (const k of list.keys) {
+        if ((await env.USERS.get(k.name)) === addr) doomed.push(k.name);
+      }
+      cursor = list.list_complete ? null : list.cursor;
+    } while (cursor);
+  }
+  for (const name of doomed) await env.USERS.delete(name);
+}
+
 // Google's registered redirect URI uses https. A bare http://shouldiboat.com
 // hit (common on mobile before HSTS is cached) would otherwise make url.origin
 // http:// and trigger redirect_uri_mismatch. Force https — and let an explicit
@@ -602,8 +621,15 @@ export async function handleAuth(request, env, url, ctx) {
     user.salt = randHex(16);
     user.pass = await pbkdf2(password, user.salt);
     user.passIter = PBKDF2_ITERATIONS;
+    // The reset link was mailed to this address, so using it proves the owner
+    // has the mailbox. An unverified account is verified now (the new password
+    // replaces any a squatter set) and its pending confirm links are retired.
+    // Otherwise the daily cleanup could delete a real member's account.
+    const firstVerify = user.emailVerified === false;
+    if (firstVerify) user.emailVerified = true;
     await env.USERS.put(emailKey(email), JSON.stringify(user));
     await env.USERS.delete(`reset:${token}`);
+    if (firstVerify) await purgeKeysFor(env, email, ["verify:"]);
     const sess = await createSession(env, email);
     return json({ user: publicUser(user) }, 200, { "Set-Cookie": cookie("sib_session", sess, SESSION_DAYS * 86400) });
   }
@@ -1209,7 +1235,30 @@ export async function handleAuth(request, env, url, ctx) {
       });
       return json({ ok: true, emailSent: r.emailSent, emailError: r.emailError });
     }
-    if (typeof body.adFree === "boolean") target.adFree = body.adFree; // manual override; doesn't touch Stripe
+    // Manual override; never starts, changes or cancels Stripe billing. Turning
+    // Pro on for someone with no subscription records it as a free comp (who,
+    // when) so admins can tell comps from paying members.
+    if (typeof body.adFree === "boolean") {
+      // An unconfirmed sign-up may be a squatter's; a comp would also exempt
+      // it from the daily cleanup of unconfirmed accounts.
+      if (body.adFree && target.emailVerified === false) return json({ error: "This account hasn't confirmed its email yet. Ask them to confirm it first." }, 400);
+      // A former subscriber from before ended subscriptions were cleared may
+      // still carry a dead stripeSubId. Turning Pro on checks Stripe and drops
+      // it if the subscription has ended, so the grant is recorded as a comp.
+      // If Stripe can't answer, the id is kept (treated as paying).
+      if (body.adFree && target.stripeSubId && env.STRIPE_SECRET_KEY) {
+        const live = await stripeSubLive(env, target.stripeSubId);
+        if (live && ["missing", "canceled", "incomplete_expired"].includes(live.status)) {
+          // Still paying through another live ad-free sub (two checkouts)?
+          // Then track that one and don't record a comp.
+          const other = await stripeOtherLiveAdfreeSub(env, target.stripeCustomerId, target.stripeSubId);
+          if (other) target.stripeSubId = other.id; // null = none; Stripe unanswered → keep the old id
+        }
+      }
+      target.adFree = body.adFree;
+      if (body.adFree && !target.stripeSubId) target.comp = { by: u.email, at: new Date().toISOString() };
+      else delete target.comp;
+    }
     await env.USERS.put(emailKey(target.email), JSON.stringify(target));
     return json({ user: adminUserView(target) });
   }
@@ -1482,17 +1531,13 @@ export async function handleAuth(request, env, url, ctx) {
     if (env.STRIPE_SECRET_KEY && u.stripeSubId) {
       await stripeDELETE(env, `subscriptions/${encodeURIComponent(u.stripeSubId)}`).catch(() => {});
     }
-    // Purge the account and everything keyed to it.
+    // Purge everything keyed to the account, tokens first: if the scan fails
+    // partway (KV operation limit), the account still exists and the delete
+    // can be retried, rather than leaving live sessions for a deleted address.
+    await purgeKeysFor(env, u.email);
     await env.USERS.delete(emailKey(u.email));
     if (u.unsubToken) await env.USERS.delete(`unsub:${u.unsubToken}`);
     if (u.stripeCustomerId) await env.USERS.delete(`stripecust:${u.stripeCustomerId}`);
-    for (const prefix of ["sess:", "verify:", "reset:"]) {
-      const list = await env.USERS.list({ prefix, limit: 1000 });
-      for (const k of list.keys) {
-        const v = await env.USERS.get(k.name);
-        if (v === u.email) await env.USERS.delete(k.name);
-      }
-    }
     await runBg(ctx, notify(env, "account_deleted", { email: u.email }, {
       to: await adminEmails(env), subject: "Account deleted · shouldiboat.com",
       html: `<div style="font-family:system-ui,sans-serif"><p><b>${htmlEscape(u.email)}</b> deleted their account.</p></div>`, ttlDays: 30,
@@ -1617,7 +1662,7 @@ export async function handleAuth(request, env, url, ctx) {
             html: `<div style="font-family:system-ui,sans-serif"><h2>Duplicate Pro subscription</h2><p><b>${htmlEscape(email)}</b> now has two live ad-free subscriptions. Ad-free follows the new one, <code>${htmlEscape(obj.subscription)}</code> (customer <code>${htmlEscape(obj.customer || "?")}</code>). The other, <code>${htmlEscape(owner.stripeSubId)}</code> (${htmlEscape(storedNow)}${owner.stripeCustomerId && owner.stripeCustomerId !== obj.customer ? `, customer <code>${htmlEscape(owner.stripeCustomerId)}</code>` : ""}), is still billing. Please refund/cancel one in Stripe.</p></div>`,
             ttlDays: 30 }));
       }
-      const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer || null, stripeSubId: obj.subscription });
+      const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer || null, stripeSubId: obj.subscription, comp: undefined }); // paid now, not a comp
       // Welcome only on a real state change, not on every redelivery.
       if (prev && (!prev.adFree || prev.stripeSubId !== obj.subscription)) {
         await runBg(ctx, notify(env, "adfree_activated", { email }, { to: email, subject: "Welcome to shouldiboat Pro", html: adFreeHtml(), ttlDays: 30 }));
@@ -1632,7 +1677,11 @@ export async function handleAuth(request, env, url, ctx) {
       // only for untagged (legacy) subscriptions: a tagged one is stored as
       // stripeSubId when its paid checkout grants, so it must match. Otherwise
       // a legacy user's new, still-unpaid ACH subscription could grant early.
-      if (user && (user.stripeSubId === obj.id || (!user.stripeSubId && purpose == null))) {
+      // A comped member (no recorded subscription) is never touched by the
+      // fallback, so a late or retried event for an ended subscription can't
+      // switch a comp off.
+      const matched = !!user && !!user.stripeSubId && user.stripeSubId === obj.id;
+      if (user && (matched || (!user.stripeSubId && purpose == null && !user.comp))) {
         let active = event.type !== "customer.subscription.deleted" && ["active", "trialing", "past_due"].includes(obj.status);
         // Events can arrive late or out of order (a retried `updated` after
         // `deleted`), so a grant is confirmed against Stripe's live state.
@@ -1673,7 +1722,10 @@ export async function handleAuth(request, env, url, ctx) {
             return done();
           }
         }
-        const prevU = await setAdFree(email, active);
+        // When the recorded subscription ends, forget it: the member is no
+        // longer a subscriber (Account page billing controls, admin "paid"
+        // badge) and can be comped.
+        const prevU = await setAdFree(email, active, event.type === "customer.subscription.deleted" && matched ? { stripeSubId: null } : {});
         // A recorded ad-free sub that becomes paid (e.g. stored while past_due
         // at checkout) is a real grant: welcome, once.
         if (active && purpose === "adfree" && prevU && !prevU.adFree) {
@@ -1695,7 +1747,7 @@ export async function handleAuth(request, env, url, ctx) {
         const live = await stripeSubLive(env, obj.id, { invoice: true });
         if (live === null) return lookupFailed("subscription-adopt", { email, sub: obj.id });
         if (live.ok && live.customer === obj.customer && live.invoicePaid === true) {
-          const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer, stripeSubId: obj.id });
+          const prev = await setAdFree(email, true, { stripeCustomerId: obj.customer, stripeSubId: obj.id, comp: undefined });
           if (prev && !prev.adFree) {
             await runBg(ctx, notify(env, "adfree_activated", { email }, { to: email, subject: "Welcome to shouldiboat Pro", html: adFreeHtml(), ttlDays: 30 }));
           }
