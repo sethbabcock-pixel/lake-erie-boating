@@ -54,6 +54,14 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P3** `[debt]` When the zone-alert lookup fails, cache the directory summary for ~60 s instead of 10 min. Share zone-alert results between the summary and digest calls in one cron run.
 - No action: Everett, Seward and Whittier are rated on more exposed water than their own launch (stricter, accepted).
 
+### Buoy fallback follow-ups
+Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy). Items that touch verdict text need `marine-data-scientist` review.
+- **P2** `[safety]` Gear block and verdict disagree on cold water near 60°F. The gear block gets the rounded water temp, so 59.6°F shows as 60 and the cold-water gear is hidden while the verdict still shows the cold-shock reason. Pass the unrounded value. (`frontend-engineer`)
+- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`) and the gear block at 360px and desktop. They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
+- **P3** `[safety]` Waves-only buoy with light forecast wind (under 12 kt): no reason says the wind is forecast. Only the wind tile does. Add a short "Wind from forecast" reason. (`marine-data-scientist`)
+- **P3** `[data]` `fetchBuoy` keeps temps from the first station with any temperature. If that station reports air only, a later station's water temp is dropped and the tile falls back to `waterBuoys` or the nearshore text. Pick water and air separately. (`backend-engineer`)
+- Fold into the spring readiness audit: a temps-only station listed ahead of the wind/wave buoy now supplies the Water/Air tiles and the cold-water reason. Confirm the order in each spot's `buoys` list puts the right station first.
+
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
