@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, and the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -42,6 +42,13 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 - **P1** `[product]` On CAUTION and NO-GO, put calmer nearby launches directly under the verdict. Shipped in #95 (Nov 7): verify on a NO-GO day and close. (`ux-designer`)
 - **P2** `[product]` Landing and location picker show live verdict chips and distance; missing data shows as "No data". Mostly shipped in #95 ("Right now" strip, picker verdicts, NO DATA state): verify and close the gaps. (`frontend-engineer`)
 - **P2** `[product]` Fill webcam gaps. Dana Point (nearest cam 22 mi) and Santa Barbara (31 mi) have none within 15 mi. Chicago has one (Lakefront Live, a 24/7 YouTube stream that drops off air and is hidden while down). Cleveland has one in-town cam. Other candidates were EarthCam or had embedding disabled, so this needs outreach: Dana Wharf, Stearns Wharf or a Santa Barbara yacht club, a Chicago harbor or river-mouth operator, the Port of Cleveland, and Axis (permission for the Milwaukee Summerfest feed). (`webcam-curator` drafts; owner sends)
+  - Coastal cam audit leftovers (`docs/ops/cams/2026-11-06-coastal-audit.md`). Spots with no curated cam within about 60 mi on current `main`: Harbor Beach, Marquette, Houghton, Bath NC, Grand Isle, St. Simons, Charleston, Morehead City, Santa Barbara, Westport, Astoria, Brookings, Juneau, Ketchikan, Sitka, Seward, Homer and Whittier. St. Simons, Charleston and Morehead City show Windy water cams (checked visually Nov 6); the rest show the empty state.
+  - Outreach the audit found:
+    - WebCOOS / SECOORA: public image URLs for their NOAA-funded cams at Charleston (`nwlon_charleston`), Beaufort (`nwlon_duke_marine_lab`) and Port Aransas (UTMSI pier).
+    - Bath Harbor: their harbor live cam.
+    - Express Watersports, Murrells Inlet: the embed id for Ozolio cam EQPH00001687.
+    - The Harbor Beach marina cam.
+  - Marquette and Houghton had curated cams on Nov 6. Find out what removed them before replacing them.
 - **P2** `[product]` Verify which November UX fixes landed (contrast, 44px tap targets) and close the gaps. (`qa-engineer`)
 
 ### Spot geometry and alert follow-ups
@@ -84,7 +91,7 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P3** `[product]` The freshness line under the verdict names every buoy that fed it. The API already returns `freshness.buoys`; `FreshLine` in `src/App.jsx` and the launch-facts card still name one station. Display only. (`frontend-engineer`)
 - **P3** `[product]` The header location picker truncates long spot names at 390px ("St. Augustin…"). (`frontend-engineer`)
 - **P3** `[product]` Auth: on password reset, add a hidden `autocomplete="username"` field so password managers save to the right account; scope link-based sign-in (needs a security design first). (`frontend-engineer`; `security-engineer` review)
-- **P3** `[debt]` Verify the Windy water-category cam fallback in production (`fetchWindyCams` category ids were never confirmed; check the `windy` field of `/marine/cams` for a coastal spot with no curated cam). (`backend-engineer`)
+- **P3** `[product]` Monthly visual cam pass. Open each cam's current frame and pull any that are frozen (on-screen date weeks old), point away from the water, or show an off-air card. `check-cams.mjs` and the player's watchdog miss these: a frozen stream still "plays", and a stale `*_live.jpg` thumbnail still returns 200. Include the Windy fallback cams. The Windy water-only filter was verified in production on Nov 6. (`webcam-curator`)
 - **P3** `[debt]` `public/spots/` holds about 27 MB of photos in git; move them to R2 or Cloudflare Images if the set keeps growing. (`devops-sre`)
 - **P3** `[revenue]` Cleveland Boat Show presence, if dates and venue are confirmed. (`sales-sponsorships`)
 
