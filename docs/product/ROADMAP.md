@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, the gust-verdict fix and 360px checks, #55 to #88, and the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, from the gust-verdict fix and 360px checks, #55 to #88, from the Stripe webhook hardening in #58, #62, #66, #74 and #78, and from the coastal cam audit, #81, #83, #86). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -14,13 +14,15 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 ## Now (Dec 27 to Jan 10)
 1. **P0** `[safety]` Close out PRs #53, #69, #71, #77, open since Nov 6. The current `main` checkout already seems to contain the #69, #71 and #77 behavior, so check on GitHub, merge what is missing and close the rest. (`security-engineer`; owner merges)
 2. **P0** `[revenue]` Prove the paid path: webhook secret and Pro price IDs set, one real checkout grants Pro, no failing webhook deliveries. (`backend-engineer`; owner action)
+   - The Stripe webhook endpoint must be subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated` and `customer.subscription.deleted`. The hardening in #58 to #78 depends on all four (async bank payments, cancellations, two-tab recovery). Check the endpoint's event list in the Stripe dashboard.
+   - The webhook now returns 503 when it can't confirm a subscription with Stripe, so Stripe retries. A run of 503 deliveries in the dashboard means Stripe API trouble or a missing `STRIPE_SECRET_KEY`, not bad signatures.
 3. **P0** `[safety]` Prove NO-GO alert emails send from the hourly cron, then add cron heartbeat and uptime alerts. (`devops-sre`)
 4. **P1** `[data]` Baseline the funnel (`spot_view`, `signup_gate_view`, `signup_gate_click`, `subscribe_click`, `share_verdict`, `wrong_call_click`) from GA4, AdSense and Stripe exports. (`revenue-analyst`; blocked on owner)
    - Owner action that removes the blocker: connect Google Search Console and GA4 to Claude in claude.ai connector settings, so agents read them directly instead of waiting for exports.
    - Gap: the static guide pages (`public/guides/*.html`) set Consent Mode but never load GA4, so guide visits from SEO and community posts are invisible in GA4. Add the same consent-gated tag as the app. (`frontend-engineer`; `security-engineer` review, since it adds a script to pages)
 5. **P1** `[revenue]` AdSense: confirm Search Console indexing, then request re-review. The site-side fixes are live: region-page intros, https and `.html` redirects, canonicals, and IndexNow submission (Nov 8). Owner checklist: (a) URL Inspection on `/carolina` shows a last crawl on or after Nov 8, (b) the "Crawled – currently not indexed" list is mostly `/spot/*` pages, then (c) AdSense, Sites, Request review. If guides or region pages appear in (b), send the list to `seo-content-strategist` before resubmitting. (`seo-content-strategist`; owner action)
 6. **P1** `[revenue]` Sponsor kit (rate card, one-pager, 20 paying prospects). Marinas budget Jan to Mar; the 25 link-partner leads are not sponsor pipeline. (`sales-sponsorships`)
-7. **P1** `[safety]` Fix launch facts: pulled winter buoys shown as live (45027, 45004), and finish the Huron/Ontario wind-exposure headings. Verdicts unaffected. (`marine-data-scientist`)
+7. **P1** `[safety]` Finish the Huron/Ontario wind-exposure headings on the launch-facts card. Verdicts unaffected. (Pulled winter buoys shown as live, 45027 and 45004, is done: #56 shows a station as live only if it reported in the last 3 h.) (`marine-data-scientist`)
 8. **P1** `[product]` Ship admin Tickets (SIB-n IDs linked to ontology) and seed this backlog. (`backend-engineer`; `security-engineer` review)
 
 ## Next (Jan 11 to Mar 15, pre-season)
@@ -42,20 +44,31 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 - **P1** `[product]` On CAUTION and NO-GO, put calmer nearby launches directly under the verdict. Shipped in #95 (Nov 7): verify on a NO-GO day and close. (`ux-designer`)
 - **P2** `[product]` Landing and location picker show live verdict chips and distance; missing data shows as "No data". Mostly shipped in #95 ("Right now" strip, picker verdicts, NO DATA state): verify and close the gaps. (`frontend-engineer`)
 - **P2** `[product]` Fill webcam gaps. Dana Point (nearest cam 22 mi) and Santa Barbara (31 mi) have none within 15 mi. Chicago has one (Lakefront Live, a 24/7 YouTube stream that drops off air and is hidden while down). Cleveland has one in-town cam. Other candidates were EarthCam or had embedding disabled, so this needs outreach: Dana Wharf, Stearns Wharf or a Santa Barbara yacht club, a Chicago harbor or river-mouth operator, the Port of Cleveland, and Axis (permission for the Milwaukee Summerfest feed). (`webcam-curator` drafts; owner sends)
-  - Coastal cam audit leftovers (`docs/ops/cams/2026-11-06-coastal-audit.md`). Spots with no curated cam within about 60 mi on current `main`: Harbor Beach, Marquette, Houghton, Bath NC, Grand Isle, St. Simons, Charleston, Morehead City, Santa Barbara, Westport, Astoria, Brookings, Juneau, Ketchikan, Sitka, Seward, Homer and Whittier. St. Simons, Charleston and Morehead City show Windy water cams (checked visually Nov 6); the rest show the empty state.
-  - Outreach the audit found:
-    - WebCOOS / SECOORA: public image URLs for their NOAA-funded cams at Charleston (`nwlon_charleston`), Beaufort (`nwlon_duke_marine_lab`) and Port Aransas (UTMSI pier).
-    - Bath Harbor: their harbor live cam.
-    - Express Watersports, Murrells Inlet: the embed id for Ozolio cam EQPH00001687.
-    - The Harbor Beach marina cam.
-  - Marquette and Houghton had curated cams on Nov 6. Find out what removed them before replacing them.
 - **P2** `[product]` Verify which November UX fixes landed (contrast, 44px tap targets) and close the gaps. (`qa-engineer`)
 - **P2** `[product]` Guides at 360px (all 28 pages checked; everything else passes): the warnings table in `small-craft-advisory-explained.html` is 311px wide in a 258px scroller, so the Meaning column is cut off with no scroll hint, and the scroller has no `tabindex` or label. Stack `.tblwrap` rows on phones (wind range and meaning under each warning) in `public/guides/guides.css`. Same PR: cut `.card` padding to about 16px on phones (the reading column is 258px, about 28 characters per line). The 360px checks of the spot page, homepage, account and admin pages are done (fixed in #70, #79, #85, #88). (`frontend-engineer`; `qa-engineer` sign-off)
 - **P3** `[debt]` Every page logs "Uncaught (in promise) undefined" from Google's AdSense or Funding Choices consent scripts, not site code (it goes away when those are blocked; blocking `guide-ad.js` changes nothing). Check on a real phone outside the sandbox whether visitors see it; if so, see whether a consent or ad setting causes it. (`revenue-analyst`)
 
+### Webcams (carried over from the November cam audit)
+Sources: `docs/ops/cams-great-lakes-audit-2026-11.md`, `docs/ops/cams-coastal-review-2026-11.md`, `docs/design/cams-ux-review-2026-11.md`.
+- **P1** `[product]` Daylight view-check of cams added on operator labels only (Grand Haven x2, Erie Yacht Club x2, Put-in-Bay Ship House and Condo, Manistee), and of the held-out cams (Petoskey Visitors Bureau, Marquette WMTA, Drummond Island, Whitefish Point, Bayfield Inn, Erie Bayfront). Disable or restore each from the admin cam page. (`webcam-curator`; owner can do it in a desktop browser)
+- **P1** `[safety]` Photo cams: have the server status check read each image's Last-Modified and flag photos older than 60 minutes as stale. Today the chip says "time taken unknown". (`backend-engineer`; `marine-data-scientist` review)
+- **P2** `[product]` Fill spots with no honest cam nearby: Marquette (Windy replay only), Houghton, Harbor Beach, Bath NC, Grand Isle, Westport, Astoria, Brookings, Juneau, Ketchikan, Sitka, Seward, Homer; about 28 more spots have a single cam. St. Simons, Charleston and Morehead City have no curated cam but show Windy water cams (checked by eye Nov 6). Coastal leads: `docs/ops/cams/2026-11-06-coastal-audit.md`. (`webcam-curator`)
+- **P2** `[product]` Send the cam-owner outreach drafts (Michigan Tech, Superior Watershed Partnership, WMTA, Tawas Bay Weather, Town of Newfane, Lake Metroparks, FishUSA, Milwaukee Sailing Center) and confirm ODOT TripCheck hotlink terms for the Oregon bar cams. Coastal asks from the Nov 6 audit:
+  - WebCOOS / SECOORA: public image URLs for their NOAA-funded cams at Charleston, Beaufort and Port Aransas.
+  - Bath Harbor: their harbor live cam.
+  - Express Watersports: the embed id for their Ozolio cam in Murrells Inlet.
+  - The Harbor Beach marina cam.
+
+  (`webcam-curator` drafts; owner sends)
+- **P2** `[product]` Windy fallback cams: let the admin disable them (reports are recorded, but the disabled list does not apply server-side), and tighten the title filter that can pick a non-water view. (`backend-engineer`)
+- **P2** `[product]` Cam data model: add `verified` date, `view` and `seasonal` fields; show "last verified" and report history in admin. (`backend-engineer`, `webcam-curator`)
+- **P3** `[product]` Monthly visual cam pass. Open each cam's current frame and pull any that are frozen (on-screen date weeks old), point away from the water, or show an off-air card. `check-cams.mjs` and the player's watchdog miss these: a frozen stream still "plays", and a stale `*_live.jpg` thumbnail still returns 200. Include the Windy fallback cams. The Windy water-only filter was verified in production on Nov 6. (`webcam-curator`)
+- **P3** `[product]` Batch cam-report emails into a daily digest (each report emails the admin today, up to 12 an hour per IP). (`backend-engineer`)
+- **P3** `[product]` Remaining UX review items: thumbnails in the cam picker, a dead-feed beacon to admin, and no third-party thumbnail request before the visitor taps play. (`frontend-engineer`)
+
 ### Spot geometry and alert follow-ups
 Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdicts, so each needs `marine-data-scientist` review. Fold them into the spring readiness audit where they overlap.
-- **P1** `[safety]` Spots with no real wave cell anywhere they sample: Olympia, Berkeley, Sausalito, Alameda, Redwood City and Bath NC. They're rated on wind alone. Decide whether no waves caps them at CAUTION, and whether missing seas should block GO on ocean spots the way they already do on the Great Lakes.
+- **P1** `[safety]` Spots with no real wave cell anywhere they sample: Olympia, Berkeley, Sausalito, Alameda, Redwood City and Bath NC. They're rated on wind alone. Lake and ocean spots already refuse GO without waves (headline and tiles). Decide whether `sheltered` should too: today a sheltered spot with light wind and no wave data can read GO, with the reason "Light wind reported; no wave data for this water". Changes verdicts, so do a before/after across the sheltered spots.
 - **P1** `[safety]` Wave floor from every watched zone: Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone`, while their grid cells sit in an `alertZones` zone. Use the higher of `zone` and `alertZones`; this also covers Houghton's Keweenaw Bay side (LSZ246).
 - **P2** `[safety]` Mackinaw City: also watch LMZ342 (west of the bridge) for alerts.
 - **P2** `[safety]` Classifier: should Evacuation Immediate and Shelter In Place be NO-GO? They're CAUTION today.
@@ -71,15 +84,29 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 ### Buoy fallback follow-ups
 Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy). Items that touch verdict text need `marine-data-scientist` review.
 - **P2** `[safety]` Gear block and verdict disagree on cold water near 60°F. The gear block gets the rounded water temp, so 59.6°F shows as 60 and the cold-water gear is hidden while the verdict still shows the cold-shock reason. Pass the unrounded value. (`frontend-engineer`)
-- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`) and the gear block at 360px and desktop. They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
+- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`), the gear block and the verdict reasons list at 360px and desktop (include the long "Waves are from the NWS forecast (no live wave reading)…" reason). They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
 - **P3** `[safety]` Waves-only buoy with light forecast wind (under 12 kt): no reason says the wind is forecast. Only the wind tile does. Add a short "Wind from forecast" reason. (`marine-data-scientist`)
 - **P3** `[data]` `fetchBuoy` keeps temps from the first station with any temperature. If that station reports air only, a later station's water temp is dropped and the tile falls back to `waterBuoys` or the nearshore text. Pick water and air separately. (`backend-engineer`)
 - Fold into the spring readiness audit: a temps-only station listed ahead of the wind/wave buoy now supplies the Water/Air tiles and the cold-water reason. Confirm the order in each spot's `buoys` list puts the right station first.
 
+### Buoy and wave-data follow-ups
+Left open by the Nov 6 buoy work (PRs #56, #61, #69, #73). The first two can change verdicts, so each needs `marine-data-scientist` review with a before/after.
+- **P1** `[safety]` `periodWaveFt` only reads "feet"/"foot", not "ft". Coastal (CWF) and some Great Lakes products write "Seas 3 to 4 ft", so at about 20 spots the nearshore wave floor and the zone-text wave fallback are silently skipped, which can under-call waves. Fix moves risk toward caution. (`backend-engineer`)
+- **P2** `[safety]` Vermilion has no `sea` bearing. Its point is a marine grid cell whose hourly forecast returns 404 ("Marine Forecast Not Supported"), and `fetchForecastsNear` only retries when `sea` is set, so the page has no hourly strip and no hourly wind fallback. Add `sea: 0`. (`backend-engineer`)
+- **P3** `[product]` Footer "Source: Buoy X · N min ago" uses the server's `ageMinutes`, which drifts with the 5-minute cache. Reuse the facts card's `obsAge` (computed from `observedAt`). Display only. (`frontend-engineer`)
+- **P3** `[product]` Facts card: a fresh station that reports only temperatures reads "hasn't reported wind or waves in the last 3 hours". "NDBC X is reporting, but not wind or waves" is more exact. Wording only. (`frontend-engineer`)
+- Note for the spring readiness audit: `fetchBuoy` stops at the first fresh station with wind or waves, so a later station that has waves is not tried when the first has wind only. Accepted for now because the nearshore-floored forecast covers waves.
+
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
-- **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. Then dispatch the `run-script` workflow with `scripts/check-cams.mjs`: the YouTube cams added in #95 and #98 (California, Chicago, Milwaukee, Port Huron, Duluth, Lorain) were checked only by oEmbed, YouTube's live listing and a thumbnail, and the Detroit River cam on its title alone. (`devops-sre`)
+- **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. Then dispatch the `run-script` workflow with `scripts/check-cams.mjs`: the YouTube cams added in #95 and #98 (California, Chicago, Milwaukee, Port Huron, Duluth, Lorain) were checked only by oEmbed, YouTube's live listing and a thumbnail, and the Detroit River cam on its title alone. Cam health shows as active (Dec 27), but its latest runs are from Aug 24 to Sep 21: confirm the weekly runs happen, verify cams, and are not all rate-limited. (`devops-sre`)
+
+### Billing webhook follow-ups
+Optional items left by the security reviews of #58 to #78 (`/stripe/webhook` in `functions/auth.js`). None of them grants Pro wrongly. Any change needs `security-engineer` review.
+- **P2** `[revenue]` Alert admins when a canceled subscription is revoked only because the second-subscription lookup kept failing for 24 h (#78). Today that revoke is silent, so a long Stripe outage that affected entitlements goes unnoticed. Consider shortening the window to 12 h. (`backend-engineer`)
+- **P3** `[revenue]` The checkout grant skips the customer-match check when either the session or the subscription has no customer id. Real Stripe objects always carry one, so this isn't exploitable; make the check strict when the code is next touched. (`backend-engineer`)
+- **P3** `[revenue]` Two deliveries arriving within seconds can both send the "Welcome to shouldiboat Pro" email, since KV has no compare-and-set. It's only a duplicate email; add a per-subscription `welcomed:` marker if it shows up in support. (`backend-engineer`)
 
 ### Revenue and growth
 - **P1** `[revenue]` Founding-sponsor outreach, target 3 signed before April 1. (`sales-sponsorships`)
@@ -95,6 +122,7 @@ Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy
 - **P2** `[data]` Monthly verdict-accuracy review from wrong-call reports against observations. (`marine-data-scientist`)
 - **P2** `[product]` Craft-aware explanations (kayak/SUP, small boat, offshore), same verdict logic. (`product-manager`)
 - **P2** `[revenue]` Pro conversion and yearly-plan experiments once there is a baseline. (`growth-marketer`)
+  - Before offering a free trial, confirm in Stripe test mode that a trial's $0 first invoice reports `paid`. Recovering a subscription the account isn't linked to (#66) requires a paid latest invoice, so a trial that comes in that way would not get Pro. (`backend-engineer`)
 - **P3** `[debt]` Shared header, footer and theme for guides, about, advertise and legal pages; retire `public/adtest.html` if `/admin#ads` covers it. (`frontend-engineer`)
 - **P3** `[debt]` Split `src/App.jsx`, `src/styles.css` and `scripts/test-billing.mjs` as they are touched. (`frontend-engineer`)
 - **P3** `[safety]` Enforce CSP `frame-src` after two weeks of clean reports (`docs/security/backlog.md`). When `script-src` moves to hashes, recompute them for the inline theme scripts in `index.html`, `account.html` and `admin.html`. (`devops-sre`)
@@ -102,8 +130,8 @@ Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy
 - **P3** `[product]` The freshness line under the verdict names every buoy that fed it. The API already returns `freshness.buoys`; `FreshLine` in `src/App.jsx` and the launch-facts card still name one station. Display only. (`frontend-engineer`)
 - **P3** `[product]` The header location picker truncates long spot names at 390px ("St. Augustin…"). (`frontend-engineer`)
 - **P3** `[product]` Auth: on password reset, add a hidden `autocomplete="username"` field so password managers save to the right account; scope link-based sign-in (needs a security design first). (`frontend-engineer`; `security-engineer` review)
-- **P3** `[product]` Monthly visual cam pass. Open each cam's current frame and pull any that are frozen (on-screen date weeks old), point away from the water, or show an off-air card. `check-cams.mjs` and the player's watchdog miss these: a frozen stream still "plays", and a stale `*_live.jpg` thumbnail still returns 200. Include the Windy fallback cams. The Windy water-only filter was verified in production on Nov 6. (`webcam-curator`)
 - **P3** `[debt]` `public/spots/` holds about 27 MB of photos in git; move them to R2 or Cloudflare Images if the set keeps growing. (`devops-sre`)
+- **P3** `[product]` Seasonal cam recheck in May: Little Traverse Bay ferry cam, Superior Watershed Presque Isle stream, and other summer-only feeds. (`webcam-curator`)
 - **P3** `[revenue]` Cleveland Boat Show presence, if dates and venue are confirmed. (`sales-sponsorships`)
 
 ## RICE for the discretionary bets
