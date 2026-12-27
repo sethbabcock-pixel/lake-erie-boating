@@ -86,7 +86,7 @@ Who owns what, who reviews whom and who steps in is in [`docs/ONTOLOGY.md`](ONTO
 
 | Job | When | What it does | Status |
 |---|---|---|---|
-| Uptime, Feed health, Cam health | 15 min / 3 h / weekly | Checks the site, the alert cron, every verdict feed and the cams; opens and closes its own issues | GitHub Actions. Uptime and Feed health still need a first proven run; Cam health last ran Sep 21 |
+| Uptime, Feed health, Cam health | 15 min / 3 h / weekly | Checks the site, the alert cron, every verdict feed and the cams, and opens an issue when something breaks. Uptime and Feed health close theirs on recovery; you close Cam health's | GitHub Actions. Uptime and Feed health still need a first proven run; Cam health last ran Sep 21 |
 | `/ops-watch` | daily | Triages those issues, checks the checkers still run, prepares small fixes | needs a schedule |
 | `/build-next` | Tue and Thu | Takes the top roadmap item from spec to a reviewed PR | needs a schedule |
 | `/weekly-review` | Mon | Metrics, error budget, debt numbers, next week's top 3 | needs a schedule |

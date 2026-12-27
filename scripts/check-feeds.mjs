@@ -54,12 +54,18 @@ export function classifyBuoys(freshIds) {
 // `list`: [{ spot, status, ms, body }] from /marine/conditions?spot=...
 export function classifyApi(list) {
   const bad = list.filter((r) => r.status !== 200 || !r.body?.recommendation);
-  if (bad.length) return quorum(bad.length, list.length, "spots");
+  if (bad.length === list.length) return quorum(bad.length, list.length, "spots");
+  // One failing spot must not hide worse trouble at the others.
+  const failing = bad.length;
+  list = list.filter((r) => !bad.includes(r));
   const noData = list.filter((r) => r.body.recommendation.noData === true).length;
   if (noData >= 2) return result("down", `${noData} spots have no forecast data`);
   const old = list.filter((r) => (r.body.freshness?.forecastAgeMinutes ?? 0) >= FORECAST_MAX_MIN).length;
   if (old) return result("down", `${old} spot(s) on a forecast over ${FORECAST_MAX_MIN} min old`);
+  const noHours = list.filter((r) => !(r.body.hourly || []).length).length;
+  if (noHours >= 2) return result("down", `${noHours} spots have no hourly forecast`);
   const notes = [];
+  if (failing) notes.push(`${failing}/${failing + list.length} spots failing`);
   if (noData) notes.push("1 spot has no forecast data");
   if (list.some((r) => (r.body.freshness?.forecastAgeMinutes ?? Infinity) >= FORECAST_WARN_MIN)) notes.push("forecast old or undated");
   if (list.some((r) => r.ms > 8000)) notes.push("slower than 8 s");
@@ -73,10 +79,11 @@ export function classifyAlertsOk(list) {
   return quorum(answered.filter((r) => r.body.alertsOk !== true).length, answered.length, "spots with alerts loaded");
 }
 
-// The rule the product stands on: never GO on missing or stale data.
+// The rule the product stands on: never GO on missing or stale data. A GO with no
+// forecast age or no hourly rows means the forecasts didn't load (audit finding 4).
 export function falseGo(list) {
   const hits = list.filter((r) => r.body?.recommendation?.level === "GO"
-    && (r.body.alertsOk !== true || r.body.recommendation.noData === true || (r.body.freshness?.forecastAgeMinutes ?? 0) >= FORECAST_MAX_MIN));
+    && (r.body.alertsOk !== true || r.body.recommendation.noData === true || !(r.body.hourly || []).length || (r.body.freshness?.forecastAgeMinutes ?? Infinity) >= FORECAST_MAX_MIN));
   return hits.length ? result("down", `SEV1: GO on missing or stale data at ${hits.map((h) => h.spot).join(", ")}`) : result("healthy", "no GO on missing or stale data");
 }
 
@@ -137,7 +144,7 @@ export const PROBES = {
   },
   "nws-marine-text": async () => {
     // The coastal product decides; the Great Lakes one (NSH) may stop for ice season.
-    const winter = [11, 0, 1, 2, 3].includes(new Date().getUTCMonth());
+    const winter = [11, 0, 1, 2].includes(new Date().getUTCMonth());
     const read = async (type, office) => {
       const l = await get(`${NWS}/products/types/${type}/locations/${office}`);
       const p = l.body?.["@graph"]?.[0];
@@ -145,7 +152,7 @@ export const PROBES = {
       return r && ok(r) && r.body.productText ? classifyAge(ageMin(p.issuanceTime, Date.now()), 720, 1440) : result("down", "no product text");
     };
     const cwf = await read("CWF", "MFL"), nsh = await read("NSH", "CLE");
-    return winter && cwf.state === "healthy" && nsh.state !== "healthy" ? result("healthy", `coastal ${cwf.detail}; Great Lakes text out for winter`) : worst([cwf, nsh]);
+    return winter && nsh.state !== "healthy" ? result(cwf.state, `coastal ${cwf.detail}; Great Lakes text out for winter`) : worst([cwf, nsh]);
   },
   ndbc: async () => {
     const now = Date.now(), fresh = [];
@@ -186,6 +193,8 @@ async function main() {
   // A false GO is reported from the first sighting, whatever the retry says.
   const firstFalseGo = res["site-false-go"];
   const retry = Object.keys(res).filter((id) => res[id].state !== "healthy");
+  // The second look at the site always re-checks for a false GO.
+  if (retry.length && !retry.includes("site-false-go")) retry.push("site-false-go");
   if (retry.length && wait) {
     console.log(`Not healthy, checking again in ${wait}s: ${retry.join(", ")}`);
     await new Promise((r) => setTimeout(r, wait * 1000));

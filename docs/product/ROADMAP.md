@@ -33,7 +33,7 @@ A GO / CAUTION / NO-GO label no longer sets us apart: at least four other produc
 
 | # | Pri | Outcome | Tickets | Lead |
 |---|---|---|---|---|
-| 1 | **P0** | A broken or misread feed can't produce a GO | `read-wave-heights-written-as-ft` (smallest, first), `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time` | marine-data-scientist |
+| 1 | **P0** | A broken or misread feed can't produce a GO | `read-wave-heights-written-as-ft` (smallest, first), `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time`, `missing-forecast-layers-are-unknown` (P1) | marine-data-scientist |
 | 2 | **P0** | NO-GO alerts are proven to send, and we hear about it when they can't | `prove-no-go-alert-emails-send-from-the-hourly-cron`, `heartbeat-flag-cron-runs-with-no-forecast-data` (raised from P2) | devops-sre |
 | 3 | **P0** | The paid path works end to end | `prove-the-stripe-checkout-to-pro-path-in-production`, and PR #117 for the billing leftovers | backend-engineer, owner |
 | 4 | **P1** | The org runs on a schedule and its watchers are proven | `switch-on-the-org-loops`, `restore-the-weekly-guide-writer-and-confirm-cam-health-runs`, `replace-dead-cams-issue-39` | devops-sre, owner |
@@ -50,8 +50,9 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 - **P1** `checkable-call`: reading, forecast, age and camera together. Our main answer to rivals and to the top complaint.
 - **P1** `honest-times-and-alternatives`: spot-local times, daylight windows, only calmer alternatives. Finishes `show-calmer-nearby-launches-under-caution-and-no-go`.
 - **P1** `spring-buoy-gap-state` and `spring-data-readiness-audit-for-all-spots`: ready before the buoys return.
+- **P1** `correct-wind-exposure-for-huron-and-ontario-launches`.
 - **P1** `surface-cold-water-and-offshore-wind-risk-in-spring`.
-- **P1** `wave-floor-from-every-watched-zone`, `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
+- **P1** `keep-daily-wind-range-when-daily-forecast-fails`, `wave-floor-from-every-watched-zone`, `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `say-when-water-temperature-is-missing`.
 
 ### Listen to customers
 - **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.
@@ -74,7 +75,7 @@ In this order, one build in four:
 
 | Tracked weekly | Dec 27 | Mar 15 target |
 |---|---|---|
-| Feeds with a fail-safe gap | 8 of 23 | 0 |
+| Feeds with a fail-safe gap | 9 of 23 | 0 |
 | November UX top 10 fixed | 1 | 10 |
 | Verdict labels under 4.5:1 contrast | several | 0 |
 | Files over 800 lines | 4 | 2 |

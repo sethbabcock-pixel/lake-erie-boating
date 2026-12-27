@@ -19,15 +19,16 @@ flowchart LR
 
 ## Fail-safe gaps
 
-**8 of 23 feeds** can leave a boater with a more permissive answer, or without a warning, when they fail. Evidence: `docs/forecast/fail-safe-audit-2026-12.md`.
+**9 of 23 feeds** can leave a boater with a more permissive answer, or without a warning, when they fail. Evidence: `docs/forecast/fail-safe-audit-2026-12.md`.
 
 | Feed | When it fails | Ticket that fixes it |
 |---|---|---|
 | NWS point lookup | Daily, hourly and grid forecasts vanish together. Normally shows NO DATA, but one calm buoy can still give GO. | `verdict-no-go-without-rated-hour` |
-| NWS day/night forecast | Wind falls back to the current hour of the hourly forecast, which can be lower than the top of the daily range. | `verdict-no-go-without-rated-hour` |
+| NWS day/night forecast | Wind falls back to the current hour of the hourly forecast, which can be lower than the top of the daily range. | `keep-daily-wind-range-when-daily-forecast-fails` |
 | NWS hourly forecast | The hour strip disappears without a reason, and gusts and storms drop out of the headline, so it can say GO while the directory says NO-GO. | `verdict-no-go-without-rated-hour` |
 | NWS forecast grid | Tiles show No data and the week disappears, but the headline can still say GO without mentioning that gusts are missing. | `verdict-no-go-without-rated-hour` |
 | NWS marine text forecast | The wave floor disappears without a reason, so a NO-GO can become GO on the page, tiles, week and emails. Its age is never checked. Wave heights written as "ft" aren't read at all (`read-wave-heights-written-as-ft`). | `verdict-no-go-without-marine-text` |
+| NWS structured zone forecast | Falls back to the marine text forecast. A 404 is normal, so the text forecast is what we probe. But a reply with no readable waves replaces the text, and its age isn't checked. | `verdict-no-go-without-marine-text` |
 | NWS marine zone lookup | A searched point reads "not boatable water", and that wrong answer is kept for 7 days. Built-in launches are unaffected. | `dont-cache-failed-point-lookups` |
 | NDBC buoy wind and waves | Next station, then the forecast, with "No live buoy here". If the newest row lacks a wave value, a recent rough reading is ignored. | `use-latest-buoy-wave-value` |
 | NDBC water temperature | Falls back to a temperature in the NWS text. Without that too, the cold-water warning disappears silently. | `say-when-water-temperature-is-missing` |
@@ -40,8 +41,8 @@ flowchart LR
 | **NWS day/night forecast**<br>`nws-daily` | Sustained wind and direction when no buoy reports; local weather card | Verdict input | 18 h | marine-data-scientist | backend-engineer | Feed health: `nws-daily` |
 | **NWS hourly forecast**<br>`nws-hourly` | Hour-by-hour wind, rain and storms; carries gusts and storms into the headline | Verdict input | 18 h | marine-data-scientist | backend-engineer | Feed health: `nws-hourly` |
 | **NWS forecast grid**<br>`nws-grid` | Waves, period, gusts, 7-day outlook, directory tiles, GO windows in emails | Verdict input | 18 h | marine-data-scientist | backend-engineer | Feed health: `nws-grid` |
-| **NWS marine text forecast**<br>`nws-marine-text` | Official open-water waves, which raise the calmer near-ramp grid waves | Can only add caution | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-marine-text` |
-| **NWS structured zone forecast**<br>`nws-marine-zone` | First choice for marine periods, though NWS rarely fills it | Can only add caution | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-marine-text` |
+| **NWS marine text forecast**<br>`nws-marine-text` | Official open-water waves, which raise the calmer near-ramp grid waves and fill in where the grid has none | Verdict input | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-marine-text` |
+| **NWS structured zone forecast**<br>`nws-marine-zone` | First choice for marine periods, though NWS rarely fills it | Verdict input | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-marine-text` |
 | **NWS active alerts**<br>`nws-alerts` | Small craft advisories, gale and storm warnings, bar and land warnings | Can only add caution | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-alerts` |
 | **NWS marine zone lookup**<br>`nws-zone-lookup` | Zone and water type for searched and user-built locations | Verdict input | not checked | marine-data-scientist | backend-engineer | Feed health: `nws-zone-lookup` |
 | **NDBC buoy wind and waves**<br>`ndbc-buoys` | Measured wind, gusts, wave height and period (many lake buoys are out November to April) | Verdict input | 120 min | marine-data-scientist | backend-engineer | Feed health: `ndbc` |

@@ -63,7 +63,7 @@ An issue does not wake an agent. Autonomy needs a scheduled triage session (owne
 
 ## 4. Feed-health probe
 
-**Built** as `scripts/check-feeds.mjs` and `feed-health.yml`. Two differences from the design below: a failing check is confirmed by a second try 10 minutes later in the same run, not by the next run 3 hours later, so no state is stored; and all feeds share one issue. The 72-hour single-station rule isn't built.
+**Built** as `scripts/check-feeds.mjs` and `feed-health.yml`. Where it differs from the design below, the script is right: a failing check is confirmed by a second try 10 minutes later in the same run, not by the next run 3 hours later, so no state is stored; and all feeds share one issue. One clean run closes the issue, `degraded` never opens one, requests time out at 25 s without their own retries, Windy is checked every run, and there is no `skipped` state. The false-GO check covers three spots, and counts a GO with no forecast age or no hourly rows. The 72-hour single-station rule isn't built.
 
 `.github/workflows/feed-health.yml` running `scripts/check-feeds.mjs`. Schedule `41 */3 * * *` plus manual. Permissions `contents: read`, `issues: write`.
 

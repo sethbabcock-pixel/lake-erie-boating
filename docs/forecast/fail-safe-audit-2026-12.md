@@ -12,7 +12,7 @@
 | 2 | High | **Hourly forecast fails, grid is fine.** Gusts and storms only reach the headline through hourly rows. | 408, 449, 1991, 2564-2593 | Tested. Thunderstorm, and separately a 28 kt gust: page GO while the tile says NO-GO. | `verdict-no-go-without-rated-hour` |
 | 3 | High | **Text misread before 6 AM.** Between a new early-morning issuance and 6 AM local, TODAY is pinned to the previous night, so daytime gets TONIGHT's waves. | 1513-1525, 2441 | Tested. 5 AM EST, TODAY 4-6 ft, TONIGHT 1 ft: hours from 6 AM read GO and the digest offers "6am-9pm". The digest runs at 10:00 UTC, 5 AM Eastern in winter. | `match-marine-text-periods-by-issue-time` |
 | 4 | High | **All NWS forecasts and text fail, one calm buoy reports.** | 2021-2036 | Tested. Page GO; only reason: "Waves ~0.7 ft, manageable". | `verdict-no-go-without-rated-hour` |
-| 5 | Medium | **Grid fails, daily wind and text work.** Missing gusts aren't mentioned. | 586, 2593, 2606 | Tested. Real gust 28 kt: page GO. | `verdict-no-go-without-rated-hour` |
+| 5 | Medium | **Grid fails, daily wind and text work.** Missing gusts aren't mentioned. | 586, 2593, 2606 | Tested. Real gust 28 kt: page GO. | `verdict-no-go-without-rated-hour` (lake, ocean); `missing-forecast-layers-are-unknown` (sheltered) |
 | 6 | Medium | **Sheltered water with wind but no waves.** The no-waves rule skips 31 sheltered launches. | 1801, 2027-2036 | Tested. | `sheltered-spots-without-wave-data` |
 | 7 | Medium | **Newest buoy row has no wave value.** Only the first row is read. | 319 | Tested. A 5.9 ft reading 30 min old is ignored. | `use-latest-buoy-wave-value` |
 | 8 | Medium | **Calm buoy just under 2 h old overrides a rougher forecast.** | 2007, 2602, 2629 | Tested. Page GO, current hour and tile CAUTION. | `verdict-no-go-without-rated-hour` |
@@ -24,8 +24,8 @@
 
 ## Recommended fix order
 
-0. **Read "ft" as well as "feet"** (13). It's the smallest fix and the only gap here that is open on a normal day.
-1. **GO only if the current hour is rated GO** (the rule GO emails already use, line 2425). By code reading this closes 2, 4, 5 and 8 on the page. It only adds caution.
+0. **Read "ft" as well as "feet"** (13). It's the smallest fix, and like 3 it needs no broken feed. It can also make a call more permissive where the text fills in missing grid waves, so compare every spot before and after.
+1. **GO only if the current hour is rated GO** (the rule GO emails already use, line 2425). By code reading this closes 2, 4 and 8 on the page, and 5 on lake and ocean spots. The 31 sheltered launches still need missing gusts to cap the call (`missing-forecast-layers-are-unknown`). It doesn't help when only the daily forecast is missing (`keep-daily-wind-range-when-daily-forecast-fails`). It only adds caution.
 2. Missing, unparsed or stale marine text caps the call at CAUTION and says why (1).
 3. Match text periods by name and issue time (3).
 4. Findings 6, 7, 9 and 10, each with a test that fails first.

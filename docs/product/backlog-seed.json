@@ -7,7 +7,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "backend-engineer",
-    "summary": "periodWaveFt matches only feet/foot. Live coastal forecasts say \"Seas 3 to 4 ft\" (AMZ364 and ANZ338, checked 2026-12-27), so the official wave floor is silently skipped there and waves can be under-called. Done when: ft, feet and foot all parse, including \"building to\" and line-wrapped text; tests use real text from each product type; before/after verdicts are listed for every spot. marine-data-scientist must approve.",
+    "summary": "periodWaveFt matches only feet/foot. Live coastal forecasts say \"Seas 3 to 4 ft\" (AMZ364 and ANZ338, checked 2026-12-27), so the official wave floor is silently skipped there and waves can be under-called. Done when: ft, feet and foot all parse, including \"building to\" and line-wrapped text; tests use real text from each product type; before/after verdicts are listed for every spot. The change can move calls both ways: the text also fills in where the grid has no waves, so flag every spot that becomes more permissive. The same pattern is used in four places in the parser. marine-data-scientist must approve.",
     "links": [
       "area:verdicts",
       "source:nws",
@@ -41,9 +41,10 @@
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "When the marine text forecast fails or its zone isn't found, the open-water wave floor disappears silently and a NO-GO can become GO on the page, tiles, week and emails. Text age is never checked. Done when a missing, unparsed or old text caps lake, ocean and bar spots at CAUTION with a stated reason, with tests for each surface. Finding 1 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "summary": "When the marine text forecast fails or its zone isn't found, the open-water wave floor disappears silently and a NO-GO can become GO on the page, tiles, week and emails. Text age is never checked. Done when a missing, unparsed or old text caps lake, ocean and bar spots at CAUTION with a stated reason, with tests for each surface. Finding 1 in docs/forecast/fail-safe-audit-2026-12.md. Also decide what lakes do when NWS stops the text for winter: a CAUTION cap all season should be deliberate and have its own wording.",
     "links": [
       "feed:nws-marine-text",
+      "feed:nws-marine-zone",
       "area:verdicts",
       "area:alerts",
       "source:nws",
@@ -58,12 +59,27 @@
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "If the hourly, grid or all NWS forecasts fail, gusts and storms drop out and the headline can read GO (reproduced with a thunderstorm, 28 kt gusts, and with only one calm buoy reporting). Apply the rule GO emails already use: GO only if the current hour is GO. It only adds caution. Closes findings 2, 4, 5 and 8 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "summary": "If the hourly, grid or all NWS forecasts fail, gusts and storms drop out and the headline can read GO (reproduced with a thunderstorm, 28 kt gusts, and with only one calm buoy reporting). Apply the rule GO emails already use: GO only if the current hour is GO. It only adds caution. Closes findings 2, 4 and 8, and 5 on lake and ocean spots only (sheltered spots: missing-forecast-layers-are-unknown), in docs/forecast/fail-safe-audit-2026-12.md.",
     "links": [
       "feed:nws-hourly",
       "feed:nws-grid",
-      "feed:nws-daily",
       "feed:nws-points",
+      "area:verdicts",
+      "source:nws",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "keep-daily-wind-range-when-daily-forecast-fails",
+    "title": "Don't lower the wind when the daily forecast is missing",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "With no buoy, the headline uses the top of the daily wind range. If the daily forecast fails it falls back to the current hour, which can be lower: a 13 kt range top is CAUTION, the 10 kt hour is GO. Use the highest wind over the coming daytime hours instead, or cap at CAUTION.",
+    "links": [
+      "feed:nws-daily",
       "area:verdicts",
       "source:nws",
       "agent:marine-data-scientist"
@@ -447,11 +463,11 @@
     "key": "missing-forecast-layers-are-unknown",
     "title": "Treat missing gusts, rain and forecast age as unknown",
     "type": "bug",
-    "priority": "P2",
+    "priority": "P1",
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "A missing rain layer counts as 0%, a missing gust layer is ignored and an undated forecast counts as current. Finding 9 in docs/forecast/fail-safe-audit-2026-12.md.",
+    "summary": "A missing gust layer is ignored, missing rain counts as 0% and an undated forecast counts as current. On the 31 sheltered launches this still allows GO with a real 28 kt gust when the grid is down, even after verdict-no-go-without-rated-hour. Done when missing gusts cap the call at CAUTION with a reason. Findings 5 (sheltered) and 9 in docs/forecast/fail-safe-audit-2026-12.md.",
     "links": [
       "feed:nws-grid",
       "area:verdicts",
