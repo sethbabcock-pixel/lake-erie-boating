@@ -25,7 +25,7 @@ export const TYPES = {
   agent: { label: "Team", plural: "Teams" },
   pr: { label: "Pull request", plural: "Pull requests", pattern: /^[1-9]\d{0,5}$/ },
   issue: { label: "GitHub issue", plural: "GitHub issues", pattern: /^[1-9]\d{0,5}$/ },
-  page: { label: "Site page", plural: "Site pages", pattern: /^\/[a-z0-9/_.#-]{0,79}$/i },
+  page: { label: "Site page", plural: "Site pages", pattern: /^\/(?!\/)[a-z0-9/_.#-]{0,79}$/i },
 };
 
 // The tracks every roadmap item and ticket belongs to.

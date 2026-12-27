@@ -28,7 +28,8 @@ import {
 
 const KEY = "tickets:v1";
 export const MAX_TICKETS = 1500;
-const MAX_COMMENTS = 200;
+const MAX_COMMENTS = 100;
+const MAX_BYTES = 5_000_000; // well under the 25 MiB KV value limit
 const MAX_LINKS = 24;
 const TRACK_IDS = TRACKS.map((t) => t.id);
 const AGENT_IDS = AGENTS.map((a) => a.id);
@@ -87,7 +88,17 @@ async function load(env) {
   const d = (await env.USERS.get(KEY, "json")) || {};
   return { seq: d.seq || 0, tickets: Array.isArray(d.tickets) ? d.tickets : [], imported: Array.isArray(d.imported) ? d.imported : [] };
 }
-const save = (env, d) => env.USERS.put(KEY, JSON.stringify(d));
+// Throws TooBig past MAX_BYTES so one board can never outgrow KV.
+class TooBig extends Error {}
+async function save(env, d) {
+  const s = JSON.stringify(d);
+  if (s.length > MAX_BYTES) throw new TooBig();
+  await env.USERS.put(KEY, s);
+}
+const readBody = async (request) => {
+  const b = await request.json().catch(() => null);
+  return b && typeof b === "object" && !Array.isArray(b) ? b : null;
+};
 
 function newTicket(d, fields, by, now) {
   d.seq += 1;
@@ -131,6 +142,17 @@ export async function handleTickets(request, env, url, user) {
   const path = url.pathname;
   const m = request.method;
   const by = user.email;
+  // CSRF belt-and-braces on top of SameSite=Lax: writes must be same-origin JSON.
+  if (m !== "GET") {
+    const origin = request.headers.get("Origin");
+    if (!(request.headers.get("Content-Type") || "").startsWith("application/json") && m !== "DELETE") return json({ error: "Expected JSON." }, 415);
+    if (origin && origin !== url.origin) return json({ error: "Cross-origin request refused." }, 403);
+  }
+  try { return await route(request, env, url, user, path, m, by); }
+  catch (e) { if (e instanceof TooBig) return json({ error: "The ticket board is full. Delete old done tickets or long comments first." }, 413); throw e; }
+}
+
+async function route(request, env, url, user, path, m, by) {
 
   if (path === "/api/admin/ontology" && m === "GET") {
     return json({ entities: ontologyCatalog().entities });
@@ -143,7 +165,7 @@ export async function handleTickets(request, env, url, user) {
       return json({ tickets: d.tickets, total: d.tickets.length, max: MAX_TICKETS });
     }
     if (m === "POST") {
-      const body = await request.json().catch(() => null);
+      const body = await readBody(request);
       if (!body || !str(body.title, 160)) return json({ error: "A title is required." }, 400);
       const d = await load(env);
       if (d.tickets.length >= MAX_TICKETS) return json({ error: `Ticket limit (${MAX_TICKETS}) reached. Delete done tickets first.` }, 409);
@@ -163,7 +185,8 @@ export async function handleTickets(request, env, url, user) {
 
   if (tm[2]) {
     if (m !== "POST") return json({ error: "Method not allowed." }, 405);
-    const body = await request.json().catch(() => ({}));
+    const body = await readBody(request);
+    if (!body) return json({ error: "Bad request." }, 400);
     const text = str(body.text, 4000);
     if (!text) return json({ error: "Comment is empty." }, 400);
     const t = d.tickets[i];
@@ -174,7 +197,7 @@ export async function handleTickets(request, env, url, user) {
   }
 
   if (m === "PATCH") {
-    const body = await request.json().catch(() => null);
+    const body = await readBody(request);
     if (!body || typeof body !== "object") return json({ error: "Bad request." }, 400);
     const before = d.tickets[i];
     const after = cleanFields(body, before);

@@ -138,5 +138,28 @@ async function seedUser(env, email) {
   check("sync respects cap", !syncSeed(full, [{ key: "b", title: "B" }]));
 }
 
+// ── hardening (security review) ──
+{
+  check("protocol-relative page ref rejected", !isValidRef("page://evil.test", ontologyCatalog().refs));
+  const env = { USERS: makeKV(), ADMIN_EMAIL: "admin@example.com" };
+  const admin = await seedUser(env, "admin@example.com");
+  const raw = (method, path, headers, body) => {
+    const url = new URL(ORIGIN + path);
+    return handleAuth(new Request(url, { method, headers: { Cookie: admin, ...headers }, body }), env, url);
+  };
+  eq("text/plain POST → 415", (await raw("POST", "/api/admin/tickets", { "Content-Type": "text/plain" }, JSON.stringify({ title: "x" }))).status, 415);
+  eq("cross-origin POST → 403", (await raw("POST", "/api/admin/tickets", { "Content-Type": "application/json", Origin: "https://evil.test" }, JSON.stringify({ title: "x" }))).status, 403);
+  eq("same-origin POST → 201", (await raw("POST", "/api/admin/tickets", { "Content-Type": "application/json", Origin: ORIGIN }, JSON.stringify({ title: "x" }))).status, 201);
+  const id = (await (await call("GET", "/api/admin/tickets", env, admin)).json()).tickets.at(-1).id;
+  eq("null comment body → 400", (await raw("POST", `/api/admin/tickets/${id}/comments`, { "Content-Type": "application/json" }, "null")).status, 400);
+  eq("string POST body → 400", (await raw("POST", "/api/admin/tickets", { "Content-Type": "application/json" }, '"hi"')).status, 400);
+  eq("array PATCH body → 400", (await raw("PATCH", `/api/admin/tickets/${id}`, { "Content-Type": "application/json" }, "[]")).status, 400);
+  // Fill the board past the byte cap: the write is refused, not stored.
+  let last;
+  for (let i = 0; i < 700; i++) { last = await call("POST", "/api/admin/tickets", env, admin, { title: `big ${i}`, summary: "y".repeat(8000) }); if (last.status !== 201) break; }
+  eq("oversized board → 413", last.status, 413);
+  check("stored board stays under cap", env.USERS._map.get("tickets:v1").length <= 5_000_000);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);
