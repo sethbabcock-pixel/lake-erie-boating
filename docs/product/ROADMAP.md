@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, and the account pre-hijack fix, #77). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -12,7 +12,7 @@ Last updated: 2026-12-27 (added open items from the November UX review, photo an
 Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth items sit in the closest track).
 
 ## Now (Dec 27 to Jan 10)
-1. **P0** `[safety]` Close out PRs #53, #69, #71, #77, open since Nov 6. The current `main` checkout already seems to contain the #69, #71 and #77 behavior, so check on GitHub, merge what is missing and close the rest. (`security-engineer`; owner merges)
+1. **P0** `[safety]` Merge #117, which rebuilds what #53 and #77 left out (#53, #69, #71 and #77 are closed). The urgent part: `main` already runs the 48h unverified-account cleanup, but a password reset doesn't mark the account verified until #117 lands. Until then, a member who used "Forgot password" instead of confirming their email can be deleted. Before merging, check KV for unverified accounts that have sessions or favorites. (`security-engineer`; owner merges)
 2. **P0** `[revenue]` Prove the paid path: webhook secret and Pro price IDs set, one real checkout grants Pro, no failing webhook deliveries. (`backend-engineer`; owner action)
 3. **P0** `[safety]` Prove NO-GO alert emails send from the hourly cron, then add cron heartbeat and uptime alerts. (`devops-sre`)
 4. **P1** `[data]` Baseline the funnel (`spot_view`, `signup_gate_view`, `signup_gate_click`, `subscribe_click`, `share_verdict`, `wrong_call_click`) from GA4, AdSense and Stripe exports. (`revenue-analyst`; blocked on owner)
@@ -61,6 +61,10 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
+- **P2** `[safety]` Account pre-hijack leftovers from the #77 security review. The Google takeover fix, fail-closed `ADMIN_EMAIL` and the 48h cleanup are already on `main`.
+  - The cleanup deletes only the `user:` record, so the account's `sess:` tokens resolve to a later re-registration of the same address. Store `email|userId` in `sess:` and reject a mismatch. This belongs with the `session-generation-revocation` ticket. (`backend-engineer`; `security-engineer` review)
+  - A squatter's password still activates if the real owner confirms within 24h without using Google. `main` drops it only for admin addresses. Either add "didn't sign up? ignore this" copy to the confirm email, or ask for a new password on confirm for every address. (`ux-designer` + `backend-engineer`; `security-engineer` review)
+  - Owner check: in Admin, Users, confirm each `ADMIN_EMAIL` account belongs to its admin. Records older than email verification have no `emailVerified` field and count as verified. (owner)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
 - **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. Then dispatch the `run-script` workflow with `scripts/check-cams.mjs`: the YouTube cams added in #95 and #98 (California, Chicago, Milwaukee, Port Huron, Duluth, Lorain) were checked only by oEmbed, YouTube's live listing and a thumbnail, and the Detroit River cam on its title alone. (`devops-sre`)
 
