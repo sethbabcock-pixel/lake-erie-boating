@@ -27,6 +27,10 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 ### Safety and forecast
 - **P1** `[safety]` Spring readiness audit: every spot's buoys, zones and fallbacks, stale limits, and buoy redeployment behavior. (`marine-data-scientist`)
 - **P1** `[safety]` Cold-water and offshore-wind warnings that are prominent in spring; they add caution and never relax a verdict. (`marine-data-scientist`)
+- **P2** `[safety]` Stale-forecast follow-ups from PR #99 (strips and weekend email now cap GO at CAUTION on an 18 h+ forecast):
+  - Weekend email: say why a day is CAUTION when it was capped for an old forecast (`d.stale`). (`backend-engineer`; `marine-data-scientist` copy review)
+  - Spot page: mark hours and days capped for an old forecast (`stale: true`, unused in `src/` today). (`ux-designer` spec, then `frontend-engineer`)
+  - Decide the policy for an unknown forecast age (NWS omits `updateTime`): today it counts as fresh, the one remaining path to GO without a known age. Measure how often it happens first. (`marine-data-scientist`)
 - **P2** `[safety]` One table-driven test suite for headline, hourly, tile and email verdicts, so they cannot disagree. (`qa-engineer`)
 
 ### Learning from users
