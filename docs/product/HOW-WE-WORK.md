@@ -27,6 +27,22 @@ Claude sessions can't sign in to admin, so they open tickets through the repo:
 
 `npm test` (scripts/test-tickets.mjs) fails if a seed entry links to an entity that doesn't exist or reuses a key.
 
+## Release gate: who signs off before production
+Merging to `main` deploys to production, so every PR runs `/release-review <PR>` before the owner merges. Reviewers sign off on a specific commit. If the code changes afterwards, the affected reviewers look again.
+
+| Reviewer | Required when | Verdict |
+|---|---|---|
+| qa-engineer | always | SHIP / BLOCK |
+| devops-sre | always (deploy risk, quotas, rollback note) | SHIP / BLOCK |
+| `/code-review` | always | important findings fixed |
+| security-engineer | auth, payments, admin routes, user data, email, new public endpoints, third-party scripts, workflows with write permissions | APPROVE / CHANGES REQUESTED |
+| marine-data-scientist | anything that can move a verdict, thresholds, data sources, forecast copy | APPROVE / CHANGES REQUESTED (veto) |
+| ux-designer | user-facing UI | reviewed |
+| legal-compliance | safety, privacy or marketing claims, disclaimers, ads/affiliate/sponsor rendering | reviewed |
+| **owner** | always: the final go, and the merge | merges |
+
+Any BLOCK or CHANGES REQUESTED stops the merge until it's fixed and re-reviewed. Non-blocking items become tickets. The gate's result is posted on the PR as a `Release gate` comment, and the PR template's checklist is ticked.
+
 ## Keeping chats tight
 - One chat, one ticket (or one small batch). Start with the ticket id, e.g. "Work SIB-8".
 - If something new comes up mid-chat, open a ticket for it rather than expanding scope.
