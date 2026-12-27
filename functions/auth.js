@@ -13,6 +13,7 @@
 //   GET  /api/site-config           -> public homepage hero + today's takeover
 //   GET/PUT /api/admin/config       -> admin-only site config (hero, takeovers)
 //   GET  /api/admin/notifications   -> admin-only email/notification log
+//   GET  /api/admin/health          -> admin-only cron heartbeat + last Worker error
 //   POST /api/hit                   -> public cookieless visit/visitor beacon
 //   POST /api/adstat                -> public sampled ad fill beacon
 //   POST /api/sponsor-hit           -> public sponsor view/click beacon
@@ -38,6 +39,7 @@ import { resolveMarineContext } from "./marine/conditions.js";
 import { ADSENSE_DEFAULTS, AD_PLACEMENTS, sanitizeAds } from "../src/ads-config.js";
 import { REGIONS } from "../src/regions.js";
 import { handleTickets } from "./tickets.js";
+import { adminHealth } from "./heartbeat.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
 
 const SESSION_DAYS = 30;
@@ -476,6 +478,11 @@ async function adminEmails(env) {
   const list = fromCfg.length ? fromCfg : (Array.isArray(legacy) && legacy.length ? legacy : adminList(env));
   return [...new Set(list.map((e) => String(e).trim().toLowerCase()).filter(Boolean))];
 }
+// Ops alert to the admin notice recipients (cron failures; functions/heartbeat.js).
+export async function alertAdmins(env, type, subject, html) {
+  const to = await adminEmails(env);
+  return notify(env, type, {}, to.length ? { to, subject, html, ttlDays: 14 } : null);
+}
 // Footer for non-essential (relationship/marketing) email only — NOT for
 // transactional mail like verification, password reset, or receipts.
 export const emailFooter = (unsubUrl) => unsubUrl ? `<p style="color:#99a;font-size:12px;margin-top:24px;font-family:system-ui,sans-serif">You're receiving this because you have a shouldiboat.com account. <a href="${unsubUrl}" style="color:#99a">Unsubscribe from non-essential emails</a>.</p>` : "";
@@ -803,6 +810,14 @@ export async function handleAuth(request, env, url, ctx) {
     }
     users.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
     return json({ users, total: list.keys.length, shown: users.length });
+  }
+
+  // ---- admin: cron heartbeat + last Worker error (functions/heartbeat.js) ----
+  if (path === "/api/admin/health" && request.method === "GET") {
+    const u = await userFromRequest(env, request);
+    if (!u) return json({ error: "Not signed in." }, 401);
+    if (!isAdmin(env, u)) return json({ error: "Forbidden — not an admin account." }, 403);
+    return json(await adminHealth(env));
   }
 
   // ---- admin: email/notification log (newest first) ----

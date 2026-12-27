@@ -7,6 +7,7 @@ import { AD_PLACEMENTS, isSlotId } from "../ads-config.js";
 export default function OverviewPage({ cfg, go, counts }) {
   const st = useAdminFetch("/api/admin/stats", (d) => d.stats);
   const billing = useAdminFetch("/api/billing-status");
+  const health = useAdminFetch("/api/admin/health");
   const s = st.data;
 
   const today = todayISO();
@@ -25,6 +26,8 @@ export default function OverviewPage({ cfg, go, counts }) {
   if (b && !b.secretKey?.present) attention.push({ state: "warn", title: "Stripe isn't configured, so the Pro plan can't be bought", to: "system" });
   if (b && b.secretKey?.present && !b.webhookSecret?.present) attention.push({ state: "warn", title: "Stripe webhook secret missing: paid subscriptions won't switch to Pro", to: "system" });
   if (b && !b.email?.present) attention.push({ state: "warn", title: "Email delivery is off (BREVO_API_KEY not set)", to: "system" });
+  const cron = health.data && health.data.cron;
+  if (cron && (cron.state === "stale" || cron.state === "error")) attention.push({ state: "bad", title: cron.state === "stale" ? "The hourly cron has stopped: NO-GO alerts and digests aren't going out" : "The last hourly cron run failed", to: "system" });
   if (counts.pages) attention.push({ state: "info", title: `${counts.pages} built page${counts.pages === 1 ? "" : "s"} waiting to be reviewed`, to: "pages" });
   if (counts.inbox) attention.push({ state: "info", title: `${counts.inbox} location and cam request${counts.inbox === 1 ? "" : "s"} in the inbox`, to: "inbox" });
 

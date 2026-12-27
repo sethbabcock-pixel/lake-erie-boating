@@ -332,5 +332,34 @@
     "links": [
       "agent:merch-manager"
     ]
+  },
+  {
+    "key": "enable-workers-logs-observability",
+    "title": "Enable Workers Logs (observability) in wrangler.jsonc",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "Free-tier searchable logs for the 'worker error' lines and cron invocations captured by SIB-4. Deploy config change; confirm the free daily quota first.",
+    "links": [
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "email-alert-on-worker-5xx-spikes",
+    "title": "Email the owner on Worker 5xx spikes",
+    "type": "feature",
+    "priority": "P3",
+    "status": "todo",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "SIB-4 shows the last Worker error on /admin only. Add a cheap threshold alert (e.g. >N errors in 15 min) without blowing the KV write quota.",
+    "links": [
+      "area:infra",
+      "area:alerts",
+      "agent:devops-sre"
+    ]
   }
 ]

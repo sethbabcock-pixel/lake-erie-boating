@@ -44,6 +44,7 @@ function makeKV(seed = {}) {
 // ── Stripe fetch stub — records calls, returns canned responses ───────────────
 let stripeCalls = [];
 let emailCalls = [];
+let brevoDown = false; // Brevo stub: every send → 502 (nothing recorded in emailCalls)
 let priceResolves = true;
 let stormMode = false; // Open-Meteo stub: every spot NO-GO (true) vs calm GO (false)
 let scaMode = false; // NWS alerts stub: an active Small Craft Advisory at every point
@@ -100,6 +101,7 @@ function installFetchStub() {
       return jsonResp({ id_token: `h.${b64}.s` });
     }
     if (u.includes("api.brevo.com")) {
+      if (brevoDown) return new Response("upstream down", { status: 502 });
       emailCalls.push(JSON.parse(opts.body || "{}"));
       return jsonResp({ messageId: "<msg@brevo>" }, 201);
     }
@@ -1687,6 +1689,156 @@ async function run() {
     const r2 = await runScheduled(env, 16);
     eq("alerts: deduped for the rest of the day", r2.alerts, 0);
     stormMode = false;
+  }
+
+  // 48b. SIB-3: NO-GO alerts through the real cron entry (worker.js scheduled()),
+  //      exactly once per user, deduped per port per day, retried after a failed
+  //      send, never to opted-out/unverified/non-opted users; heartbeat written.
+  {
+    const worker = (await import("../worker.js")).default;
+    const tick = async (env, iso) => {
+      const pending = [];
+      await worker.scheduled({ scheduledTime: Date.parse(iso), cron: "0 * * * *" }, env, { waitUntil: (p) => pending.push(p) });
+      await Promise.all(pending);
+      return env.USERS.get("ops:cron", "json");
+    };
+    const nogoMails = () => emailCalls.filter((c) => /^NO-GO alert:/.test(c.subject || ""));
+    stormMode = true;
+    const env = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
+    await seedUser(env, "skipper@example.com", { favorites: ["sandusky", "cleveland"], prefs: { alertEmails: true } });
+    await seedUser(env, "nopref@example.com", { favorites: ["sandusky"], prefs: { dailyEmail: false } });
+    await seedUser(env, "optout@example.com", { favorites: ["sandusky"], prefs: { alertEmails: true }, emailOptOut: true });
+    await seedUser(env, "unverified@example.com", { favorites: ["sandusky"], prefs: { alertEmails: true }, via: "password", emailVerified: false, created: "2099-01-01T00:00:00Z" });
+    await seedUser(env, "nofavs@example.com", { favorites: [], prefs: { alertEmails: true } });
+
+    emailCalls = [];
+    const hb1 = await tick(env, "2026-07-11T15:00:00Z");
+    const m1 = nogoMails();
+    eq("cron NO-GO: exactly one alert email in the run", m1.length, 1);
+    eq("cron NO-GO: sent to the opted-in member", m1[0]?.to?.[0]?.email, "skipper@example.com");
+    check("cron NO-GO: one email names both NO-GO ports", /Sandusky/.test(m1[0]?.subject) && /Cleveland/.test(m1[0]?.subject), m1[0]?.subject);
+    check("cron NO-GO: carries the unsubscribe link", /\/unsubscribe\?u=/.test(m1[0]?.htmlContent || ""));
+    check("cron NO-GO: no other recipient got any email", emailCalls.every((c) => c.to?.[0]?.email === "skipper@example.com"), JSON.stringify(emailCalls.map((c) => c.to)));
+    check("cron NO-GO: dedupe key per port for today", !!(await env.USERS.get("alerted:skipper@example.com:sandusky:2026-07-11")) && !!(await env.USERS.get("alerted:skipper@example.com:cleveland:2026-07-11")));
+    eq("cron NO-GO: heartbeat counts the alert", hb1?.result?.alerts, 1);
+    check("cron NO-GO: heartbeat ok + timestamped (wall clock)", hb1?.ok === true && Math.abs(Date.parse(hb1.lastRun) - Date.now()) < 60000, JSON.stringify(hb1));
+    check("cron NO-GO: heartbeat carries no addresses", !JSON.stringify(hb1).includes("@"));
+
+    emailCalls = [];
+    const hb2 = await tick(env, "2026-07-11T16:00:00Z");
+    eq("cron NO-GO: next hour, same day → no repeat", nogoMails().length, 0);
+    eq("cron NO-GO: heartbeat shows 0 alerts on the deduped run", hb2?.result?.alerts, 0);
+
+    emailCalls = [];
+    await tick(env, "2026-07-12T15:00:00Z");
+    eq("cron NO-GO: next day → alerted again, once", nogoMails().length, 1);
+
+    // Outside the daytime window: nothing sent, heartbeat still written.
+    emailCalls = [];
+    const hbNight = await tick(env, "2026-07-13T03:00:00Z");
+    eq("cron NO-GO: 3am UTC → no alert", nogoMails().length, 0);
+    eq("cron NO-GO: skipped run still beats", hbNight?.result?.skipped, "outside windows");
+
+    // A failed send must not set the dedupe key: the next hour retries.
+    const env2 = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
+    await seedUser(env2, "retry@example.com", { favorites: ["sandusky"], prefs: { alertEmails: true } });
+    brevoDown = true; emailCalls = [];
+    const hbF = await tick(env2, "2026-07-11T15:00:00Z");
+    brevoDown = false;
+    eq("cron NO-GO: failed send counted", hbF?.result?.failures, 1);
+    check("cron NO-GO: failed send recorded for admin", hbF?.lastEmailFailure?.failures === 1, JSON.stringify(hbF));
+    check("cron NO-GO: no dedupe key after a failed send", !(await env2.USERS.get("alerted:retry@example.com:sandusky:2026-07-11")));
+    await tick(env2, "2026-07-11T16:00:00Z");
+    eq("cron NO-GO: retried next hour, sent once", nogoMails().length, 1);
+    emailCalls = [];
+    await tick(env2, "2026-07-11T17:00:00Z");
+    eq("cron NO-GO: … and then deduped", nogoMails().length, 0);
+
+    // Calm weather: no NO-GO email at all.
+    stormMode = false;
+    const env3 = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
+    await seedUser(env3, "calm@example.com", { favorites: ["sandusky"], prefs: { alertEmails: true } });
+    emailCalls = [];
+    await tick(env3, "2026-07-11T15:00:00Z");
+    eq("cron NO-GO: calm day → no alert", nogoMails().length, 0);
+
+    // A run that throws (KV list fails) emails the admins once and marks the heartbeat.
+    const kv4 = makeKV();
+    kv4.list = async () => { throw new Error("KV list failed"); };
+    const env4 = { USERS: kv4, BREVO_API_KEY: "brevo_x", ADMIN_EMAIL: "owner@example.com" };
+    emailCalls = [];
+    const hbE = await tick(env4, "2026-07-11T15:00:00Z");
+    check("cron error: heartbeat marks the failed run", hbE?.ok === false && /KV list failed/.test(hbE.lastError?.message || ""), JSON.stringify(hbE));
+    const ownerMail = emailCalls.filter((c) => /Hourly cron failed/.test(c.subject || ""));
+    eq("cron error: owner emailed once", ownerMail.length, 1);
+    eq("cron error: … at the admin address", ownerMail[0]?.to?.[0]?.email, "owner@example.com");
+    emailCalls = [];
+    await tick(env4, "2026-07-11T16:00:00Z");
+    eq("cron error: not re-sent the next hour", emailCalls.filter((c) => /Hourly cron failed/.test(c.subject || "")).length, 0);
+  }
+
+  // 48c. SIB-4: heartbeat, /api/health, /api/admin/health, Worker error capture
+  {
+    const { withHeartbeat, cronState, recordWorkerError, CRON_STALE_MIN } = await import("../functions/heartbeat.js");
+    const worker = (await import("../worker.js")).default;
+    const env = { USERS: makeKV(), ADMIN_EMAIL: "admin@example.com" };
+    const health = async () => { const r = await worker.fetch(new Request(ORIGIN + "/api/health"), env, {}); return [r.status, await r.json()]; };
+    let [st, body] = await health();
+    eq("health: no heartbeat yet → 503", st, 503);
+    eq("health: state never", body.cron.state, "never");
+
+    let alerted = 0;
+    const onError = () => { alerted++; };
+    let t = Date.parse("2026-07-11T15:00:00Z");
+    await withHeartbeat(env, async () => ({ alerts: 2, failures: 0, users: 9 }), { now: () => t, onError });
+    const realNow = Date.now; Date.now = () => t + 5 * 60000;
+    try {
+      [st, body] = await health();
+      eq("health: fresh ok run → 200", st, 200);
+      check("health: public body has no counts or messages", body.ok === true && !("result" in body.cron) && !JSON.stringify(body).includes("users"), JSON.stringify(body));
+      eq("health: Cache-Control no-store", (await worker.fetch(new Request(ORIGIN + "/api/health"), env, {})).headers.get("Cache-Control"), "no-store");
+    } finally { Date.now = realNow; }
+    eq("heartbeat: stale after the window", cronState({ lastRun: new Date(t).toISOString(), ok: true }, t + (CRON_STALE_MIN + 1) * 60000).state, "stale");
+    eq("heartbeat: one missed run tolerated", cronState({ lastRun: new Date(t).toISOString(), ok: true }, t + 125 * 60000).state, "ok");
+
+    t += 3600e3;
+    const r = await withHeartbeat(env, async () => { throw new Error("NWS exploded"); }, { now: () => t, onError });
+    check("heartbeat: a throwing job doesn't throw", r.error && /NWS exploded/.test(r.error));
+    let rec = await env.USERS.get("ops:cron", "json");
+    check("heartbeat: error recorded, lastOk kept", rec.ok === false && /NWS exploded/.test(rec.lastError.message) && rec.lastOk === "2026-07-11T15:00:00.000Z", JSON.stringify(rec));
+    eq("heartbeat: owner alerted on first error", alerted, 1);
+    Date.now = () => t + 60000;
+    try { eq("health: errored run → 503", (await health())[0], 503); } finally { Date.now = realNow; }
+    t += 3600e3;
+    await withHeartbeat(env, async () => { throw new Error("again"); }, { now: () => t, onError });
+    eq("heartbeat: repeat error within 6h → no second email", alerted, 1);
+    t += 6 * 3600e3;
+    await withHeartbeat(env, async () => { throw new Error("still"); }, { now: () => t, onError });
+    eq("heartbeat: error after 6h → alerted again", alerted, 2);
+    t += 3600e3;
+    await withHeartbeat(env, async () => ({ alerts: 0, failures: 0 }), { now: () => t, onError });
+    rec = await env.USERS.get("ops:cron", "json");
+    check("heartbeat: recovery clears ok, keeps last error for context", rec.ok === true && /still/.test(rec.lastError.message));
+
+    // Admin route gating + body.
+    const admin = await seedUser(env, "admin@example.com");
+    const other = await seedUser(env, "rando@example.com");
+    eq("admin/health: signed out → 401", (await call(req("GET", "/api/admin/health"), env)).status, 401);
+    eq("admin/health: non-admin → 403", (await call(req("GET", "/api/admin/health", { cookie: other }), env)).status, 403);
+    const ah = await (await call(req("GET", "/api/admin/health", { cookie: admin }), env)).json();
+    check("admin/health: heartbeat + state for admin", ah.cron && ah.cron.lastRun && ah.cron.staleAfterMin === CRON_STALE_MIN && "workerError" in ah, JSON.stringify(ah).slice(0, 300));
+
+    // Uncaught Worker error → plain 500 with security headers, recorded (throttled).
+    const envE = { USERS: makeKV(), ASSETS: { fetch: async () => { throw new Error("assets down"); } } };
+    const pending = [];
+    const resp = await worker.fetch(new Request(ORIGIN + "/styles.css"), envE, { waitUntil: (p) => pending.push(p) });
+    await Promise.all(pending);
+    eq("worker error: 500", resp.status, 500);
+    check("worker error: security headers kept", !!resp.headers.get("Strict-Transport-Security"));
+    const we = await envE.USERS.get("ops:worker-error", "json");
+    check("worker error: recorded with path", we && we.path === "/styles.css" && /assets down/.test(we.message), JSON.stringify(we));
+    await recordWorkerError(envE, new Error("second"), "/x", Date.parse(we.at) + 60000);
+    eq("worker error: throttled inside 10 min", (await envE.USERS.get("ops:worker-error", "json")).message, "assets down");
   }
 
   // 49. Pro: free plan caps starred ports; Pro is unlimited; existing ports are kept
