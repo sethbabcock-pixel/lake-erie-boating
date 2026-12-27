@@ -1946,6 +1946,18 @@ export function buildRecommendation({ buoy, alerts, wind, waves, read, hours, pr
     else if (topWind >= 12) bump("CAUTION", `Breezy: ${desc}`);
     else if (wv == null) reasons.push(`Light wind: ${desc}`);
   }
+  // A buoy reporting waves but not wind: the light-wind number is the NWS
+  // forecast, and no wind line prints otherwise (the buoy's waves make
+  // liveObs true, so the "No live buoy here" line doesn't fire either).
+  // Reason line only, never a level change.
+  {
+    const w = wind?.speedKt ?? 0, gu = wind?.gustKt ?? 0;
+    const breezy = profile === "ocean" ? w >= 15 || gu >= 20 : topWind >= 12;
+    if (!breezy && wv != null && waves?.source === "buoy" && wind?.speedKt != null
+      && wind?.source === "forecast" && wind?.gustSrc !== "buoy") {
+      reasons.push(`Light wind: ${windPhrase(wind)}, from the NWS forecast because the buoy isn't reporting wind; verify before launch`);
+    }
+  }
 
   // Wind DIRECTION on the lake's fetch — only matters once there's some wind.
   if (read && topWind >= 10) {
@@ -2009,18 +2021,25 @@ export function buildRecommendation({ buoy, alerts, wind, waves, read, hours, pr
   // A gust alone is not wind data: with no sustained wind and no waves there is
   // no basis for a call (a strong gust still escalates via topWind above).
   const noData = wv == null && wind?.speedKt == null;
+  // partial: the CAUTION comes only from the missing wind or wave half, so the
+  // summary must not describe conditions nobody measured. Copy only; the
+  // bumps below are unchanged.
+  let partial = false;
   if (noData) {
     bump("CAUTION", "Live wind and wave data are unavailable right now. Check the NWS marine forecast before you launch");
   } else if (wind?.speedKt == null) {
     // Waves alone (or a lone gust) can't make GO: wind is the decisive signal.
+    partial = level === "GO";
     bump("CAUTION", "Live wind data is unavailable right now. Check the NWS marine forecast before you launch");
   } else if (profile === "lake" && wv == null) {
     // Great Lakes: waves are half the call (tiles/hours show "—" here), so
     // wind alone can't make the headline GO either.
+    partial = level === "GO";
     bump("CAUTION", "Wave data is unavailable right now. On the Great Lakes, check the NWS nearshore forecast before you launch");
   } else if ((profile === "ocean" || spot?.bar) && wv == null) {
     // Ocean and bar harbors: light wind says nothing about the swell (or what
     // it does on the bar), so no wave data → no GO.
+    partial = level === "GO";
     bump("CAUTION", spot?.bar
       ? `Wave data is unavailable right now, so conditions on the ${spot.bar.name} are unknown. Check the NWS bar forecast before you cross`
       : "Wave data is unavailable right now. Check the NWS coastal waters forecast for seas before you launch");
@@ -2048,6 +2067,8 @@ export function buildRecommendation({ buoy, alerts, wind, waves, read, hours, pr
     ? "No live data right now. Check before you go."
     : staleCapped && level === "CAUTION"
     ? "Data is out of date. Check before you go."
+    : partial && level === "CAUTION"
+    ? "Incomplete data right now. Check before you go."
     : {
         GO: "Looks good to boat.",
         CAUTION: "Boatable with caution. Small boats take care.",

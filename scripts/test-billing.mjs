@@ -1836,6 +1836,78 @@ async function run() {
     eq("headline: gust only (24 kt), no sustained wind → still NO-GO", rec({ speedKt: null, gustKt: 24, source: null, gustSrc: "forecast" }), "NO-GO");
     const r = buildRecommendation({ buoy: null, alerts: [], wind: { speedKt: 7, gustKt: 16, source: "buoy", gustSrc: "forecast" }, waves: { ft: 1 }, read: null, hours: [], profile: "lake" });
     check("headline: forecast gust driving the call is tagged (forecast)", r.reasons.some((x) => /16 kt \(forecast\)/.test(x)), JSON.stringify(r.reasons));
+
+    // SIB-1: when the CAUTION comes only from the missing wind or wave half,
+    // the summary says so instead of describing conditions nobody measured.
+    // Copy only: every level below matches main before this change.
+    const INC = "Incomplete data right now. Check before you go.";
+    const BWC = "Boatable with caution. Small boats take care.";
+    const full = (wind, waves, { buoy = null, profile = "lake", spot = null, ...rest } = {}) =>
+      buildRecommendation({ buoy, alerts: [], wind, waves, read: null, hours: [], profile, spot, ...rest });
+    const lightBuoy = { speedKt: 7, gustKt: 9, source: "buoy", gustSrc: "buoy" };
+    const lakeNoWaves = full(lightBuoy, { ft: null, source: null }, { buoy: { station: "45005" } });
+    eq("partial: lake wind-only stays CAUTION", lakeNoWaves.level, "CAUTION");
+    eq("partial: lake wind-only summary is 'Incomplete data'", lakeNoWaves.summary, INC);
+    check("partial: lake wind-only is not flagged noData/stale", !lakeNoWaves.noData && !lakeNoWaves.stale, JSON.stringify(lakeNoWaves));
+    const oceanNoSeas = full({ speedKt: 6, gustKt: 8, source: "buoy", gustSrc: "buoy" }, { ft: null }, { buoy: { station: "41009" }, profile: "ocean" });
+    eq("partial: ocean wind-only stays CAUTION", oceanNoSeas.level, "CAUTION");
+    eq("partial: ocean wind-only summary is 'Incomplete data'", oceanNoSeas.summary, INC);
+    const barSpot = { bar: { name: "Columbia River Bar" } };
+    const barNoWaves = full({ speedKt: 6, gustKt: 8, source: "forecast", gustSrc: "forecast" }, { ft: null }, { profile: "sheltered", spot: barSpot });
+    eq("partial: bar harbor wind-only stays CAUTION", barNoWaves.level, "CAUTION");
+    eq("partial: bar harbor wind-only summary is 'Incomplete data'", barNoWaves.summary, INC);
+    const wavesNoWind = full({ speedKt: null, gustKt: null, source: null }, { ft: 1, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("partial: waves-only (no wind) stays CAUTION", wavesNoWind.level, "CAUTION");
+    eq("partial: waves-only summary is 'Incomplete data'", wavesNoWind.summary, INC);
+    // Real CAUTION keeps the normal summary even with a half missing.
+    const breezyNoWaves = full({ speedKt: 18, source: "buoy", gustSrc: "buoy" }, { ft: null }, { buoy: { station: "45005" } });
+    eq("partial: 18 kt + no waves → CAUTION", breezyNoWaves.level, "CAUTION");
+    eq("partial: 18 kt + no waves keeps the CAUTION summary", breezyNoWaves.summary, BWC);
+    const choppyNoWind = full({ speedKt: null, gustKt: null, source: null }, { ft: 2.5, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("partial: 2.5 ft waves + no wind keeps the CAUTION summary", choppyNoWind.summary, BWC);
+    const choppyFull = full(lightBuoy, { ft: 2.5, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("partial: full data, choppy → CAUTION summary unchanged", choppyFull.summary, BWC);
+    // NO-GO stays NO-GO with its own summary.
+    const strongNoWaves = full({ speedKt: 24, source: "buoy", gustSrc: "buoy" }, { ft: null }, { buoy: { station: "45005" } });
+    eq("partial: 24 kt + no waves → still NO-GO", strongNoWaves.level, "NO-GO");
+    eq("partial: 24 kt + no waves keeps the NO-GO summary", strongNoWaves.summary, "Not recommended. Stay in.");
+    const roughNoWind = full({ speedKt: null, gustKt: null, source: null }, { ft: 5, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("partial: 5 ft waves + no wind → still NO-GO", roughNoWind.level, "NO-GO");
+    eq("partial: 5 ft waves + no wind keeps the NO-GO summary", roughNoWind.summary, "Not recommended. Stay in.");
+    // noData and stale summaries keep priority.
+    const none = full({ speedKt: null, gustKt: null, source: null }, { ft: null });
+    eq("partial: no data at all keeps 'No live data'", none.summary, "No live data right now. Check before you go.");
+    const staleNoWaves = full(lightBuoy, { ft: null }, { buoy: { station: "45005" }, buoyAgeMin: 600 });
+    eq("partial: stale buoy + no waves → CAUTION", staleNoWaves.level, "CAUTION");
+    eq("partial: stale buoy + no waves keeps 'out of date'", staleNoWaves.summary, "Data is out of date. Check before you go.");
+    const noAlerts = full(lightBuoy, { ft: null }, { buoy: { station: "45005" }, alertsOk: false });
+    eq("partial: failed alerts + no waves keeps the CAUTION summary", noAlerts.summary, BWC);
+    // Sheltered non-bar water rates on wind alone: unchanged (GO, normal summary).
+    const sheltered = full({ speedKt: 6, gustKt: 8, source: "forecast", gustSrc: "forecast" }, { ft: null }, { profile: "sheltered" });
+    eq("partial: sheltered wind-only still GO", sheltered.level, "GO");
+    eq("partial: sheltered wind-only keeps 'Looks good to boat.'", sheltered.summary, "Looks good to boat.");
+    const shelteredBreezy = full({ speedKt: 14, source: "forecast", gustSrc: "forecast" }, { ft: null }, { profile: "sheltered" });
+    eq("partial: sheltered 14 kt still CAUTION with normal summary", [shelteredBreezy.level, shelteredBreezy.summary].join(" | "), `CAUTION | ${BWC}`);
+
+    // SIB-1: a buoy reporting waves but not wind says the light wind is forecast.
+    const FCW = /^Light wind: .*from the NWS forecast because the buoy isn't reporting wind/;
+    const fcWind = full({ speedKt: 8, gustKt: null, source: "forecast", gustSrc: null }, { ft: 1, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("forecast wind: waves buoy + 8 kt forecast wind → GO (unchanged)", fcWind.level, "GO");
+    eq("forecast wind: GO summary unchanged", fcWind.summary, "Looks good to boat.");
+    check("forecast wind: line names the NWS forecast", fcWind.reasons.some((x) => FCW.test(x)), JSON.stringify(fcWind.reasons));
+    check("forecast wind: no 'No live buoy here' line", !fcWind.reasons.some((x) => /No live buoy here/.test(x)), JSON.stringify(fcWind.reasons));
+    check("forecast wind: no 'Waves are from the NWS forecast' line", !fcWind.reasons.some((x) => /Waves are from the NWS forecast/.test(x)), JSON.stringify(fcWind.reasons));
+    const fcOcean = full({ speedKt: 13, gustKt: 17, source: "forecast", gustSrc: "forecast" }, { ft: 2, periodSec: 9, source: "buoy" }, { buoy: { station: "41009" }, profile: "ocean" });
+    check("forecast wind: ocean 13 g17 (under the breezy step) gets the line", fcOcean.reasons.some((x) => FCW.test(x)), JSON.stringify(fcOcean.reasons));
+    const fcBreezy = full({ speedKt: 14, source: "forecast", gustSrc: "forecast" }, { ft: 1, source: "buoy" }, { buoy: { station: "45005" } });
+    eq("forecast wind: lake 14 kt forecast → CAUTION (unchanged)", fcBreezy.level, "CAUTION");
+    check("forecast wind: breezy already has a wind line, no extra", !fcBreezy.reasons.some((x) => FCW.test(x)), JSON.stringify(fcBreezy.reasons));
+    const buoyWind = full(lightBuoy, { ft: 1, source: "buoy" }, { buoy: { station: "45005" } });
+    check("forecast wind: buoy wind → no forecast-wind line", !buoyWind.reasons.some((x) => FCW.test(x)), JSON.stringify(buoyWind.reasons));
+    const allFc = full({ speedKt: 8, source: "forecast", gustSrc: "forecast" }, { ft: 1, source: "forecast" });
+    check("forecast wind: no buoy → only the 'No live buoy here' line", !allFc.reasons.some((x) => FCW.test(x)) && allFc.reasons.some((x) => /No live buoy here/.test(x)), JSON.stringify(allFc.reasons));
+    const buoyGust = full({ speedKt: 8, gustKt: 11, source: "forecast", gustSrc: "buoy" }, { ft: 1, source: "buoy" }, { buoy: { station: "45005" } });
+    check("forecast wind: buoy reports gusts → no 'isn't reporting wind' claim", !buoyGust.reasons.some((x) => FCW.test(x)), JSON.stringify(buoyGust.reasons));
   }
 
   // 56. Lake gusts count everywhere a verdict is made (tile, week, digest
