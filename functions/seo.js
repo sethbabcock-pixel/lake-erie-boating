@@ -382,7 +382,7 @@ export function robotsTxt() {
 
 // Editorial guides (static content pages under /guides). Listed explicitly so
 // each is a first-class indexable result; keep in sync with public/guides/.
-const GUIDES = [
+export const GUIDES = [
   "reading-a-marine-forecast",
   "go-caution-nogo-explained",
   "cold-water-safety",

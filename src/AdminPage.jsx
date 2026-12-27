@@ -5,6 +5,7 @@ import OverviewPage from "./admin/OverviewPage.jsx";
 import AdsPage from "./admin/AdsPage.jsx";
 import SponsorsPage, { HomepagePage, campaignState } from "./admin/SponsorsPage.jsx";
 import CamsPage from "./admin/CamsPage.jsx";
+import TicketsPage from "./admin/TicketsPage.jsx";
 import { UsersPage, BuiltPagesPage, InboxPage, SystemPage } from "./admin/ManagePages.jsx";
 
 // Admin console. Sections are hash-routed (#ads, #users…) so a refresh or a
@@ -13,6 +14,7 @@ import { UsersPage, BuiltPagesPage, InboxPage, SystemPage } from "./admin/Manage
 // button; users/pages/inbox act immediately through their own endpoints.
 const NAV = [
   { id: "overview", label: "Overview", icon: "overview" },
+  { id: "tickets", label: "Tickets", icon: "check" },
   { group: "Revenue" },
   { id: "ads", label: "Ads", icon: "ads" },
   { id: "sponsors", label: "Sponsors", icon: "sponsors" },
@@ -137,6 +139,7 @@ export default function AdminPage() {
   const props = { cfg, setCfg, go, counts };
   const page = {
     overview: <OverviewPage {...props} />,
+    tickets: <TicketsPage />,
     ads: <AdsPage {...props} />,
     sponsors: <SponsorsPage {...props} />,
     homepage: <HomepagePage {...props} />,

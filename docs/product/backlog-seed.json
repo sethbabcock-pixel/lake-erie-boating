@@ -1,0 +1,336 @@
+[
+  {
+    "key": "close-out-stale-prs-53-69-71-77",
+    "title": "Close out stale PRs #53, #69, #71, #77",
+    "type": "chore",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "security-engineer",
+    "summary": "Open since Nov 6. main appears to already contain the #69, #71 and #77 behavior, so verify on GitHub, rebase and merge what is missing, close the rest; owner merges.",
+    "links": [
+      "pr:53",
+      "pr:69",
+      "pr:71",
+      "pr:77",
+      "area:verdicts",
+      "area:billing",
+      "area:accounts",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "prove-the-stripe-checkout-to-pro-path-in-production",
+    "title": "Prove the Stripe checkout to Pro path in production",
+    "type": "chore",
+    "priority": "P0",
+    "status": "blocked",
+    "track": "revenue",
+    "owner": "backend-engineer",
+    "summary": "Owner action: confirm the webhook secret and Pro price IDs, run one real checkout, and check Stripe for failed deliveries.",
+    "links": [
+      "area:billing",
+      "source:stripe",
+      "page:/account",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "prove-no-go-alert-emails-send-from-the-hourly-cron",
+    "title": "Prove NO-GO alert emails send from the hourly cron",
+    "type": "chore",
+    "priority": "P0",
+    "status": "todo",
+    "track": "safety",
+    "owner": "devops-sre",
+    "summary": "Unverified since the digest rewrite. Force a NO-GO in a safe test and confirm the email arrives, with marine-data-scientist review.",
+    "links": [
+      "area:alerts",
+      "area:infra",
+      "source:nws",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "add-uptime-worker-error-and-cron-heartbeat-alerts",
+    "title": "Add uptime, Worker error and cron heartbeat alerts",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "Alert on failures of the home page, the conditions API and the hourly cron.",
+    "links": [
+      "area:infra",
+      "area:alerts",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "baseline-the-ga4-funnel-and-revenue-kpis",
+    "title": "Baseline the GA4 funnel and revenue KPIs",
+    "type": "research",
+    "priority": "P1",
+    "status": "blocked",
+    "track": "data",
+    "owner": "revenue-analyst",
+    "summary": "Owner to provide GA4, AdSense, Stripe and Amazon exports. Set targets and restart the weekly review.",
+    "links": [
+      "area:analytics",
+      "source:ga4",
+      "source:adsense",
+      "source:stripe",
+      "agent:revenue-analyst"
+    ]
+  },
+  {
+    "key": "confirm-indexing-and-request-adsense-re-review",
+    "title": "Confirm indexing and request AdSense re-review",
+    "type": "chore",
+    "priority": "P1",
+    "status": "blocked",
+    "track": "revenue",
+    "owner": "seo-content-strategist",
+    "summary": "Owner action: check in Search Console that the guides are indexed, then request re-review.",
+    "links": [
+      "area:ads",
+      "area:seo",
+      "area:guides",
+      "source:adsense",
+      "source:search-console"
+    ]
+  },
+  {
+    "key": "build-sponsor-kit-and-20-paying-sponsor-prospects",
+    "title": "Build sponsor kit and 20 paying-sponsor prospects",
+    "type": "chore",
+    "priority": "P1",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "sales-sponsorships",
+    "summary": "Rate card, one-pager and prospects for the Jan to Mar budget window. Traffic figures wait on the GA4 baseline; owner approves pricing and sends outreach.",
+    "links": [
+      "area:sponsors",
+      "page:/advertise",
+      "source:ga4",
+      "agent:sales-sponsorships"
+    ]
+  },
+  {
+    "key": "launch-facts-show-pulled-winter-buoys-as-live",
+    "title": "Launch facts show pulled winter buoys as live",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Seasonal buoys such as 45027 (Duluth) and 45004 (Marquette) are listed as live after removal. Reproduce on the app and server-rendered pages and fix.",
+    "links": [
+      "region:greatlakes",
+      "source:ndbc",
+      "area:verdicts",
+      "area:seo"
+    ]
+  },
+  {
+    "key": "correct-wind-exposure-for-huron-and-ontario-launches",
+    "title": "Correct wind exposure for Huron and Ontario launches",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Targets: Harbor Beach 80, Port Huron 15, Tawas 150, Alpena 100, Olcott, Rochester and Sodus 0, Oswego 330 degrees. Some spot headings in conditions.js are already close, so verify each; verdicts are unaffected.",
+    "links": [
+      "region:greatlakes",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "ship-the-admin-tickets-system-and-seed-the-backlog",
+    "title": "Ship the admin Tickets system and seed the backlog",
+    "type": "feature",
+    "priority": "P1",
+    "status": "in_progress",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Tickets get SIB-n IDs and link to ontology entities. Admin route needs security review before merge.",
+    "links": [
+      "area:admin",
+      "page:/admin",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "spring-data-readiness-audit-for-all-spots",
+    "title": "Spring data readiness audit for all spots",
+    "type": "research",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Before Mar 15, check buoys, marine zones, fallbacks and stale limits, including behavior as buoys are redeployed.",
+    "links": [
+      "area:verdicts",
+      "region:greatlakes",
+      "source:ndbc",
+      "source:nws",
+      "source:nos-coops"
+    ]
+  },
+  {
+    "key": "surface-cold-water-and-offshore-wind-risk-in-spring",
+    "title": "Surface cold-water and offshore-wind risk in spring",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Make both prominent for paddlers and small boats. May only add caution, never relax a verdict.",
+    "links": [
+      "area:verdicts",
+      "region:greatlakes",
+      "source:ndbc"
+    ]
+  },
+  {
+    "key": "store-in-app-wrong-call-reports-with-the-verdict-snapshot",
+    "title": "Store in-app wrong-call reports with the verdict snapshot",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "data",
+    "owner": "product-manager",
+    "summary": "Replace the mailto-only path with a report that saves spot, verdict, inputs and time as a ticket. Needs spec, security and legal review; metric is wrong_call_click to submitted reports.",
+    "links": [
+      "area:verdicts",
+      "area:analytics",
+      "area:admin",
+      "source:ga4",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "show-calmer-nearby-launches-under-caution-and-no-go",
+    "title": "Show calmer nearby launches under CAUTION and NO-GO",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "ux-designer",
+    "summary": "Move the alternatives directly under the verdict with verdict and distance; missing data shows as No data. Metric: spot_view per session.",
+    "links": [
+      "area:verdicts",
+      "area:design-system",
+      "source:ga4",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "one-verdict-test-suite-across-headline-hourly-tiles-and-emai",
+    "title": "One verdict test suite across headline, hourly, tiles and email",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "qa-engineer",
+    "summary": "Verdict levels are computed on more than one path in conditions.js. Table-driven tests should prove none shows GO on missing or stale data.",
+    "links": [
+      "area:verdicts",
+      "area:alerts",
+      "agent:qa-engineer"
+    ]
+  },
+  {
+    "key": "split-conditions-js-into-data-fetchers-and-verdict-engine",
+    "title": "Split conditions.js into data, fetchers and verdict engine",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "About 2,700 lines in one file. No behavior change; do after the verdict test suite, with marine-data-scientist review.",
+    "links": [
+      "area:verdicts",
+      "area:infra",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "split-auth-js-into-auth-billing-admin-and-email",
+    "title": "Split auth.js into auth, billing, admin and email",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "About 1,700 lines mixing sensitive concerns. Refactor after the open PRs are closed out, with security review.",
+    "links": [
+      "area:accounts",
+      "area:billing",
+      "area:admin",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "restore-the-weekly-guide-writer-and-confirm-cam-health-runs",
+    "title": "Restore the weekly guide-writer and confirm Cam health runs",
+    "type": "bug",
+    "priority": "P2",
+    "status": "blocked",
+    "track": "ops",
+    "owner": "devops-sre",
+    "summary": "Owner action: add the repo to the guide-writer task sources; it has failed every run. Check that GitHub has not disabled Cam health.",
+    "links": [
+      "area:guides",
+      "area:cams",
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "merge-and-schedule-the-community-posts-campaign",
+    "title": "Merge and schedule the community posts campaign",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "growth",
+    "owner": "growth-marketer",
+    "summary": "Draft docs/marketing/campaigns/community-posts-2026-11.md is on an unmerged branch. Refresh for the season; owner sends.",
+    "links": [
+      "area:analytics",
+      "source:ga4",
+      "agent:growth-marketer"
+    ]
+  },
+  {
+    "key": "resolve-remaining-legal-review-items",
+    "title": "Resolve remaining legal review items",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "legal-compliance",
+    "summary": "Verify status of the EEA/UK consent approach, the sticky-ad label and the Amazon disclosure wording.",
+    "links": [
+      "area:ads",
+      "source:adsense",
+      "agent:legal-compliance"
+    ]
+  },
+  {
+    "key": "decide-merch-go-no-go-on-feb-15",
+    "title": "Decide merch go/no-go on Feb 15",
+    "type": "research",
+    "priority": "P3",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "merch-manager",
+    "summary": "Needs a vector logo and margin check. No spend before the decision.",
+    "links": [
+      "agent:merch-manager"
+    ]
+  }
+]

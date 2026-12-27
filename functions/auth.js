@@ -22,6 +22,7 @@
 //   GET  /api/admin/users           -> admin-only user search
 //   GET/POST /api/admin/user        -> admin-only user detail + flag toggle
 //   POST /api/admin/upload          -> admin image upload (stored in KV)
+//   /api/admin/tickets[/SIB-n], /api/admin/ontology -> admin ticketing (functions/tickets.js)
 //   GET  /api/asset/<id>            -> serve an uploaded image
 //   GET  /api/billing-status        -> admin-only Stripe config diagnostics
 //   GET  /api/plans                 -> public Pro plan prices (live from Stripe)
@@ -36,6 +37,7 @@
 import { resolveMarineContext } from "./marine/conditions.js";
 import { ADSENSE_DEFAULTS, AD_PLACEMENTS, sanitizeAds } from "../src/ads-config.js";
 import { REGIONS } from "../src/regions.js";
+import { handleTickets } from "./tickets.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
 
 const SESSION_DAYS = 30;
@@ -532,6 +534,14 @@ export async function handleAuth(request, env, url, ctx) {
   if (!env.USERS) return json({ error: "Accounts are not configured yet." }, 503);
 
   try {
+  // ---- admin: tickets + ontology (functions/tickets.js) ----
+  if (path === "/api/admin/ontology" || path === "/api/admin/tickets" || path.startsWith("/api/admin/tickets/")) {
+    const u = await userFromRequest(env, request);
+    if (!u) return json({ error: "Not signed in." }, 401);
+    if (!isAdmin(env, u)) return json({ error: "Forbidden — not an admin account." }, 403);
+    return await handleTickets(request, env, url, u);
+  }
+
   // ---- register ----
   if (path === "/auth/register" && request.method === "POST") {
     if (!(await rateLimit(env, request, "register", 12, 600))) return json({ error: "Too many attempts. Please wait a few minutes and try again." }, 429);
