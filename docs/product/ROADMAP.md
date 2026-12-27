@@ -39,6 +39,21 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 - **P2** `[product]` Landing and location picker show live verdict chips and distance; missing data shows as "No data". (`frontend-engineer`)
 - **P2** `[product]` Verify which November UX fixes landed (contrast, 44px tap targets) and close the gaps. (`qa-engineer`)
 
+### Spot geometry and alert follow-ups
+Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdicts, so each needs `marine-data-scientist` review. Fold them into the spring readiness audit where they overlap.
+- **P1** `[safety]` Spots with no real wave cell anywhere they sample: Olympia, Berkeley, Sausalito, Alameda, Redwood City and Bath NC. They're rated on wind alone. Decide whether no waves caps them at CAUTION, and whether missing seas should block GO on ocean spots the way they already do on the Great Lakes.
+- **P1** `[safety]` Wave floor from every watched zone: Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone`, while their grid cells sit in an `alertZones` zone. Use the higher of `zone` and `alertZones`; this also covers Houghton's Keweenaw Bay side (LSZ246).
+- **P2** `[safety]` Mackinaw City: also watch LMZ342 (west of the bridge) for alerts.
+- **P2** `[safety]` Classifier: should Evacuation Immediate and Shelter In Place be NO-GO? They're CAUTION today.
+- **P2** `[safety]` River-mouth Flood Warnings: opt-in flag for Toledo, Fairport, Rochester and Oswego, grading only river-gauge warnings. Calibrate against spring high water first.
+- **P2** `[safety]` End digest windows and "be in by" about 1 h before a NO-GO alert starts. Have the "be in by" reason name the event ("Gale Warning") instead of "a marine warning".
+- **P3** `[safety]` Grid steps for Newport RI and Port Huron (`gridSteps: [0.1, 0.22]`): their first sample lands on land or a placeholder.
+- **P3** `[product]` Wording only, no verdict change: Chicago onshore/offshore (`sea: 45`); Houghton wind-read text for Portage Lake.
+- **P3** `[safety]` Map "light chop" and "flat" in nearshore text to a 1 ft floor (Bath NC reads no floor today).
+- **P3** `[debt]` Parser test for nearshore products whose zone header wraps onto a second line (none in current products).
+- **P3** `[debt]` When the zone-alert lookup fails, cache the directory summary for ~60 s instead of 10 min. Share zone-alert results between the summary and digest calls in one cron run.
+- No action: Everett, Seward and Whittier are rated on more exposed water than their own launch (stricter, accepted).
+
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
