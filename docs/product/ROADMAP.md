@@ -20,7 +20,7 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
    - Gap: the static guide pages (`public/guides/*.html`) set Consent Mode but never load GA4, so guide visits from SEO and community posts are invisible in GA4. Add the same consent-gated tag as the app. (`frontend-engineer`; `security-engineer` review, since it adds a script to pages)
 5. **P1** `[revenue]` AdSense: confirm Search Console indexing, then request re-review. The site-side fixes are live: region-page intros, https and `.html` redirects, canonicals, and IndexNow submission (Nov 8). Owner checklist: (a) URL Inspection on `/carolina` shows a last crawl on or after Nov 8, (b) the "Crawled – currently not indexed" list is mostly `/spot/*` pages, then (c) AdSense, Sites, Request review. If guides or region pages appear in (b), send the list to `seo-content-strategist` before resubmitting. (`seo-content-strategist`; owner action)
 6. **P1** `[revenue]` Sponsor kit (rate card, one-pager, 20 paying prospects). Marinas budget Jan to Mar; the 25 link-partner leads are not sponsor pipeline. (`sales-sponsorships`)
-7. **P1** `[safety]` Fix launch facts: pulled winter buoys shown as live (45027, 45004), and finish the Huron/Ontario wind-exposure headings. Verdicts unaffected. (`marine-data-scientist`)
+7. **P1** `[safety]` Finish the Huron/Ontario wind-exposure headings on the launch-facts card. Verdicts unaffected. (Pulled winter buoys shown as live, 45027 and 45004, is done: #56 shows a station as live only if it reported in the last 3 h.) (`marine-data-scientist`)
 8. **P1** `[product]` Ship admin Tickets (SIB-n IDs linked to ontology) and seed this backlog. (`backend-engineer`; `security-engineer` review)
 
 ## Next (Jan 11 to Mar 15, pre-season)
@@ -59,7 +59,7 @@ Sources: `docs/ops/cams-great-lakes-audit-2026-11.md`, `docs/ops/cams-coastal-re
 
 ### Spot geometry and alert follow-ups
 Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdicts, so each needs `marine-data-scientist` review. Fold them into the spring readiness audit where they overlap.
-- **P1** `[safety]` Spots with no real wave cell anywhere they sample: Olympia, Berkeley, Sausalito, Alameda, Redwood City and Bath NC. They're rated on wind alone. Decide whether no waves caps them at CAUTION, and whether missing seas should block GO on ocean spots the way they already do on the Great Lakes.
+- **P1** `[safety]` Spots with no real wave cell anywhere they sample: Olympia, Berkeley, Sausalito, Alameda, Redwood City and Bath NC. They're rated on wind alone. Lake and ocean spots already refuse GO without waves (headline and tiles). Decide whether `sheltered` should too: today a sheltered spot with light wind and no wave data can read GO, with the reason "Light wind reported; no wave data for this water". Changes verdicts, so do a before/after across the sheltered spots.
 - **P1** `[safety]` Wave floor from every watched zone: Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone`, while their grid cells sit in an `alertZones` zone. Use the higher of `zone` and `alertZones`; this also covers Houghton's Keweenaw Bay side (LSZ246).
 - **P2** `[safety]` Mackinaw City: also watch LMZ342 (west of the bridge) for alerts.
 - **P2** `[safety]` Classifier: should Evacuation Immediate and Shelter In Place be NO-GO? They're CAUTION today.
@@ -75,10 +75,18 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 ### Buoy fallback follow-ups
 Left open by PR #61 (Nov 6: temps-only stations no longer count as the live buoy). Items that touch verdict text need `marine-data-scientist` review.
 - **P2** `[safety]` Gear block and verdict disagree on cold water near 60°F. The gear block gets the rounded water temp, so 59.6°F shows as 60 and the cold-water gear is hidden while the verdict still shows the cold-shock reason. Pass the unrounded value. (`frontend-engineer`)
-- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`) and the gear block at 360px and desktop. They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
+- **P2** `[debt]` Browser tests for the footer "Source:" line, the launch-facts card (`BuoyFact`), the gear block and the verdict reasons list at 360px and desktop (include the long "Waves are from the NWS forecast (no live wave reading)…" reason). They are checked by code review only today. Include a temps-only station, which the offline tests cover but no live station has shown yet. (`qa-engineer`)
 - **P3** `[safety]` Waves-only buoy with light forecast wind (under 12 kt): no reason says the wind is forecast. Only the wind tile does. Add a short "Wind from forecast" reason. (`marine-data-scientist`)
 - **P3** `[data]` `fetchBuoy` keeps temps from the first station with any temperature. If that station reports air only, a later station's water temp is dropped and the tile falls back to `waterBuoys` or the nearshore text. Pick water and air separately. (`backend-engineer`)
 - Fold into the spring readiness audit: a temps-only station listed ahead of the wind/wave buoy now supplies the Water/Air tiles and the cold-water reason. Confirm the order in each spot's `buoys` list puts the right station first.
+
+### Buoy and wave-data follow-ups
+Left open by the Nov 6 buoy work (PRs #56, #61, #69, #73). The first two can change verdicts, so each needs `marine-data-scientist` review with a before/after.
+- **P1** `[safety]` `periodWaveFt` only reads "feet"/"foot", not "ft". Coastal (CWF) and some Great Lakes products write "Seas 3 to 4 ft", so at about 20 spots the nearshore wave floor and the zone-text wave fallback are silently skipped, which can under-call waves. Fix moves risk toward caution. (`backend-engineer`)
+- **P2** `[safety]` Vermilion has no `sea` bearing. Its point is a marine grid cell whose hourly forecast returns 404 ("Marine Forecast Not Supported"), and `fetchForecastsNear` only retries when `sea` is set, so the page has no hourly strip and no hourly wind fallback. Add `sea: 0`. (`backend-engineer`)
+- **P3** `[product]` Footer "Source: Buoy X · N min ago" uses the server's `ageMinutes`, which drifts with the 5-minute cache. Reuse the facts card's `obsAge` (computed from `observedAt`). Display only. (`frontend-engineer`)
+- **P3** `[product]` Facts card: a fresh station that reports only temperatures reads "hasn't reported wind or waves in the last 3 hours". "NDBC X is reporting, but not wind or waves" is more exact. Wording only. (`frontend-engineer`)
+- Note for the spring readiness audit: `fetchBuoy` stops at the first fresh station with wind or waves, so a later station that has waves is not tried when the first has wind only. Accepted for now because the nearshore-floored forecast covers waves.
 
 ### Tech debt
 - **P2** `[debt]` Split `functions/marine/conditions.js` (about 2,700 lines: spot data, fetchers, verdict engine) behind the tests above, with no behavior change. (`backend-engineer`)
