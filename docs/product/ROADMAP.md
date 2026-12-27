@@ -1,6 +1,6 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98). Seed tickets: `docs/product/backlog-seed.json`.
+Last updated: 2026-12-27 (added open items from the November UX review, photo and cam work, #95 and #98, and the Stripe webhook hardening in #58, #62, #66, #74 and #78). Seed tickets: `docs/product/backlog-seed.json`.
 
 ## Principles
 1. Safety first. Never call GO on missing or stale data; verdict changes need `marine-data-scientist` review.
@@ -14,6 +14,8 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 ## Now (Dec 27 to Jan 10)
 1. **P0** `[safety]` Close out PRs #53, #69, #71, #77, open since Nov 6. The current `main` checkout already seems to contain the #69, #71 and #77 behavior, so check on GitHub, merge what is missing and close the rest. (`security-engineer`; owner merges)
 2. **P0** `[revenue]` Prove the paid path: webhook secret and Pro price IDs set, one real checkout grants Pro, no failing webhook deliveries. (`backend-engineer`; owner action)
+   - The Stripe webhook endpoint must be subscribed to `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated` and `customer.subscription.deleted`. The hardening in #58 to #78 depends on all four (async bank payments, cancellations, two-tab recovery). Check the endpoint's event list in the Stripe dashboard.
+   - The webhook now returns 503 when it can't confirm a subscription with Stripe, so Stripe retries. A run of 503 deliveries in the dashboard means Stripe API trouble or a missing `STRIPE_SECRET_KEY`, not bad signatures.
 3. **P0** `[safety]` Prove NO-GO alert emails send from the hourly cron, then add cron heartbeat and uptime alerts. (`devops-sre`)
 4. **P1** `[data]` Baseline the funnel (`spot_view`, `signup_gate_view`, `signup_gate_click`, `subscribe_click`, `share_verdict`, `wrong_call_click`) from GA4, AdSense and Stripe exports. (`revenue-analyst`; blocked on owner)
    - Owner action that removes the blocker: connect Google Search Console and GA4 to Claude in claude.ai connector settings, so agents read them directly instead of waiting for exports.
@@ -64,6 +66,12 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P2** `[debt]` Split `functions/auth.js` (about 1,700 lines) into auth, billing, admin and email. (`backend-engineer`; `security-engineer` review)
 - **P2** `[debt]` Restore scheduled jobs: add the repo to the failing weekly guide-writer task (owner action), and confirm Cam health is still enabled. Then dispatch the `run-script` workflow with `scripts/check-cams.mjs`: the YouTube cams added in #95 and #98 (California, Chicago, Milwaukee, Port Huron, Duluth, Lorain) were checked only by oEmbed, YouTube's live listing and a thumbnail, and the Detroit River cam on its title alone. (`devops-sre`)
 
+### Billing webhook follow-ups
+Optional items left by the security reviews of #58 to #78 (`/stripe/webhook` in `functions/auth.js`). None of them grants Pro wrongly. Any change needs `security-engineer` review.
+- **P2** `[revenue]` Alert admins when a canceled subscription is revoked only because the second-subscription lookup kept failing for 24 h (#78). Today that revoke is silent, so a long Stripe outage that affected entitlements goes unnoticed. Consider shortening the window to 12 h. (`backend-engineer`)
+- **P3** `[revenue]` The checkout grant skips the customer-match check when either the session or the subscription has no customer id. Real Stripe objects always carry one, so this isn't exploitable; make the check strict when the code is next touched. (`backend-engineer`)
+- **P3** `[revenue]` Two deliveries arriving within seconds can both send the "Welcome to shouldiboat Pro" email, since KV has no compare-and-set. It's only a duplicate email; add a per-subscription `welcomed:` marker if it shows up in support. (`backend-engineer`)
+
 ### Revenue and growth
 - **P1** `[revenue]` Founding-sponsor outreach, target 3 signed before April 1. (`sales-sponsorships`)
 - **P2** `[revenue]` Community posts: `docs/marketing/campaigns/winter-2026-community-playbook.md` is on main, but its Nov 13 to Dec 11 dates have passed. Re-date it for Jan to Mar (Florida, Gulf and SoCal in season, Great Lakes from March). Before the first post: verify each community's self-promotion rules (unverified when drafted), pick the 3 Facebook groups left as placeholders, and replace the guessed founder story in posts 5 and 8. Owner posts. (`growth-marketer`)
@@ -77,6 +85,7 @@ Left open by the Nov 6–7 work (PRs #68, #80–#96). Each one can change verdic
 - **P2** `[data]` Monthly verdict-accuracy review from wrong-call reports against observations. (`marine-data-scientist`)
 - **P2** `[product]` Craft-aware explanations (kayak/SUP, small boat, offshore), same verdict logic. (`product-manager`)
 - **P2** `[revenue]` Pro conversion and yearly-plan experiments once there is a baseline. (`growth-marketer`)
+  - Before offering a free trial, confirm in Stripe test mode that a trial's $0 first invoice reports `paid`. Recovering a subscription the account isn't linked to (#66) requires a paid latest invoice, so a trial that comes in that way would not get Pro. (`backend-engineer`)
 - **P3** `[debt]` Shared header, footer and theme for guides, about, advertise and legal pages; retire `public/adtest.html` if `/admin#ads` covers it. (`frontend-engineer`)
 - **P3** `[debt]` Split `src/App.jsx`, `src/styles.css` and `scripts/test-billing.mjs` as they are touched. (`frontend-engineer`)
 - **P3** `[safety]` Enforce CSP `frame-src` after two weeks of clean reports (`docs/security/backlog.md`). When `script-src` moves to hashes, recompute them for the inline theme scripts in `index.html`, `account.html` and `admin.html`. (`devops-sre`)
