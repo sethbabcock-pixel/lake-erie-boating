@@ -51,7 +51,7 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 - **P1** `honest-times-and-alternatives`: spot-local times, daylight windows, only calmer alternatives. Finishes `show-calmer-nearby-launches-under-caution-and-no-go`.
 - **P1** `spring-buoy-gap-state` and `spring-data-readiness-audit-for-all-spots`: ready before the buoys return.
 - **P1** `surface-cold-water-and-offshore-wind-risk-in-spring`.
-- **P1** `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
+- **P1** `wave-floor-from-every-watched-zone`, `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `missing-forecast-layers-are-unknown`, `say-when-water-temperature-is-missing`.
 
 ### Listen to customers
 - **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.
