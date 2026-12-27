@@ -13,7 +13,16 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 
 ## Now (Dec 27 to Jan 10)
 1. **P0** `[safety]` Close out PRs #53, #69, #71, #77, open since Nov 6. The current `main` checkout already seems to contain the #69, #71 and #77 behavior, so check on GitHub, merge what is missing and close the rest. (`security-engineer`; owner merges)
+   - #71 (webhook dedupe, tombstones) is superseded by #58, #62, #66, #74 and #78, already on `main`: close it.
+   - #53's webhook half (require `purpose=adfree`, multi-`v1` signature rotation, paid/async gate) is also on `main`. Close it, but first port the three pieces that are only in #53 onto current `main` as a fresh PR (it won't rebase cleanly):
+     - The admin comp toggle: record who comped a member and when (`comp.by`/`comp.at`, admin views only), "Pro (paid)" vs "Pro (free comp)" labels, and a warning on paying members that the switch doesn't stop Stripe charges.
+     - Clear `stripeSubId` when the recorded subscription is deleted, so a former subscriber shows as Free and can be comped. This must fit `main`'s "switch to a second live subscription" logic.
+     - `MONETIZATION.md` sections: "Stripe Dashboard settings" (webhook events, customer portal, Smart Retries, receipts) and "Giving someone free Pro (comps)".
 2. **P0** `[revenue]` Prove the paid path: webhook secret and Pro price IDs set, one real checkout grants Pro, no failing webhook deliveries. (`backend-engineer`; owner action)
+   - As of Nov 7 the Stripe account was **not activated** (charges and payouts off, business details never submitted) and production ran on **test** keys, so visitors saw "Go Pro" but real cards were declined. Test mode itself was set up correctly.
+   - Owner steps, in order: (a) activate the account in the Stripe Dashboard; (b) in live mode, create the Pro price, the webhook to `https://shouldiboat.com/stripe/webhook` with `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `customer.subscription.updated` and `customer.subscription.deleted`, the customer portal (cancel and update card), Smart Retries with cancel-after-failure, and receipts; (c) put the live `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` and `STRIPE_PRICE_ID` (plus `STRIPE_PRICE_ID_YEARLY` if used) into Cloudflare Worker secrets; (d) buy Pro with your own card, then refund and cancel it.
+   - Owner decisions: price ($2.99/mo in test mode vs the $4.99/mo plus $29.99/yr suggested in `MONETIZATION.md`), and whether to hide "Go Pro" until live (deleting `STRIPE_SECRET_KEY` in Cloudflare turns billing off).
+   - Cleanup: remove the test-mode `api.stripe.com` network secret from the "ascentia" Claude environment; every session there can use it.
 3. **P0** `[safety]` Prove NO-GO alert emails send from the hourly cron, then add cron heartbeat and uptime alerts. (`devops-sre`)
 4. **P1** `[data]` Baseline the funnel (`spot_view`, `signup_gate_view`, `signup_gate_click`, `subscribe_click`, `share_verdict`, `wrong_call_click`) from GA4, AdSense and Stripe exports. (`revenue-analyst`; blocked on owner)
    - Owner action that removes the blocker: connect Google Search Console and GA4 to Claude in claude.ai connector settings, so agents read them directly instead of waiting for exports.
@@ -50,6 +59,7 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 - **P2** `[revenue]` Link partners: verify the 25 prospects in `docs/sales/link-partner-outreach.md` on each business's own site (found via listings only; check the four flagged stale ones first), then the owner sends. Second batch: Louisiana and Florida Atlantic inlets. The emails don't promise a site listing because there's no partners page. Add one only if this converts. (`sales-sponsorships`; owner sends)
 - **P3** `[revenue]` Ramp QR flyers: print and post `docs/marketing/print/ramp-flyers-winter-2026.pdf` (46 Florida, Gulf, SoCal and Hawaii launches, `utm_source=flyer`) at ramps and bait shops. Add Great Lakes pages before April. (owner)
 - **P2** `[revenue]` Merch go/no-go on Feb 15; no spend before then. (`merch-manager`)
+- **P2** `[safety]` Admin hygiene: before adding any address to `ADMIN_EMAIL`, check KV for an existing `user:<address>`. If a password account exists, have the person use "Forgot password" or sign in with Google first. That covers the one gap #76 can't close in code: an account someone else confirmed before the address was listed. Put this rule in `docs/ops/`. (`devops-sre`)
 - **P2** `[safety]` Legal leftovers: EEA/UK consent approach, sticky-ad label, Amazon disclosure wording. (`legal-compliance`)
 
 ## Later (season 2027, April onward)
