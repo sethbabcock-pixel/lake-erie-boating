@@ -56,6 +56,7 @@ Tracks: `[product]` `[data]` `[safety]` `[debt]` `[revenue]` (ops and growth ite
 - **P3** `[debt]` Shared header, footer and theme for guides, about, advertise and legal pages; retire `public/adtest.html` if `/admin#ads` covers it. (`frontend-engineer`)
 - **P3** `[debt]` Split `src/App.jsx`, `src/styles.css` and `scripts/test-billing.mjs` as they are touched. (`frontend-engineer`)
 - **P3** `[safety]` Enforce CSP `frame-src` after two weeks of clean reports (`docs/security/backlog.md`). (`devops-sre`)
+- **P3** `[safety]` Narrow the Windy cam host allowlist from `*.windy.com` to the player hosts Windy actually uses; ship with the `frame-src` item (`docs/security/backlog.md`). (`backend-engineer`)
 - **P3** `[revenue]` Cleveland Boat Show presence, if dates and venue are confirmed. (`sales-sponsorships`)
 
 ## RICE for the discretionary bets

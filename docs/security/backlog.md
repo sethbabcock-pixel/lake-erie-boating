@@ -20,3 +20,19 @@ A missing host in an enforced policy blanks ads or checkout. Before promoting it
    Angelcam, WetMet, IPCamLive, Ozolio, Windy) on a preview deploy.
 
 Owner: devops-sre (deploy), security-engineer (review).
+
+## Narrow the Windy host allowlist (from the Windy cam URL review, Nov 2026)
+
+**Where:** `safeWindyPlayer()` and `safeWindyLink()` in `functions/marine/conditions.js`, plus
+`https://*.windy.com` in the `frame-src` list in `worker.js`.
+
+**Why:** Any `*.windy.com` subdomain is accepted as a cam player and framed with no sandbox.
+A subdomain takeover, or a Windy subdomain that serves user content, would get through.
+Severity Low (informational): the source is Windy's own API.
+
+**Fix:** Allow only the hosts Windy's players actually use (`webcams.windy.com`,
+`embed.windy.com`), plus `www.windy.com` for "Open this cam" links. First check which
+hosts the live, day and lifetime players return, using the cam-health check or a sample
+`/marine/cams` response. Do this together with the `frame-src` enforcement above.
+
+Owner: backend-engineer (code), security-engineer (review).
