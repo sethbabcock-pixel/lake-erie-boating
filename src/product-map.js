@@ -117,7 +117,7 @@ export const CAPABILITIES = [
     ["found-when-planning", "pays-its-way"], ["sponsors", "web-app"], ["advertise"], [], "planned"),
 
   cap("one-codebase", "debt", "Code that's safe to change", "One set of thresholds, one look, tested and current.",
-    ["runs-itself", "never-misled"], ["infra", "design-system"], ["admin"], []),
+    ["runs-itself"], ["infra", "design-system"], ["admin"], []),
   cap("clear-terms", "debt", "Clear terms and disclaimers", "What we promise, what we don't, and how data is used.",
     ["never-misled", "pays-its-way"], ["policies"], ["about-and-legal"], []),
 
@@ -234,6 +234,6 @@ export const FEATURES = [
 
 // The feature a ticket belongs to: a direct `feature:` link wins, then its key.
 export function featureOf(ticket) {
-  const linked = (ticket.links || []).find((l) => l.startsWith("feature:"));
-  return FEATURES.find((f) => (linked ? `feature:${f.id}` === linked : !!ticket.key && f.tickets.includes(ticket.key))) || null;
+  // A link to a feature that was renamed or removed is ignored: live tickets keep old links.
+  return FEATURES.find((f) => (ticket.links || []).includes(`feature:${f.id}`)) || FEATURES.find((f) => !!ticket.key && f.tickets.includes(ticket.key)) || null;
 }

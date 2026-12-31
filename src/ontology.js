@@ -92,7 +92,7 @@ export const AREAS = [
   { id: "alerts", label: "Alerts & digest", desc: "Hourly cron, NO-GO / GO alerts, weekend email (functions/digest.js).", owner: "backend-engineer", reviewers: ["marine-data-scientist", "devops-sre"] },
   { id: "accounts", label: "Accounts & auth", desc: "Sign-up, sessions, verification (functions/auth.js).", owner: "backend-engineer", reviewers: ["security-engineer"] },
   { id: "billing", label: "Billing", desc: "Stripe checkout, webhooks, Pro status.", owner: "backend-engineer", reviewers: ["security-engineer", "revenue-analyst"] },
-  { id: "ads", label: "Ads", desc: "AdSense / GAM placements and consent.", owner: "revenue-analyst", reviewers: ["legal-compliance", "ux-designer"] },
+  { id: "ads", label: "Ads", desc: "AdSense / GAM placements and consent.", owner: "revenue-analyst", reviewers: ["legal-compliance", "ux-designer", "security-engineer"] },
   { id: "sponsors", label: "Sponsors", desc: "Takeovers and sponsor reporting.", owner: "sales-sponsorships", reviewers: ["legal-compliance", "ux-designer"] },
   { id: "guides", label: "Guides", desc: "Editorial guides in public/guides/.", owner: "seo-content-strategist", reviewers: ["marine-data-scientist", "legal-compliance"] },
   { id: "seo", label: "SEO", desc: "Server-rendered meta, sitemap, indexing (functions/seo.js).", owner: "seo-content-strategist", reviewers: ["backend-engineer"] },
@@ -251,24 +251,29 @@ export function relations() {
 export const ALWAYS_REVIEW = ["qa-engineer", "devops-sre"];
 
 // What a set of changed files puts at stake: areas, promises, roadmap features,
-// data, and who must sign off. `unmapped` files belong to nothing yet.
-export function impactOf(paths) {
+// data, and who must sign off. `unmapped` files belong to nothing yet. `lookup`
+// finds a path's entry; deleted files need the map from before the change.
+export function impactOf(paths, lookup = fileEntry) {
   const uniq = (a) => [...new Set(a)];
-  const entries = paths.map((p) => [p, fileEntry(p)]);
+  const entries = paths.map((p) => [p, lookup(p)]);
   const files = uniq(entries.map(([, e]) => e).filter(Boolean));
   const areas = AREAS.filter((a) => files.some((f) => f.areas.includes(a.id)));
   const ids = areas.map((a) => a.id);
   const code = files.map((f) => f.id);
   const caps = CAPABILITIES.filter((c) => c.areas.some((a) => ids.includes(a)));
+  // A promise is only at stake through something that's live.
+  const outcomes = OUTCOMES.filter((o) => caps.some((c) => c.status === "live" && c.outcomes.includes(o.id)));
   const why = {};
   const need = (who, reason) => { (why[who] ||= []).push(reason); };
   ALWAYS_REVIEW.forEach((a) => need(a, "every PR"));
   areas.forEach((a) => [a.owner, ...a.reviewers].forEach((w) => need(w, a.label)));
+  const safety = outcomes.find((o) => o.id === "never-misled");
+  if (safety) need("marine-data-scientist", safety.label);
   return {
     unmapped: entries.filter(([, e]) => !e).map(([p]) => p),
     areas: ids,
     capabilities: caps.map((c) => c.id),
-    outcomes: OUTCOMES.filter((o) => caps.some((c) => c.outcomes.includes(o.id))).map((o) => o.id),
+    outcomes: outcomes.map((o) => o.id),
     features: FEATURES.filter((f) => f.stage !== "live" && f.improves.some((c) => caps.some((x) => x.id === c))).map((f) => f.id),
     feeds: FEEDS.filter((f) => code.includes(f.code.split(":")[0])).map((f) => f.id),
     routes: ROUTES.filter((r) => code.includes(r.file)).map((r) => r.id),

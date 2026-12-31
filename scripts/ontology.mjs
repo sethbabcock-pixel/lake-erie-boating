@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import {
   AREAS, SOURCES, FEEDS, AGENTS, LOOPS, relations, GRAMMAR, OUTCOMES, METRICS, CAPABILITIES, SURFACES, FEATURES, STAGES, TRACKS,
-  FILES, ROUTES, STORES, impactOf, parseRef,
+  FILES, ROUTES, STORES, fileEntry, impactOf, parseRef,
 } from "../src/ontology.js";
 
 export const DOC = new URL("../docs/ONTOLOGY.md", import.meta.url);
@@ -162,12 +162,27 @@ function changedFiles() {
   const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
   const [top] = git("rev-parse", "--show-toplevel");
   const [base] = git("merge-base", "origin/main", "HEAD");
-  return [...new Set([...git("diff", "--name-only", base), ...git("-C", top, "ls-files", "--others", "--exclude-standard")])];
+  // --no-renames: a renamed file counts at its old path too, so its old reviewers still see it.
+  const diff = git("diff", "--name-status", "--no-renames", base).map((l) => l.split("\t"));
+  return {
+    files: [...new Set([...diff.map(([, p]) => p), ...git("-C", top, "ls-files", "--others", "--exclude-standard")])],
+    deleted: diff.filter(([s]) => s === "D").map(([, p]) => p),
+    base,
+  };
+}
+// Deleted files have left the current map, so look them up in the one before the change.
+async function mapAt(base) {
+  try {
+    const src = execFileSync("git", ["show", `${base}:src/code-map.js`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return (await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`)).fileEntry;
+  } catch { return () => null; } // the base has no map yet
 }
 
-function printImpact(files) {
+async function printImpact({ files, deleted = [], base }) {
   if (!files.length) { console.log("No changes against origin/main."); return; }
-  const i = impactOf(files);
+  const before = deleted.length ? await mapAt(base) : null;
+  const i = impactOf(files, (p) => (deleted.includes(p) ? before(p) || fileEntry(p) : fileEntry(p)));
+  const unmapped = i.unmapped.filter((p) => !deleted.includes(p)), gone = i.unmapped.filter((p) => deleted.includes(p));
   const line = (k, v) => console.log(`${k}: ${list(v)}`);
   console.log(`Changed files: ${files.length}`);
   line("Promises at stake", i.outcomes.map((o) => labels(OUTCOMES, [o])));
@@ -179,17 +194,18 @@ function printImpact(files) {
   console.log("Sign-offs (skip one only with a reason on the PR):");
   for (const [who, why] of Object.entries(i.reviewers)) console.log(`  ${who}: ${why.join(", ")}`);
   console.log("  /code-review: every PR");
-  if (i.unmapped.length) { console.error(`Not mapped yet, add to src/code-map.js: ${i.unmapped.join(", ")}`); process.exitCode = 1; }
+  if (gone.length) console.log(`Deleted, and never mapped, so pick reviewers by hand: ${gone.join(", ")}`);
+  if (unmapped.length) { console.error(`Not mapped yet, add to src/code-map.js: ${unmapped.join(", ")}`); process.exitCode = 1; }
 }
 
-function main([flag, id, ...rest]) {
+async function main([flag, id, ...rest]) {
   if (flag === "--write") {
     writeFileSync(DOC, renderDoc());
     writeFileSync(ROADMAP, withLanes(readFileSync(ROADMAP, "utf8")));
     console.log("Wrote docs/ONTOLOGY.md and the lanes in docs/product/ROADMAP.md");
     return;
   }
-  if (flag === "--impact") { printImpact(id ? [id, ...rest] : changedFiles()); return; }
+  if (flag === "--impact") { await printImpact(id ? { files: [id, ...rest] } : changedFiles()); return; }
   if (flag === "--ref" && parseRef(id)) {
     const hits = relations().filter(([a, , b]) => a === id || b === id);
     if (!hits.length) { console.error(`Nothing connects to ${id}.`); process.exitCode = 1; }
@@ -206,4 +222,4 @@ function main([flag, id, ...rest]) {
   const more = flag === "--area" ? { feeds: FEEDS.filter((f) => f.areas.includes(id)).map((f) => f.id), files: FILES.filter((f) => f.areas.includes(id)).map((f) => f.id), capabilities: CAPABILITIES.filter((c) => c.areas.includes(id)).map((c) => c.id) } : {};
   console.log(JSON.stringify({ ...e, ...more, watchedBy: watchers, ownerBackup: AGENTS.find((a) => a.id === e.owner)?.backup }, null, 1));
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.slice(2));

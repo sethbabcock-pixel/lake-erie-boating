@@ -26,13 +26,13 @@ flowchart LR
   loop -->|watches| area
 ```
 
-**868 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 108 files and folders, 56 API routes and 30 kinds of stored record.
+**874 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 108 files and folders, 56 API routes and 30 kinds of stored record.
 
 ## Outcomes: why we exist
 
 | Outcome | For | Means | Measured by (now → target) | Capabilities that serve it |
 |---|---|---|---|---|
-| **Never told GO when we don't know**<br>`never-misled` | Boaters | Missing, stale or misread data can never produce a GO. | Feeds with a fail-safe gap: 9 of 23 → 0<br>GO shown on stale or missing data: not measured → never | GO, CAUTION or NO-GO, NO-GO alerts, Cold-water warning, Why this call, Published accuracy, Code that's safe to change, Clear terms and disclaimers |
+| **Never told GO when we don't know**<br>`never-misled` | Boaters | Missing, stale or misread data can never produce a GO. | Feeds with a fail-safe gap: 9 of 23 → 0<br>GO shown on stale or missing data: not measured → never | GO, CAUTION or NO-GO, NO-GO alerts, Cold-water warning, Why this call, Published accuracy, Clear terms and disclaimers |
 | **Can see the call and check it**<br>`can-check-the-call` | Boaters | The verdict reads at a glance, with what it's based on, how old it is and a look at the water. | November UX top 10 fixed: 1 → 10<br>Verdict labels too faint to read: several → 0 | GO, CAUTION or NO-GO, Cold-water warning, Why this call, Hour by hour and the week, Live water cams, Weather map, Last call when offline |
 | **Finds a good place and time to go**<br>`right-place-and-time` | Boaters | Any launch, the best hours, and a calmer option when this one is rough. | Visits, sign-ups and Pro starts: not measured → baseline first | Hour by hour and the week, Find a launch, A page for any launch, Calmer launches nearby |
 | **Gets an answer for their boat and trip**<br>`fits-my-boat-and-trip` | Boaters | Personal limits can add caution. They never relax a verdict. | Visits, sign-ups and Pro starts: not measured → baseline first | My boat's limits, Account and saved launches |
@@ -70,7 +70,7 @@ flowchart LR
 | **Pages search engines can read**<br>`search-pages` | Every launch and region has its own page with today's call. | Boaters find us when planning a trip | Home and region pages, Launch page | SEO, Launches & regions | Search indexing, NWS forecast grid, NWS marine text forecast, NWS active alerts | Ready for spring water, AdSense approval |
 | **Share the call**<br>`share-the-call` | Send a launch's verdict to the crew. | Boaters find us when planning a trip | Launch page | Site and launch pages | GA4 events | "See the call, then check it" |
 | **Call on a marina's site**<br>`marina-widget`<br>planned, not built | A labeled widget, only if a marina asks. | Boaters find us when planning a trip, The site pays its way | Advertise page | Sponsors, Site and launch pages | none | The call on marina sites |
-| **Code that's safe to change**<br>`one-codebase` | One set of thresholds, one look, tested and current. | It keeps working without the owner watching, Never told GO when we don't know | Admin console | Infrastructure, Design system | none | One verdict engine, Account data is safe, Current, repeatable builds, One look everywhere, React and Vite upgrades |
+| **Code that's safe to change**<br>`one-codebase` | One set of thresholds, one look, tested and current. | It keeps working without the owner watching | Admin console | Infrastructure, Design system | none | One verdict engine, Account data is safe, Current, repeatable builds, One look everywhere, React and Vite upgrades |
 | **Clear terms and disclaimers**<br>`clear-terms` | What we promise, what we don't, and how data is used. | Never told GO when we don't know, The site pays its way | About and legal pages | Terms & disclaimers | none | Legal review closed out |
 | **We notice when it breaks**<br>`site-watch` | Checks on the site, the alert job, every feed and the cams. | It keeps working without the owner watching, Hears about a NO-GO before leaving home | Admin console | Infrastructure | none | NO-GO alerts proven to send, Someone watches the watchers, Lock down embedded content |
 | **Run it from admin**<br>`admin-console` | Ads, sponsors, cams, users, inbox, tickets and the roadmap. | It keeps working without the owner watching | Admin console | Admin console | none | The team runs on schedule, Agents can read the board |
@@ -199,7 +199,7 @@ Planned, not connected: NOAA CO-OPS.
 | **Alerts & digest**<br>`alerts` | Hourly cron, NO-GO / GO alerts, weekend email (functions/digest.js). | backend-engineer | marine-data-scientist, devops-sre | NWS point lookup, NWS hourly forecast, NWS forecast grid, NWS marine text forecast, NWS active alerts, NDBC buoy wind and waves, Brevo email |
 | **Accounts & auth**<br>`accounts` | Sign-up, sessions, verification (functions/auth.js). | backend-engineer | security-engineer | Brevo email, ZIP and place lookup, Google sign-in |
 | **Billing**<br>`billing` | Stripe checkout, webhooks, Pro status. | backend-engineer | security-engineer, revenue-analyst | Stripe API and webhooks |
-| **Ads**<br>`ads` | AdSense / GAM placements and consent. | revenue-analyst | legal-compliance, ux-designer | AdSense ads, Amazon gear links |
+| **Ads**<br>`ads` | AdSense / GAM placements and consent. | revenue-analyst | legal-compliance, ux-designer, security-engineer | AdSense ads, Amazon gear links |
 | **Sponsors**<br>`sponsors` | Takeovers and sponsor reporting. | sales-sponsorships | legal-compliance, ux-designer | none |
 | **Guides**<br>`guides` | Editorial guides in public/guides/. | seo-content-strategist | marine-data-scientist, legal-compliance | none |
 | **SEO**<br>`seo` | Server-rendered meta, sitemap, indexing (functions/seo.js). | seo-content-strategist | backend-engineer | NWS point lookup, NWS forecast grid, NWS marine text forecast, NWS active alerts, Search indexing |
@@ -223,7 +223,7 @@ QA, DevOps and code review sign off on every PR in addition to these.
 |---|---|---|
 | `worker.js` | Entry point: routing, security headers, cron | Infrastructure, SEO |
 | `functions/marine/conditions.js` | Fetches the feeds and computes every verdict | Verdicts, Launches & regions, Live cams |
-| `functions/digest.js` | Hourly alerts, daily digest, weekend email | Alerts & digest, Verdicts |
+| `functions/digest.js` | Hourly alerts, daily digest, weekend email, old-account cleanup | Alerts & digest, Verdicts, Accounts & auth |
 | `functions/auth.js` | Accounts, Stripe, admin API, requests and counters | Accounts & auth, Billing, Admin console, Alerts & digest, Sponsors, Ads, Boater requests |
 | `functions/heartbeat.js` | Records cron runs and Worker errors | Infrastructure, Alerts & digest |
 | `functions/seo.js` | Server-rendered page text, sitemap, IndexNow | SEO, Launches & regions |
@@ -247,11 +247,11 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `src/region-intros.js` | Region page text | Launches & regions, SEO |
 | `src/spot-photos.js` | Launch photos and credits | Launches & regions |
 | `src/boats.js` | Boat types and comfort limits | Verdicts, Accounts & auth |
-| `src/auth.jsx` | Sign-in window and session | Accounts & auth |
-| `src/AccountPage.jsx` | Account page | Accounts & auth, Billing, Alerts & digest |
+| `src/auth.jsx` | Sign-in window and session | Accounts & auth, Site and launch pages |
+| `src/AccountPage.jsx` | Account page | Accounts & auth, Billing, Alerts & digest, Site and launch pages |
 | `src/account-entry.jsx` | Starts the account page | Accounts & auth |
-| `src/Pro.jsx` | Pro plans and prompts | Billing |
-| `src/monetize.jsx` | Ads, gear links, consent and GA4 events | Ads, Analytics |
+| `src/Pro.jsx` | Pro plans and prompts | Billing, Site and launch pages |
+| `src/monetize.jsx` | Ads, gear links, consent and GA4 events | Ads, Analytics, Site and launch pages |
 | `src/ads-config.js` | Ad slot defaults | Ads |
 | `src/Takeover.jsx` | Hero and sponsor takeovers | Sponsors, Site and launch pages |
 | `src/sponsor.js` | Sponsor campaign defaults | Sponsors |
@@ -293,7 +293,7 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `scripts/cam-candidates-lakes.json` | Proposed cams, Great Lakes | Live cams |
 | `scripts/cam-candidates-west.json` | Proposed cams, West Coast | Live cams |
 | `scripts/debt-metrics.mjs` | Tech-debt numbers | Infrastructure |
-| `index.html` | Main page shell | Site and launch pages, SEO |
+| `index.html` | Main page shell | Site and launch pages, SEO, Ads |
 | `account.html` | Account page shell | Accounts & auth |
 | `admin.html` | Admin page shell | Admin console |
 | `public/` | Icons, manifest and artwork | Site and launch pages |
@@ -411,8 +411,8 @@ One KV store, by key prefix. Personal data means it holds, or is keyed by, somet
 | `stripeevtfail:` | Stripe events that failed | no | Billing |
 | `stripelookupfail:` | Stripe lookups that failed | no | Billing |
 | `admin:` | Admin list and email log | yes | Admin console |
-| `site:` | Site settings: ads, sponsors, hero, cams | no | Admin console |
-| `tickets:` | Ticket board | no | How we work |
+| `site:` | Site settings, and which admin saved them | yes | Admin console |
+| `tickets:` | Ticket board, with admin emails on comments | yes | How we work |
 | `builtspot:` | Pages boaters built | yes | Launches & regions |
 | `builtcell:` | Stops duplicate built pages | no | Launches & regions |
 | `geoctx2:` | Marine zone for a searched point | no | Launches & regions |
@@ -440,7 +440,7 @@ One KV store, by key prefix. Personal data means it holds, or is keyed by, somet
 | **webcam-curator** | Engineering | cams, cam-health + 4 feeds + 1 roadmap feature | none | frontend-engineer | product-manager |
 | **qa-engineer** | Quality | none | verdicts, web-app | devops-sre | owner |
 | **marine-data-scientist** | Forecast & Safety | verdicts, spots + 10 feeds + 4 roadmap features | alerts, guides, policies | none: work waits | owner |
-| **security-engineer** | Security | none | accounts, billing, admin, infra | none: work waits | owner |
+| **security-engineer** | Security | none | accounts, billing, ads, admin, infra | none: work waits | owner |
 | **product-marketing-manager** | Marketing | none + 1 roadmap feature | none | growth-marketer | product-manager |
 | **seo-content-strategist** | Marketing | guides, seo + 1 feed + 1 roadmap feature | spots | growth-marketer | product-marketing-manager |
 | **growth-marketer** | Marketing | none | none | product-marketing-manager | product-marketing-manager |

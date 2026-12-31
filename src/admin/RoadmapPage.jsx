@@ -7,7 +7,7 @@ import "./roadmap.css";
 
 // Roadmap: the big picture by swim lane, and the product map behind it. Features
 // and connections come from the repo (src/product-map.js, src/code-map.js);
-// progress comes from the live ticket board.
+// progress comes from the live ticket board (`tickets` null = it didn't load).
 export function RoadmapView({ tickets, onTickets }) {
   const [view, setView] = useState("roadmap");
   const [focus, setFocus] = useState("capability:nogo-alerts");
@@ -30,7 +30,7 @@ export default function RoadmapPage({ onTickets }) {
     <>
       <PageHead title="Roadmap" sub={`${planned} features ahead, ${relations().length} connections mapped.`}><RefreshButton onClick={reload} busy={loading} /></PageHead>
       <ErrorLine err={err && `Ticket progress didn't load: ${err}`} />
-      {!data && loading ? <div className="adm-skeleton" style={{ height: 420 }} /> : data ? <RoadmapView tickets={data} onTickets={onTickets} /> : null}
+      {!data && loading ? <div className="adm-skeleton" style={{ height: 420 }} /> : <RoadmapView tickets={data} onTickets={onTickets} />}
     </>
   );
 }

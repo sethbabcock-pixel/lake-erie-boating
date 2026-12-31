@@ -13,9 +13,9 @@ const byId = (all, id) => all.find((x) => x.id === id);
 const readDir = () => { try { return localStorage.getItem(DIR_KEY) === "ltr" ? "ltr" : "rtl"; } catch { return "rtl"; } };
 
 function progressOf(f, tickets) {
-  const mine = tickets.filter((t) => featureOf(t) === f);
+  const mine = (tickets || []).filter((t) => featureOf(t) === f);
   const done = mine.filter((t) => t.status === "done").length;
-  return { mine, done, total: mine.length, blocked: mine.filter((t) => t.status === "blocked").length, moving: mine.filter((t) => ["in_progress", "review"].includes(t.status)).length };
+  return { mine, done, unknown: !tickets, total: mine.length, blocked: mine.filter((t) => t.status === "blocked").length, moving: mine.filter((t) => ["in_progress", "review"].includes(t.status)).length };
 }
 
 // Everything a feature waits for, and everything that waits for it.
@@ -28,6 +28,7 @@ function chainOf(id) {
 }
 
 function Progress({ p }) {
+  if (p.unknown) return <span className="rm-prog-text">Progress didn't load</span>;
   if (!p.total) return <span className="rm-prog-text">No tickets yet</span>;
   return (
     <>
@@ -84,7 +85,8 @@ function FeatureDialog({ f, tickets, onClose, onOpen, onTrace, onTickets }) {
         {before.length > 0 && <><h3>Comes after</h3><Links list={before} /></>}
         {next.length > 0 && <><h3>Has to finish before</h3><Links list={next} /></>}
         <h3>Tickets</h3>
-        {!p.total && <p className="adm-muted">None yet. This is an idea on the roadmap, not planned work.</p>}
+        {p.unknown && <p className="adm-muted">Tickets didn't load.</p>}
+        {!p.unknown && !p.total && <p className="adm-muted">None yet. This is an idea on the roadmap, not planned work.</p>}
         <ul className="rm-tickets">
           {p.mine.map((t) => <li key={t.id || t.key}><Badge tone={STATUS_TONE[t.status] || "neutral"}>{byId(STATUSES, t.status)?.label || t.status}</Badge> <span>{t.id ? `${t.id} ` : ""}{t.title}</span></li>)}
         </ul>

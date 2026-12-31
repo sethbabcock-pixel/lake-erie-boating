@@ -86,8 +86,8 @@ export default function ProductMap({ tickets, focus, setFocus }) {
     groups.set(key, [...(groups.get(key) || []), other]);
   }
   // Linked directly, or delivering this feature, or delivering a feature that improves this capability.
-  const touches = (t) => { const f = featureOf(t); return t.links.includes(focus) || (f && (focus === `feature:${f.id}` || f.improves.some((c) => focus === `capability:${c}`))); };
-  const mine = tickets.filter((t) => t.status !== "done" && touches(t));
+  const touches = (t) => { const f = featureOf(t); return t.links.includes(focus) || focus === `agent:${t.owner}` || focus === `track:${t.track}` || (f && (focus === `feature:${f.id}` || f.improves.some((c) => focus === `capability:${c}`))); };
+  const mine = (tickets || []).filter((t) => t.status !== "done" && touches(t));
   const href = refHref(focus, me);
 
   return (
@@ -134,7 +134,7 @@ export default function ProductMap({ tickets, focus, setFocus }) {
           })}
           <div>
             <dt>Open tickets</dt>
-            <dd className="pm-tickets">{mine.map((t) => <span key={t.id || t.key}><Badge tone={t.status === "blocked" ? "bad" : "neutral"}>{t.priority}</Badge> {t.id ? `${t.id} ` : ""}{t.title} <small>{STATUSES.find((s) => s.id === t.status)?.label}</small></span>)}{!mine.length && "None linked"}</dd>
+            <dd className="pm-tickets">{mine.map((t) => <span key={t.id || t.key}><Badge tone={t.status === "blocked" ? "bad" : "neutral"}>{t.priority}</Badge> {t.id ? `${t.id} ` : ""}{t.title} <small>{STATUSES.find((s) => s.id === t.status)?.label}</small></span>)}{!mine.length && (tickets ? "None linked" : "Tickets didn't load")}</dd>
           </div>
         </dl>
         <details>
