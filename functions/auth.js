@@ -996,7 +996,7 @@ export async function handleAuth(request, env, url, ctx) {
     const body = await request.json().catch(() => ({}));
     const lat = Math.round(parseFloat(body.lat) * 1e4) / 1e4, lon = Math.round(parseFloat(body.lon) * 1e4) / 1e4;
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return json({ error: "Invalid coordinates." }, 400);
-    let name = String(body.name ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 80);
+    let name = String(body.name ?? "").replace(/[\u0000-\u001f<>]+/g, " ").trim().slice(0, 80);
     let mctx;
     try { mctx = await resolveMarineContext(lat, lon); } catch (e) { mctx = null; }
     if (!mctx) return json({ error: "That spot isn't on boatable water we can forecast." }, 422);
