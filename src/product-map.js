@@ -100,7 +100,7 @@ export const CAPABILITIES = [
     ["we-learn", "never-misled"], ["analytics", "verdicts"], ["about-and-legal"], [], "planned"),
 
   cap("pro", "revenue", "Pro", "No ads, GO alerts and the weekend outlook. Safety stays free.",
-    ["pays-its-way"], ["billing", "alerts"], ["account-page", "emails"], ["stripe-api", "brevo-email", "nws-hourly", "ndbc-buoys"], "live", "Checkout not yet proven"),
+    ["pays-its-way"], ["billing", "alerts"], ["account-page", "emails"], ["stripe-api", "brevo-email", "nws-points", "nws-hourly", "nws-grid", "nws-marine-text", "nws-alerts", "ndbc-buoys"], "live", "Checkout not yet proven"),
   cap("sponsor-takeovers", "revenue", "Sponsor takeovers", "Labeled local sponsors by region or launch.",
     ["pays-its-way"], ["sponsors"], ["home", "spot-page", "advertise", "admin"], []),
   cap("ads-and-gear", "revenue", "Ads and gear links", "AdSense and Amazon, labeled and away from the verdict.",
@@ -157,7 +157,7 @@ export const FEATURES = [
   feat("alerts-proven", "safety", "now", "P0", "devops-sre", "NO-GO alerts proven to send", "We know alerts go out, and we hear about it when they can't.",
     ["nogo-alerts", "site-watch"], ["prove-no-go-alert-emails-send-from-the-hourly-cron", "heartbeat-flag-cron-runs-with-no-forecast-data"]),
   feat("every-feed-fails-safe", "safety", "next", "P1", "marine-data-scientist", "Every feed fails safe", "Losing any data source adds caution or says what's missing.",
-    ["the-call", "why-this-call", "cold-water-warning", "any-water"], ["keep-daily-wind-range-when-daily-forecast-fails", "wave-floor-from-every-watched-zone", "use-latest-buoy-wave-value", "sheltered-spots-without-wave-data", "dont-cache-failed-point-lookups", "decide-policy-for-unknown-forecast-age", "weekend-email-explains-stale-forecast-caution", "say-when-water-temperature-is-missing"], { after: ["no-false-go"] }),
+    ["the-call", "why-this-call", "cold-water-warning", "any-water", "my-boat"], ["keep-daily-wind-range-when-daily-forecast-fails", "wave-floor-from-every-watched-zone", "use-latest-buoy-wave-value", "sheltered-spots-without-wave-data", "dont-cache-failed-point-lookups", "decide-policy-for-unknown-forecast-age", "weekend-email-explains-stale-forecast-caution", "say-when-water-temperature-is-missing"], { after: ["no-false-go"] }),
   feat("ready-for-spring", "safety", "next", "P1", "marine-data-scientist", "Ready for spring water", "Cold water, offshore wind and missing buoys are handled before the season.",
     ["the-call", "cold-water-warning", "why-this-call", "search-pages"], ["spring-buoy-gap-state", "spring-data-readiness-audit-for-all-spots", "correct-wind-exposure-for-huron-and-ontario-launches", "surface-cold-water-and-offshore-wind-risk-in-spring", "launch-facts-show-pulled-winter-buoys-as-live", "name-the-operator-of-non-noaa-great-lakes-buoys"]),
 

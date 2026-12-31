@@ -1083,7 +1083,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "Found in the release review of the roadmap PR. NO-GO alert emails use the forecast tiles, which don't read buoys. A launch page that goes NO-GO on a buoy reading can send no alert. Confirm it, then check buoys before deciding nobody needs an alert, within the Worker's request budget. Say what alerts cover on the account page until then.",
+    "summary": "Found in the release review of the roadmap PR. NO-GO alert emails use the forecast tiles, which don't read buoys. A launch page that goes NO-GO on a buoy reading can send no alert. The tiles also skip the NWS hourly forecast, which can make the page NO-GO by itself. Confirm both, raise to P0 if real, then check them before deciding nobody needs an alert, within the Worker's request budget. Say what alerts cover on the account page until then.",
     "links": [
       "feature:alerts-proven",
       "capability:nogo-alerts",
@@ -1134,7 +1134,7 @@
     "owner": "backend-engineer",
     "summary": "From the release review. The scan in scripts/test-ontology.mjs only sees path === \"...\" and common KV calls. It misses routes matched by startsWith or a pattern (region pages, /near/*, the guides redirect), keys built in oddly named variables, and removed routes that a comment still mentions. It doesn't compare a route's access level with its handler.",
     "links": [
-      "feature:org-on-schedule",
+      "feature:current-toolchain",
       "file:scripts/test-ontology.mjs",
       "area:org",
       "agent:backend-engineer"
@@ -1163,13 +1163,29 @@
     "status": "todo",
     "track": "ops",
     "owner": "ux-designer",
-    "summary": "Non-blocking items from the design review. Show where you are on the map when tracing a feature, file or route. Keep stage headings in view while scrolling. Put the readable list before the diagram on phones. Finish the tab pattern. Announce the number of search results. Bring admin badges to 4.5:1 contrast and small buttons to 44px.",
+    "summary": "Non-blocking items from the design review. Show where you are on the map when tracing a feature, file or route. Keep stage headings in view while scrolling. Put the readable list before the diagram on phones. Finish the tab pattern. Announce the number of search results. Bring admin badges to 4.5:1 contrast and small buttons to 44px. Show the whole owner column on a laptop. Make live capabilities look like buttons.",
     "links": [
-      "feature:org-on-schedule",
+      "feature:one-look",
       "file:src/admin/ProductMap.jsx",
       "file:src/admin/roadmap.css",
       "area:admin",
       "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "trim-stored-browser-reports",
+    "title": "Store less in browser security reports",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Keep only the page path in csp: records, not the full address. Test: a stored report has no query string.",
+    "links": [
+      "feature:safe-account-data",
+      "store:csp",
+      "route:/api/csp-report",
+      "agent:security-engineer"
     ]
   }
 ]

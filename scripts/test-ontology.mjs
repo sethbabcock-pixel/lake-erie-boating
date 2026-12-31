@@ -135,16 +135,17 @@ const ids = (l) => new Set(l.map((e) => e.id));
   const GATE = ["src/ontology.js", "src/product-map.js", "src/code-map.js", "scripts/ontology.mjs", "scripts/test-ontology.mjs", ".claude/commands/release-review.md", "CLAUDE.md", "docs/product/HOW-WE-WORK.md"];
   none("anything that can move or show a verdict needs the safety lead", [...SAFETY, ...GATE].filter((f) => !who(f).includes("marine-data-scientist")));
   none("sensitive files and the gate need security", [...SECURE, ...GATE].filter((f) => !who(f).includes("security-engineer")));
-  // A page can load any script, so every page needs security.
-  const pages = [...readdirSync(root), ...readdirSync(new URL("public/", root), { recursive: true }).map((f) => `public/${f}`)].filter((f) => f.endsWith(".html"));
-  none("every HTML page needs security", pages.filter((f) => !who(f).includes("security-engineer")));
+  // A page can load any script, so every page and script in public/ needs security.
+  const pages = [...readdirSync(root), ...readdirSync(new URL("public/", root), { recursive: true }).map((f) => `public/${f}`)].filter((f) => /\.(html|m?js)$/.test(f) && f !== "vite.config.js");
+  none("every page and public script needs security", pages.filter((f) => !who(f).includes("security-engineer")));
   check("admin styles don't need the safety lead", !who("src/admin/roadmap.css").includes("marine-data-scientist"));
   {
     const onMain = { ...impactOf(["src/Pro.jsx"]), unmapped: [] };
     const both = mergeImpact(impactOf(["src/hit.js"]), onMain);
     check("a branch can't drop the reviewers main asks for", "security-engineer" in both.reviewers && both.areas.includes("billing"));
     // Loads a past version of the map from git, the way --impact reads main's.
-    let past; try { past = await ontologyAt("HEAD"); } catch { console.log("  - no git here: past map not checked"); }
+    let git = true; try { execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, stdio: "ignore" }); } catch { git = false; console.log("  - no git here: past map not checked"); }
+    const past = git && await ontologyAt("HEAD");
     if (past) check("a past version of the map loads and answers", past.impactOf(["src/Pro.jsx"]).areas.includes("billing"));
     check("a deleted file is found in main's map", mergeImpact(impactOf(["src/gone.js"]), onMain).unmapped.length === 0);
   }

@@ -13,7 +13,7 @@
 // reviewers look at a change. A path ending in "/" covers everything below it and
 // the longest match wins, but code in src/, functions/ and scripts/ is listed
 // file by file. A fourth item adds reviewers for that file alone.
-const SECURITY = ["security-engineer"]; // third-party scripts, public endpoints, or boaters' text put into HTML
+const SECURITY = ["security-engineer"]; // third-party scripts or public endpoints
 const GATE = ["security-engineer", "marine-data-scientist"]; // decides who signs off
 export const FILES = [
   // Worker
@@ -102,7 +102,7 @@ export const FILES = [
   ["index.html", ["web-app", "seo", "ads"], "Main page shell"],
   ["account.html", ["accounts"], "Account page shell"],
   ["admin.html", ["admin"], "Admin page shell"],
-  ["public/", ["web-app"], "Icons, manifest and artwork"],
+  ["public/", ["web-app"], "Icons, manifest and artwork", SECURITY],
   ["public/guides/", ["guides", "seo"], "Boating guides", SECURITY],
   ["public/spots/", ["spots"], "Launch photos"],
   ["public/legal.html", ["policies"], "Terms, privacy and disclaimers", SECURITY],
@@ -119,7 +119,7 @@ export const FILES = [
   [".gitignore", ["infra"], "Files git skips"],
   [".dev.vars.example", ["infra"], "Example local settings"],
   [".github/", ["infra"], "CI, uptime, feed and cam checks, PR template"],
-  [".github/workflows/feed-health.yml", ["infra", "verdicts"], "Hourly feed checks and the false-GO alarm"],
+  [".github/workflows/feed-health.yml", ["infra", "verdicts"], "Feed checks every 3 hours, and the false-GO alarm"],
   [".claude/", ["org"], "Agents and commands", GATE],
 
   // Docs

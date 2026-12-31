@@ -176,15 +176,16 @@ function namedFiles(args) {
     return [p];
   }))];
 }
-// The ontology as it is on main. A branch can't drop its own reviewers by editing
-// the map, and deleted files are still in this one. Null if main has no map yet.
-export async function ontologyAt(base) {
-  const files = git("ls-tree", "--name-only", base, "src/").filter((p) => p.endsWith(".js"));
+// The ontology as it was at `rev`; --impact reads main's. A branch can't drop its own reviewers by editing
+// the map, and deleted files are still in this one. Null if there was no map yet.
+// Copies src/*.js only: the ontology may not import from anywhere else.
+export async function ontologyAt(rev) {
+  const files = git("ls-tree", "--name-only", rev, "src/").filter((p) => p.endsWith(".js"));
   if (!files.includes("src/code-map.js")) return null;
   const dir = mkdtempSync(join(tmpdir(), "ontology-"));
   try {
     writeFileSync(join(dir, "package.json"), '{"type":"module"}');
-    for (const p of files) writeFileSync(join(dir, p.slice(4)), execFileSync("git", ["show", `${base}:${p}`], { cwd: ROOT }));
+    for (const p of files) writeFileSync(join(dir, p.slice(4)), execFileSync("git", ["show", `${rev}:${p}`], { cwd: ROOT }));
     return await import(pathToFileURL(join(dir, "ontology.js")).href);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
@@ -202,8 +203,11 @@ async function printImpact(args) {
   const base = mergeBase();
   if (!base && !args.length) { console.error("Can't find origin/main here. Run `git fetch origin main`, or name the files."); process.exitCode = 1; return; }
   const files = args.length ? namedFiles(args) : changedFiles(base);
-  if (!files.length) { console.log("No changes against origin/main."); return; }
-  const main = base && await ontologyAt(base);
+  if (!files.length) {
+    if (args.length) { console.error(`Git has no files in ${args.join(", ")}.`); process.exitCode = 1; } else console.log("No changes against origin/main.");
+    return;
+  }
+  const main = base && await ontologyAt("origin/main");
   const i = mergeImpact(impactOf(files), main && main.impactOf(files));
   const here = (p) => existsSync(resolve(ROOT, p));
   const gone = i.unmapped.filter((p) => !here(p)), unmapped = i.unmapped.filter(here);
@@ -219,7 +223,7 @@ async function printImpact(args) {
   console.log("Sign-offs (skip one only with a reason on the PR):");
   for (const [who, why] of Object.entries(i.reviewers)) console.log(`  ${who}: ${why.join(", ")}`);
   console.log("  /code-review: every PR");
-  if (!main) console.log("main has no map to compare with, so only this branch's map was used.");
+  if (!main) console.log(`${base ? "main has no map yet" : "Can't find origin/main"}, so only this branch's map was used.`);
   if (gone.length) { console.error(`Not in the repo and not mapped, so check the path or pick reviewers by hand: ${gone.join(", ")}`); process.exitCode = 1; }
   if (unmapped.length) { console.error(`Not mapped yet, add to src/code-map.js: ${unmapped.join(", ")}`); process.exitCode = 1; }
 }

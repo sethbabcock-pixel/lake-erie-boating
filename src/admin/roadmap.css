@@ -32,14 +32,15 @@
 
 .rm-cap { text-align: left; background: none; border: 0; border-radius: var(--r-sm); font: inherit; font-size: 13px; line-height: 1.35; color: var(--text); padding: 5px 7px; cursor: pointer; }
 .rm-cap:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.rm-card { display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 10px 12px; cursor: pointer; }
+.rm-card { position: relative; display: flex; flex-direction: column; gap: 4px; text-align: left; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-sm); padding: 10px 12px; cursor: pointer; }
 .rm-card.s-now { border: 2px solid var(--brand); padding: 9px 11px; }
 .rm-card.s-later { border-style: dashed; }
 .rm-cap small { display: block; font-size: 12px; color: var(--text-muted); }
 .rm-card:hover, .rm-card.lit { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); border-color: var(--accent); }
 .rm-card.lit { box-shadow: 0 0 0 2px var(--accent); }
 .rm-card.dim { background: var(--surface-sunk); border-color: var(--border); }
-.rm-card-note { font-size: 12px; font-weight: var(--fw-bold); }
+/* Sits on the card's edge and takes no room, so nothing moves under the pointer. */
+.rm-card-note { position: absolute; top: -10px; right: 8px; padding: 0 7px; font-size: 12px; line-height: 18px; font-weight: var(--fw-bold); background: var(--surface); border: 1px solid var(--accent); border-radius: var(--r-sm); pointer-events: none; }
 .rm-dialog h2:focus, .pm-now h2:focus { outline: none; }
 .rm-card:focus-visible, .rm-cap:focus-visible, .pm-node:focus-visible, .rm-scroll:focus-visible, .pm-scroll:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
 .rm-card-title { font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.3; }
@@ -105,8 +106,8 @@
 
 @media (max-width: 700px) {
   /* Lane, today and Now fit on a phone; the rest scrolls. */
-  .rm-grid { grid-template-columns: 66px 94px repeat(3, 194px); min-width: 0; width: max-content; }
-  .rm-lane { padding: 10px 5px; }
+  .rm-grid { grid-template-columns: 58px 80px repeat(3, 186px); min-width: 0; width: max-content; }
+  .rm-lane { padding: 10px 3px; }
   .rm-lane h2 { font-size: 12px; }
   .rm-cell { padding: 5px; }
   .rm-stage { padding: 10px 8px; padding-inline-start: 20px; }
