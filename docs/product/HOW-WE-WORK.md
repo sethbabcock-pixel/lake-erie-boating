@@ -3,11 +3,14 @@
 The operating model for shouldiboat.com: one roadmap, one ticket board, short chats.
 
 ## The three artifacts
+
+The roadmap and the ontology are one model seen two ways: `/admin#roadmap` shows features by lane and stage, and its Product map tab shows what each one connects to.
+
 | What | Where | Owner |
 |---|---|---|
 | Roadmap (Now / Next / Later / Not doing) | `docs/product/ROADMAP.md` | product-manager, approved by the owner |
 | Tickets (SIB-n) | `/admin#tickets`, seeded from `docs/product/backlog-seed.json` | whoever is named as owner on the ticket |
-| Ontology (what a ticket can link to, who owns it, who reviews it) | `src/ontology.js` and `src/feeds.js`, readable in `docs/ONTOLOGY.md`; spots, buoys and guides added by `functions/tickets.js` | product-manager; feeds: marine-data-scientist |
+| Ontology (what maps to what, who owns it, who reviews it) | `src/product-map.js` (outcomes, capabilities, screens, roadmap features), `src/code-map.js` (files, API routes, stored records), `src/feeds.js`, `src/ontology.js`; readable in `docs/ONTOLOGY.md`. Spots, buoys and guides added by `functions/tickets.js` | product-manager; feeds: marine-data-scientist |
 
 ## Tickets
 - Every piece of work gets a ticket. It has a **track**, a **priority**, an **owner agent**, and **links** to the ontology entities it touches: area, region, water, spot, buoy, guide, source, feed, loop, agent, pr:N, issue:N, page:/path.
@@ -22,13 +25,17 @@ The operating model for shouldiboat.com: one roadmap, one ticket board, short ch
 ## Opening a ticket from a chat
 Claude sessions can't sign in to admin, so they open tickets through the repo:
 1. Append an entry to `docs/product/backlog-seed.json` with a unique `key`, a `title`, and the `type`, `priority`, `status`, `track`, `owner`, `summary` and `links` fields.
-2. Merge it to `main`. On the next board load it appears as a new SIB-n ticket.
-3. Each key is imported once. After that, the admin copy is the source of truth: editing or deleting the ticket in admin is never overwritten by the file.
+2. Add its key to a feature's `tickets` in `src/product-map.js`, or link it to `feature:<id>`. No feature fits? Either it isn't on the roadmap yet, so ask product-manager, or it needs a new feature.
+3. Merge it to `main`. On the next board load it appears as a new SIB-n ticket.
+4. Each key is imported once. After that, the admin copy is the source of truth: editing or deleting the ticket in admin is never overwritten by the file.
 
-`npm test` (scripts/test-tickets.mjs) fails if a seed entry links to an entity that doesn't exist or reuses a key.
+`npm test` fails if a seed entry links to an entity that doesn't exist, reuses a key or belongs to no feature.
+
+## Moving something on the roadmap
+Change the feature's `stage` in `src/product-map.js`, move its tickets to the matching section of `ROADMAP.md`, and run `node scripts/ontology.mjs --write`. `npm test` fails if the two disagree on when, or if a feature is planned before something it waits for. When all of a feature's tickets are done, move it to stage `live`; if it made a planned capability real, set that capability's status to `live`.
 
 ## Release gate: who signs off before production
-Merging to `main` deploys to production, so every PR runs `/release-review <PR>` before the owner merges. Reviewers sign off on a specific commit. If the code changes afterwards, the affected reviewers look again.
+Merging to `main` deploys to production, so every PR runs `/release-review <PR>` before the owner merges. `node scripts/ontology.mjs --impact` lists the sign-offs a branch needs; the table below says what each one means. Reviewers sign off on a specific commit. If the code changes afterwards, the affected reviewers look again.
 
 | Reviewer | Required when | Verdict |
 |---|---|---|

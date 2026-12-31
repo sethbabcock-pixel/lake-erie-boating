@@ -1,22 +1,36 @@
-// Product ontology: the shared vocabulary that tickets, the roadmap and the
-// admin console use to talk about the product. Every "thing" has a typed ref
-// like `region:greatlakes`, `area:verdicts` or `pr:69`, so a ticket can say
-// exactly what it touches and the admin can see every open ticket against a
-// region, data source, team or page.
+// Product ontology: what maps to what, from a promise to boaters down to the
+// file that keeps it. Every "thing" has a typed ref like `outcome:never-misled`,
+// `area:verdicts` or `pr:69`, and every relationship follows GRAMMAR below.
+//
+//   src/product-map.js  why and what: outcomes, capabilities, screens, the roadmap
+//   src/code-map.js     how: files, API routes, stored records
+//   src/feeds.js        outside data
+//   this file           areas, owners, jobs, tickets, and how it all connects
+//
+// npm test fails when something in the repo isn't mapped (scripts/test-ontology.mjs).
 //
 // Pure data + helpers, no browser or Worker APIs: imported by the admin UI
 // (src/admin/TicketsPage.jsx) and by the Worker (functions/tickets.js), which
 // adds the server-only catalogs (launch spots, buoys, guides).
 import { REGIONS } from "./regions.js";
 import { FEEDS } from "./feeds.js";
+import { OUTCOMES, METRICS as RAW_METRICS, SURFACES, CAPABILITIES, STAGES, MILESTONES, FEATURES, featureOf } from "./product-map.js";
+import { FILES, ROUTES, STORES, fileEntry } from "./code-map.js";
 
-export { FEEDS };
+export { FEEDS, OUTCOMES, SURFACES, CAPABILITIES, STAGES, MILESTONES, FEATURES, featureOf, FILES, ROUTES, STORES, fileEntry };
+// The fail-safe number is counted, so it can't go stale.
+export const METRICS = RAW_METRICS.map((m) => (m.id === "fail-safe-gaps" ? { ...m, now: `${FEEDS.filter((f) => f.failsafe === "gap").length} of ${FEEDS.length}` } : m));
 
 export const slugify = (s) => String(s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 // Entity types. `pattern` types (pr, page, issue) aren't listed in the
 // catalog; any value matching the pattern is a valid ref.
 export const TYPES = {
+  outcome: { label: "Outcome", plural: "Outcomes" },
+  capability: { label: "Capability", plural: "Capabilities" },
+  feature: { label: "Roadmap feature", plural: "Roadmap features" },
+  metric: { label: "Metric", plural: "Metrics" },
+  surface: { label: "Screen", plural: "Screens" },
   area: { label: "Product area", plural: "Product areas" },
   track: { label: "Track", plural: "Tracks" },
   region: { label: "Region", plural: "Regions" },
@@ -26,6 +40,9 @@ export const TYPES = {
   guide: { label: "Guide", plural: "Guides" },
   source: { label: "Data source", plural: "Data sources" },
   feed: { label: "Data feed", plural: "Data feeds" },
+  file: { label: "Code file", plural: "Code files" },
+  route: { label: "API route", plural: "API routes" },
+  store: { label: "Stored record", plural: "Stored records" },
   loop: { label: "Recurring job", plural: "Recurring jobs" },
   agent: { label: "Team", plural: "Teams" },
   pr: { label: "Pull request", plural: "Pull requests", pattern: /^[1-9]\d{0,5}$/ },
@@ -33,7 +50,31 @@ export const TYPES = {
   page: { label: "Site page", plural: "Site pages", pattern: /^\/(?!\/)[a-z0-9/_.#-]{0,79}$/i },
 };
 
-// The tracks every roadmap item and ticket belongs to.
+// The only relationships allowed: [from, relation, to]. "*" = any type.
+export const GRAMMAR = [
+  ["outcome", "is measured by", "metric"],
+  ["capability", "serves", "outcome"],
+  ["capability", "appears on", "surface"],
+  ["capability", "runs on", "area"],
+  ["capability", "uses", "feed"],
+  ["feature", "improves", "capability"],
+  ["feature", "comes after", "feature"],
+  ["feature", "is on track", "track"],
+  ["surface", "is built in", "file"],
+  ["file", "implements", "area"],
+  ["route", "belongs to", "area"],
+  ["route", "is handled by", "file"],
+  ["store", "belongs to", "area"],
+  ["feed", "comes from", "source"],
+  ["feed", "drives", "area"],
+  ["loop", "watches", "*"],
+  ["agent", "owns", "*"],
+  ["agent", "reviews", "*"],
+  ["agent", "is backed up by", "agent"],
+  ["agent", "escalates to", "agent"],
+];
+
+// The tracks every roadmap item and ticket belongs to: the roadmap's swim lanes.
 export const TRACKS = [
   { id: "safety", label: "Safety & forecast", desc: "Verdict correctness, data freshness, alerts." },
   { id: "product", label: "Product & site", desc: "Features and UX boaters see." },
@@ -60,6 +101,12 @@ export const AREAS = [
   { id: "analytics", label: "Analytics", desc: "GA4 events, funnels, KPIs.", owner: "revenue-analyst", reviewers: ["legal-compliance"] },
   { id: "infra", label: "Infrastructure", desc: "Worker, KV, wrangler, CI, monitoring.", owner: "devops-sre", reviewers: ["security-engineer"] },
   { id: "design-system", label: "Design system", desc: "Tokens, components, accessibility.", owner: "ux-designer", reviewers: ["frontend-engineer"] },
+  { id: "web-app", label: "Site and launch pages", desc: "What boaters see and use: launch page, home, search (src/).", owner: "frontend-engineer", reviewers: ["ux-designer", "qa-engineer"] },
+  { id: "spots", label: "Launches & regions", desc: "Launch spots, waters, regions and searched points.", owner: "marine-data-scientist", reviewers: ["backend-engineer", "seo-content-strategist"] },
+  { id: "support", label: "Boater requests", desc: "Wrong calls, launch requests, cam reports, replies.", owner: "customer-support", reviewers: ["product-manager"] },
+  { id: "policies", label: "Terms & disclaimers", desc: "Terms, privacy and safety wording (public/legal.html).", owner: "legal-compliance", reviewers: ["marine-data-scientist", "product-manager"] },
+  { id: "merch", label: "Merch", desc: "Branded gear. Nothing built yet.", owner: "merch-manager", reviewers: ["revenue-analyst", "legal-compliance"] },
+  { id: "org", label: "How we work", desc: "Roadmap, tickets, ontology, agents and commands.", owner: "product-manager", reviewers: ["devops-sre"] },
 ];
 
 export const SOURCES = [
@@ -136,6 +183,14 @@ export const STATUS_IDS = STATUSES.map((s) => s.id);
 export function buildCatalog(extra = []) {
   const out = [];
   const add = (type, e) => out.push({ ref: `${type}:${e.id}`, type, ...e });
+  OUTCOMES.forEach((e) => add("outcome", { id: e.id, label: e.label, desc: e.desc }));
+  CAPABILITIES.forEach((e) => add("capability", { id: e.id, label: e.label, desc: `${e.desc}${e.status === "planned" ? " Planned, not built." : ""}` }));
+  FEATURES.forEach((e) => add("feature", { id: e.id, label: e.label, desc: e.change, owner: e.owner, stage: e.stage }));
+  METRICS.forEach((e) => add("metric", { id: e.id, label: e.label, desc: `Now: ${e.now ?? "not measured"}. Target: ${e.target}, ${e.by}.` }));
+  SURFACES.forEach((e) => add("surface", { id: e.id, label: e.label, desc: e.path || "", href: e.path && !e.path.includes("{") ? e.path : undefined }));
+  FILES.forEach((e) => add("file", { id: e.id, label: e.id, desc: e.desc, href: `${REPO_URL}/${e.id.endsWith("/") ? "tree" : "blob"}/main/${e.id}` }));
+  ROUTES.forEach((e) => add("route", { id: e.id, label: e.id, desc: `${e.desc}. ${e.access}` }));
+  STORES.forEach((e) => add("store", { id: e.id, label: `${e.id}:`, desc: `${e.desc}${e.personal ? ". Personal data" : ""}` }));
   TRACKS.forEach((e) => add("track", e));
   AREAS.forEach((e) => add("area", e));
   SOURCES.forEach((e) => add("source", e));
@@ -150,12 +205,31 @@ export function buildCatalog(extra = []) {
   return out;
 }
 
-// Every relationship as [from, relation, to], all typed refs: who owns what,
-// who reviews it, what each feed drives, what each job watches, who backs up whom.
+// Every relationship as [from, relation, to], all typed refs, following GRAMMAR.
+// Ticket links are extra: tickets point at refs, and features list ticket keys.
 export function relations() {
   const out = [];
   const add = (from, rel, to) => { if (to) out.push([from, rel, to]); };
   const staffed = (ref, e) => { add(`agent:${e.owner}`, "owns", ref); (e.reviewers || []).forEach((r) => add(`agent:${r}`, "reviews", ref)); };
+  for (const o of OUTCOMES) o.metrics.forEach((m) => add(`outcome:${o.id}`, "is measured by", `metric:${m}`));
+  for (const c of CAPABILITIES) {
+    const ref = `capability:${c.id}`;
+    c.outcomes.forEach((x) => add(ref, "serves", `outcome:${x}`));
+    c.surfaces.forEach((x) => add(ref, "appears on", `surface:${x}`));
+    c.areas.forEach((x) => add(ref, "runs on", `area:${x}`));
+    c.feeds.forEach((x) => add(ref, "uses", `feed:${x}`));
+  }
+  for (const f of FEATURES) {
+    const ref = `feature:${f.id}`;
+    add(`agent:${f.owner}`, "owns", ref);
+    add(ref, "is on track", `track:${f.lane}`);
+    f.improves.forEach((x) => add(ref, "improves", `capability:${x}`));
+    f.after.forEach((x) => add(ref, "comes after", `feature:${x}`));
+  }
+  SURFACES.forEach((x) => add(`surface:${x.id}`, "is built in", `file:${fileEntry(x.file)?.id}`));
+  FILES.forEach((x) => x.areas.forEach((a) => add(`file:${x.id}`, "implements", `area:${a}`)));
+  for (const x of ROUTES) { add(`route:${x.id}`, "belongs to", `area:${x.area}`); add(`route:${x.id}`, "is handled by", `file:${x.file}`); }
+  STORES.forEach((x) => add(`store:${x.id}`, "belongs to", `area:${x.area}`));
   AREAS.forEach((a) => staffed(`area:${a.id}`, a));
   for (const f of FEEDS) {
     staffed(`feed:${f.id}`, f);
@@ -171,6 +245,36 @@ export function relations() {
     add(`agent:${a.id}`, "escalates to", a.escalatesTo && `agent:${a.escalatesTo}`);
   }
   return out;
+}
+
+// Sign-offs every PR gets, whatever it touches (docs/product/HOW-WE-WORK.md).
+export const ALWAYS_REVIEW = ["qa-engineer", "devops-sre"];
+
+// What a set of changed files puts at stake: areas, promises, roadmap features,
+// data, and who must sign off. `unmapped` files belong to nothing yet.
+export function impactOf(paths) {
+  const uniq = (a) => [...new Set(a)];
+  const entries = paths.map((p) => [p, fileEntry(p)]);
+  const files = uniq(entries.map(([, e]) => e).filter(Boolean));
+  const areas = AREAS.filter((a) => files.some((f) => f.areas.includes(a.id)));
+  const ids = areas.map((a) => a.id);
+  const code = files.map((f) => f.id);
+  const caps = CAPABILITIES.filter((c) => c.areas.some((a) => ids.includes(a)));
+  const why = {};
+  const need = (who, reason) => { (why[who] ||= []).push(reason); };
+  ALWAYS_REVIEW.forEach((a) => need(a, "every PR"));
+  areas.forEach((a) => [a.owner, ...a.reviewers].forEach((w) => need(w, a.label)));
+  return {
+    unmapped: entries.filter(([, e]) => !e).map(([p]) => p),
+    areas: ids,
+    capabilities: caps.map((c) => c.id),
+    outcomes: OUTCOMES.filter((o) => caps.some((c) => c.outcomes.includes(o.id))).map((o) => o.id),
+    features: FEATURES.filter((f) => f.stage !== "live" && f.improves.some((c) => caps.some((x) => x.id === c))).map((f) => f.id),
+    feeds: FEEDS.filter((f) => code.includes(f.code.split(":")[0])).map((f) => f.id),
+    routes: ROUTES.filter((r) => code.includes(r.file)).map((r) => r.id),
+    personalData: STORES.filter((s) => s.personal && ids.includes(s.area)).map((s) => s.id),
+    reviewers: Object.fromEntries(Object.entries(why).map(([k, v]) => [k, uniq(v)])),
+  };
 }
 
 export const parseRef = (ref) => {

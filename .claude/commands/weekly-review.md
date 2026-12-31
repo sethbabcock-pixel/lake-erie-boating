@@ -12,7 +12,7 @@ Delegate in parallel, then merge into one report at `docs/business/weekly/<today
 - **backend-engineer** — run `node scripts/debt-metrics.mjs`, compare with last week's numbers, name the next debt item. A metric that got worse needs a reason.
 - **customer-support** — themes from open GitHub issues and any feedback pasted above.
 - **sales-sponsorships** — pipeline status from `docs/sales/pipeline.md` and next actions.
-- **product-manager** — given the above, propose next week's top 3 priorities and update `docs/product/ROADMAP.md`.
+- **product-manager** — given the above, propose next week's top 3 priorities and update `docs/product/ROADMAP.md` and the feature stages in `src/product-map.js`. Move finished features to `live`.
 
 Report format: Headline (3 bullets) · Metrics table · Wins · Problems · Decisions needed from the owner · Next week's top 3.
 

@@ -1006,5 +1006,72 @@
       "source:nws",
       "agent:marine-data-scientist"
     ]
+  },
+  {
+    "key": "run-five-boater-sessions",
+    "title": "Run five sessions with real boaters before April",
+    "type": "research",
+    "priority": "P2",
+    "status": "todo",
+    "track": "data",
+    "owner": "product-manager",
+    "summary": "From the roadmap (Next, Listen to customers). Kayaker, angler, charter captain, new boater and one more. Show each the checkable call and the boat limits, watch what they do, and write themes and counts only (the repo is public). Findings decide whether My boat without an account gets built. The owner recruits; product-manager writes the script and the summary.",
+    "links": [
+      "feature:boater-sessions",
+      "area:web-app",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "sign-three-founding-sponsors",
+    "title": "Sign three founding sponsors before April 1",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "sales-sponsorships",
+    "summary": "From the roadmap (Next, Revenue and growth). Starts once the sponsor kit (PR #116) is approved. Track each prospect in docs/sales/pipeline.md. The owner approves pricing and sends every email.",
+    "links": [
+      "feature:founding-sponsors",
+      "area:sponsors",
+      "pr:116",
+      "agent:sales-sponsorships"
+    ]
+  },
+  {
+    "key": "swim-lane-roadmap-and-full-product-ontology",
+    "title": "Swim-lane roadmap and full product ontology",
+    "type": "feature",
+    "priority": "P1",
+    "status": "review",
+    "track": "ops",
+    "owner": "product-manager",
+    "summary": "A visual roadmap at /admin#roadmap (lanes by track, features moving through Now, Next and Later) and a product map from outcomes to capabilities, areas, files, routes, stored records, feeds and teams. npm test fails when code, a route, a stored record or a ticket isn't mapped. Close when it's merged and the owner has used it.",
+    "links": [
+      "feature:org-on-schedule",
+      "area:org",
+      "area:admin",
+      "page:/admin",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "delete-account-removes-email-from-built-pages-and-requests",
+    "title": "Deleting an account removes the email from built pages and requests",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Found while mapping stored data (src/code-map.js). /api/delete-account removes the account, sessions and links, but a launch page the person built keeps their email in builtspot:<slug>.createdBy with no expiry. Launch requests and cam suggestions keep it for up to 180 days. On delete, clear the email from those records (keep the page). Test: after deletion no stored value contains the address. legal-compliance checks that the privacy page wording matches.",
+    "links": [
+      "store:builtspot",
+      "store:locreq",
+      "store:camreq",
+      "route:/api/delete-account",
+      "area:accounts",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
   }
 ]

@@ -1,12 +1,28 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys). Smaller leftovers from finished work: `docs/product/FOLLOW-UPS.md`.
+Last updated: 2026-12-31. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys). Smaller leftovers from finished work: `docs/product/FOLLOW-UPS.md`.
 
 ## Where we're going
 
 **By April 1, a boater can see the call, see what it's based on, and trust that we'd tell them if we didn't know.**
 
 A GO / CAUTION / NO-GO label no longer sets us apart: at least four other products advertise one, including a western Lake Erie local. What we can own is a call that is easy to check, honest about missing data, and local.
+
+## The big picture
+
+The clickable version, with live ticket progress, is at `/admin#roadmap`. Time runs right to left: start at the lane name and read left. This table is drawn from `FEATURES` in `src/product-map.js` by `node scripts/ontology.mjs --write`. To move a feature, change it there and in the sections below; `npm test` checks they agree.
+
+<!-- lanes:start -->
+| ← Later: Make the call mine (Season 2027) | ← Next: Make the call checkable (Jan 11 to Mar 15) | ← Now: Make the call safe (Dec 27 to Jan 10) | Lane |
+|---|---|---|---|
+|  | P1 Every feed fails safe<br>P1 Ready for spring water | P0 No GO without the data behind it<br>P0 NO-GO alerts proven to send | **Safety & forecast** |
+| P2 Alerts that fit the trip<br>P2 My boat, no account needed<br>P2 Last call offline | P1 The checkable call<br>P1 Old or missing data is obvious<br>P1 Honest times, calmer places | P1 Readable in sunlight | **Product & site** |
+| P2 Publish how often we're right | P1 Was this call right?<br>P2 Five sessions with real boaters | P1 Know our traffic and funnel | **Learning** |
+| P2 Pro price and plan tests | P1 Three founding sponsors<br>P3 Merch: go or no-go | P0 Paying for Pro works end to end<br>P1 Sponsor kit and outreach<br>P1 AdSense approval | **Revenue** |
+| P3 The call on marina sites | P2 "See the call, then check it" |  | **Growth** |
+| P3 React and Vite upgrades | P1 One verdict engine<br>P1 Account data is safe<br>P1 Current, repeatable builds<br>P2 One look everywhere<br>P2 Legal review closed out |  | **Tech debt** |
+| P3 Lock down embedded content | P2 Someone watches the watchers<br>P1 Agents can read the board | P1 The team runs on schedule<br>P1 Dead cams replaced | **Ops & security** |
+<!-- lanes:end -->
 
 ## What the team found
 
@@ -57,7 +73,7 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 ### Listen to customers
 - **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.
 - **P1** `was-this-call-right`: one tap, yes or no, so we can measure accuracy and not just complaints.
-- **P2** Five sessions with real boaters before April (kayak, angler, charter, new boater). Test the checkable call and boat limits with them before building further.
+- **P2** `run-five-boater-sessions`: five sessions with real boaters before April (kayak, angler, charter, new boater). Test the checkable call and boat limits with them before building further.
 - Monthly `/discovery` turns feedback, competitors and UX into at most three roadmap changes.
 
 ### Reliability
@@ -67,7 +83,7 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 ### Debt burn-down
 In this order, one build in four:
 1. **P1** `one-source-for-verdict-thresholds`
-2. **P1** `billing-and-prefs-write-race`
+2. **P1** `delete-account-removes-email-from-built-pages-and-requests` (privacy), `billing-and-prefs-write-race`
 3. **P1** `current-node-and-reproducible-deploys`, `move-contact-email-out-of-source` (owner picks the address)
 4. **P2** `one-verdict-test-suite-across-headline-hourly-tiles-and-emai`, `lint-and-coverage-gate`
 5. **P2** `one-shell-for-static-pages`, `one-token-source-and-dead-css`, `wet-hands-targets`
@@ -83,7 +99,7 @@ In this order, one build in four:
 | Dev dependency advisories | 8 | 0 |
 
 ### Revenue and growth
-- **P1** Founding sponsors: 3 signed before April 1.
+- **P1** `sign-three-founding-sponsors`: 3 signed before April 1.
 - **P2** `write-positioning-see-the-call`, then the community posts campaign. Don't promote NO-GO alerts until item 2 above is proven.
 - **P2** `resolve-remaining-legal-review-items`. Merch go/no-go on Feb 15, no spend before.
 
