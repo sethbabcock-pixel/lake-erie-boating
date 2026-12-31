@@ -16,11 +16,11 @@
 // ROADMAP.md puts a ticket in a different stage than this file does.
 
 export const OUTCOMES = [
-  { id: "never-misled", label: "Never told GO when we don't know", for: "Boaters", desc: "Missing, stale or misread data can never produce a GO.", metrics: ["fail-safe-gaps", "false-go"] },
+  { id: "never-misled", label: "Never told GO when we don't know", for: "Boaters", desc: "Missing, stale or misread data must never produce a GO.", metrics: ["fail-safe-gaps", "false-go"] },
   { id: "can-check-the-call", label: "Can see the call and check it", for: "Boaters", desc: "The verdict reads at a glance, with what it's based on, how old it is and a look at the water.", metrics: ["ux-top-10", "low-contrast-verdicts"] },
   { id: "right-place-and-time", label: "Finds a good place and time to go", for: "Boaters", desc: "Any launch, the best hours, and a calmer option when this one is rough.", metrics: ["funnel"] },
   { id: "fits-my-boat-and-trip", label: "Gets an answer for their boat and trip", for: "Boaters", desc: "Personal limits can add caution. They never relax a verdict.", metrics: ["funnel"] },
-  { id: "warned-in-time", label: "Hears about a NO-GO before leaving home", for: "Boaters", desc: "Alerts arrive, on time, and we know when they can't.", metrics: ["alert-cron-healthy"] },
+  { id: "warned-in-time", label: "Hears about a NO-GO before leaving home", for: "Boaters", desc: "Alerts should arrive on time, and we should know when they can't.", metrics: ["alert-cron-healthy"] },
   { id: "we-learn", label: "We know if the calls are right", for: "The business", desc: "Boaters tell us, and we can measure it.", metrics: ["call-accuracy", "funnel"] },
   { id: "found-when-planning", label: "Boaters find us when planning a trip", for: "The business", desc: "Search, guides and word of mouth.", metrics: ["funnel"] },
   { id: "pays-its-way", label: "The site pays its way", for: "The business", desc: "Pro, sponsors, ads and gear, without touching a verdict.", metrics: ["founding-sponsors", "funnel"] },
@@ -32,7 +32,7 @@ export const OUTCOMES = [
 // counted from src/feeds.js in src/ontology.js, so it stays true.
 export const METRICS = [
   { id: "fail-safe-gaps", label: "Feeds with a fail-safe gap", now: null, target: "0", by: "Mar 15", source: "src/feeds.js" },
-  { id: "false-go", label: "GO shown on stale or missing data", now: null, target: "never", by: "always", source: "Feed health job" },
+  { id: "false-go", label: "GO shown on stale or missing data", now: null, target: "never", by: "always", source: "Feed health job, for the cases it can see" },
   { id: "alert-cron-healthy", label: "Hourly alert job healthy", now: null, target: "99% of checks", by: "rolling 30 days", source: "Uptime job" },
   { id: "site-up", label: "Home page and conditions answer", now: null, target: "99.5% of checks", by: "rolling 30 days", source: "Uptime job" },
   { id: "ux-top-10", label: "November UX top 10 fixed", now: "1", target: "10", by: "Mar 15", source: "docs/design/ux-debt-2026-12.md" },
@@ -59,31 +59,32 @@ export const SURFACES = [
 ];
 
 // `lane` is the roadmap track it sits in. `status`: live, or planned = not
-// built, and some feature on the roadmap creates it.
-const cap = (id, lane, label, desc, outcomes, areas, surfaces, feeds = [], status = "live") => ({ id, lane, label, desc, outcomes, areas, surfaces, feeds, status });
+// built, and some feature on the roadmap creates it. `caveat` = live, but the
+// roadmap says something about it isn't proven or finished.
+const cap = (id, lane, label, desc, outcomes, areas, surfaces, feeds = [], status = "live", caveat = null) => ({ id, lane, label, desc, outcomes, areas, surfaces, feeds, status, caveat });
 export const CAPABILITIES = [
   cap("the-call", "safety", "GO, CAUTION or NO-GO", "One verdict per launch from wind, waves, storms and official warnings.",
     ["never-misled", "can-check-the-call"], ["verdicts"], ["spot-page", "home", "emails"],
     ["nws-points", "nws-daily", "nws-hourly", "nws-grid", "nws-marine-text", "nws-marine-zone", "nws-alerts", "ndbc-buoys"]),
-  cap("nogo-alerts", "safety", "NO-GO alerts", "Free email when a saved launch turns NO-GO.",
-    ["warned-in-time", "never-misled"], ["alerts"], ["emails", "account-page"], ["nws-hourly", "nws-grid", "nws-marine-text", "nws-alerts", "ndbc-buoys", "brevo-email"]),
+  cap("nogo-alerts", "safety", "NO-GO alerts", "Free email when the forecast for a saved launch turns NO-GO. Buoy readings aren't checked yet.",
+    ["warned-in-time", "never-misled"], ["alerts"], ["emails", "account-page"], ["nws-points", "nws-grid", "nws-marine-text", "nws-alerts", "brevo-email"], "live", "Not yet proven to send"),
   cap("cold-water-warning", "safety", "Cold-water warning", "Water temperature and the cold-shock line.",
     ["never-misled", "can-check-the-call"], ["verdicts"], ["spot-page"], ["ndbc-water-temp", "nws-marine-text"]),
 
   cap("why-this-call", "product", "Why this call", "Reasons, readings, sources and how old they are.",
     ["can-check-the-call", "never-misled"], ["verdicts", "web-app"], ["spot-page"], ["ndbc-buoys", "nws-marine-text", "nws-marine-zone", "nws-daily", "nws-alerts"]),
   cap("hours-and-week", "product", "Hour by hour and the week", "The best hours today and the 7-day outlook.",
-    ["right-place-and-time", "can-check-the-call"], ["verdicts", "web-app"], ["spot-page"], ["nws-hourly", "nws-grid"]),
+    ["right-place-and-time", "can-check-the-call"], ["verdicts", "web-app"], ["spot-page"], ["nws-hourly", "nws-grid", "nws-marine-text", "nws-alerts"]),
   cap("water-cams", "product", "Live water cams", "Cameras that show the water near the launch.",
     ["can-check-the-call"], ["cams"], ["spot-page"], ["windy-cams", "youtube-cams", "embedded-cams", "snapshot-cams"]),
   cap("weather-map", "product", "Weather map", "Interactive wind, wave and radar map.",
     ["can-check-the-call"], ["web-app"], ["spot-page"], ["windy-map"]),
   cap("find-a-launch", "product", "Find a launch", "Search, regions, nearby and saved launches with today's calls.",
-    ["right-place-and-time"], ["spots", "web-app"], ["home", "spot-page"], ["geocoding", "nws-grid"]),
+    ["right-place-and-time"], ["spots", "web-app"], ["home", "spot-page"], ["geocoding", "nws-grid", "nws-marine-text", "nws-alerts"]),
   cap("any-water", "product", "A page for any launch", "Boaters build a page for a launch we don't list.",
     ["right-place-and-time"], ["spots", "web-app"], ["home", "spot-page"], ["nws-zone-lookup", "nws-points", "geocoding"]),
   cap("calmer-nearby", "product", "Calmer launches nearby", "Somewhere better to go when this launch is rough.",
-    ["right-place-and-time"], ["web-app", "spots"], ["spot-page"], ["nws-grid"]),
+    ["right-place-and-time"], ["web-app", "spots"], ["spot-page"], ["nws-grid", "nws-marine-text", "nws-alerts"]),
   cap("my-boat", "product", "My boat's limits", "Boat type and comfort limits, checked against conditions.",
     ["fits-my-boat-and-trip"], ["accounts", "verdicts"], ["account-page", "spot-page"], ["ndbc-buoys", "nws-grid"]),
   cap("account", "product", "Account and saved launches", "Sign up, save launches, manage emails, delete everything.",
@@ -99,7 +100,7 @@ export const CAPABILITIES = [
     ["we-learn", "never-misled"], ["analytics", "verdicts"], ["about-and-legal"], [], "planned"),
 
   cap("pro", "revenue", "Pro", "No ads, GO alerts and the weekend outlook. Safety stays free.",
-    ["pays-its-way"], ["billing", "alerts"], ["account-page", "emails"], ["stripe-api", "brevo-email"]),
+    ["pays-its-way"], ["billing", "alerts"], ["account-page", "emails"], ["stripe-api", "brevo-email", "nws-hourly", "ndbc-buoys"], "live", "Checkout not yet proven"),
   cap("sponsor-takeovers", "revenue", "Sponsor takeovers", "Labeled local sponsors by region or launch.",
     ["pays-its-way"], ["sponsors"], ["home", "spot-page", "advertise", "admin"], []),
   cap("ads-and-gear", "revenue", "Ads and gear links", "AdSense and Amazon, labeled and away from the verdict.",
@@ -116,17 +117,17 @@ export const CAPABILITIES = [
   cap("marina-widget", "growth", "Call on a marina's site", "A labeled widget, only if a marina asks.",
     ["found-when-planning", "pays-its-way"], ["sponsors", "web-app"], ["advertise"], [], "planned"),
 
-  cap("one-codebase", "debt", "Code that's safe to change", "One set of thresholds, one look, tested and current.",
-    ["runs-itself"], ["infra", "design-system"], ["admin"], []),
+  cap("one-codebase", "debt", "Code that's safe to change", "Tests run on every change. One set of thresholds and one look are still to come.",
+    ["runs-itself"], ["infra", "design-system"], ["admin"], [], "live", "Thresholds and styles still copied"),
   cap("clear-terms", "debt", "Clear terms and disclaimers", "What we promise, what we don't, and how data is used.",
     ["never-misled", "pays-its-way"], ["policies"], ["about-and-legal"], []),
 
-  cap("site-watch", "ops", "We notice when it breaks", "Checks on the site, the alert job, every feed and the cams.",
-    ["runs-itself", "warned-in-time"], ["infra"], ["admin"], []),
+  cap("site-watch", "ops", "We notice when it breaks", "Checks on the site, the alert job, the feeds and the cams.",
+    ["runs-itself", "warned-in-time"], ["infra"], ["admin"], [], "live", "Cam checks stopped in September"),
   cap("admin-console", "ops", "Run it from admin", "Ads, sponsors, cams, users, inbox, tickets and the roadmap.",
     ["runs-itself"], ["admin"], ["admin"], []),
-  cap("agent-team", "ops", "A team that runs on schedule", "Agents build, review and report, and the owner decides.",
-    ["runs-itself"], ["org"], ["admin"], []),
+  cap("agent-team", "ops", "A team of agents", "Agents build, review and report, and the owner decides.",
+    ["runs-itself"], ["org"], ["admin"], [], "live", "Schedule not switched on yet"),
 ];
 
 // Roadmap stages, in time order. `says` is what a boater could say by then.
@@ -135,7 +136,7 @@ export const STAGES = [
   { id: "live", label: "Live today", when: "December 2026", theme: "The starting point", says: "I can see a call for my launch." },
   { id: "now", label: "Now", when: "Dec 27 to Jan 10", section: "Now", theme: "Make the call safe", says: "If they don't know, they say so." },
   { id: "next", label: "Next", when: "Jan 11 to Mar 15", section: "Next", theme: "Make the call checkable", says: "I can check it myself in seconds." },
-  { id: "later", label: "Later", when: "Season 2027", section: "Later", theme: "Make the call mine", says: "It fits my boat and my trip, and they publish how often they're right." },
+  { id: "later", label: "Later", when: "Season 2027", section: "Later", theme: "Make the call mine", says: "It fits my boat and my trip. Once the numbers are sound, they publish how often they're right." },
 ];
 export const MILESTONES = [
   { id: "merch-decision", label: "Merch go or no-go", when: "Feb 15", stage: "next" },
@@ -146,7 +147,8 @@ export const MILESTONES = [
 // A feature is what the roadmap shows; its tickets are the work. `after` = must
 // come first. `gate` = what it waits for besides other features. A new ticket
 // joins a feature by its key here, or by linking to `feature:<id>` in admin.
-// When every ticket is done, move the feature to stage "live".
+// When every ticket is done, move the feature to stage "live" (steps in
+// docs/product/HOW-WE-WORK.md, "Moving something on the roadmap").
 const feat = (id, lane, stage, priority, owner, label, change, improves, tickets, more = {}) => ({ id, lane, stage, priority, owner, label, change, improves, tickets, after: [], ...more });
 export const FEATURES = [
   // ── Safety & forecast ──
@@ -157,13 +159,13 @@ export const FEATURES = [
   feat("every-feed-fails-safe", "safety", "next", "P1", "marine-data-scientist", "Every feed fails safe", "Losing any data source adds caution or says what's missing.",
     ["the-call", "why-this-call", "cold-water-warning", "any-water"], ["keep-daily-wind-range-when-daily-forecast-fails", "wave-floor-from-every-watched-zone", "use-latest-buoy-wave-value", "sheltered-spots-without-wave-data", "dont-cache-failed-point-lookups", "decide-policy-for-unknown-forecast-age", "weekend-email-explains-stale-forecast-caution", "say-when-water-temperature-is-missing"], { after: ["no-false-go"] }),
   feat("ready-for-spring", "safety", "next", "P1", "marine-data-scientist", "Ready for spring water", "Cold water, offshore wind and missing buoys are handled before the season.",
-    ["the-call", "cold-water-warning", "why-this-call", "search-pages"], ["spring-buoy-gap-state", "spring-data-readiness-audit-for-all-spots", "correct-wind-exposure-for-huron-and-ontario-launches", "surface-cold-water-and-offshore-wind-risk-in-spring", "launch-facts-show-pulled-winter-buoys-as-live", "name-the-operator-of-non-noaa-great-lakes-buoys"], { after: ["no-false-go"] }),
+    ["the-call", "cold-water-warning", "why-this-call", "search-pages"], ["spring-buoy-gap-state", "spring-data-readiness-audit-for-all-spots", "correct-wind-exposure-for-huron-and-ontario-launches", "surface-cold-water-and-offshore-wind-risk-in-spring", "launch-facts-show-pulled-winter-buoys-as-live", "name-the-operator-of-non-noaa-great-lakes-buoys"]),
 
   // ── Product & site ──
   feat("readable-in-sunlight", "product", "now", "P1", "frontend-engineer", "Readable in sunlight", "Every verdict can be read on a phone at the ramp.",
     ["the-call"], ["readable-verdicts"]),
   feat("checkable-call", "product", "next", "P1", "ux-designer", "The checkable call", "Reading, forecast, age and camera sit together under the verdict.",
-    ["why-this-call", "water-cams"], ["checkable-call"], { after: ["no-false-go", "readable-in-sunlight"] }),
+    ["why-this-call", "water-cams"], ["checkable-call"]),
   feat("honest-states", "product", "next", "P1", "frontend-engineer", "Old or missing data is obvious", "A failed refresh or stale forecast shows where people are looking.",
     ["why-this-call", "hours-and-week"], ["trust-states-stale-offline-failed", "mark-stale-capped-hours-and-days-on-the-spot-page"]),
   feat("better-options", "product", "next", "P1", "frontend-engineer", "Honest times, calmer places", "Local times, daylight hours, and only alternatives that are calmer.",
@@ -181,7 +183,7 @@ export const FEATURES = [
   feat("was-it-right", "data", "next", "P1", "product-manager", "Was this call right?", "One tap to answer, and wrong-call reports we can look into.",
     ["tell-us"], ["store-in-app-wrong-call-reports-with-the-verdict-snapshot", "was-this-call-right"]),
   feat("boater-sessions", "data", "next", "P2", "product-manager", "Five sessions with real boaters", "Kayaker, angler, charter captain and new boater try the checkable call.",
-    ["tell-us", "why-this-call", "my-boat"], ["run-five-boater-sessions"]),
+    ["tell-us", "why-this-call", "my-boat"], ["run-five-boater-sessions"], { after: ["checkable-call"] }),
   feat("accuracy-report", "data", "later", "P2", "marine-data-scientist", "Publish how often we're right", "A monthly report, answers against observations, once it's sound.",
     ["proven-accuracy"], [], { after: ["was-it-right"] }),
 
@@ -193,7 +195,7 @@ export const FEATURES = [
   feat("adsense-approval", "revenue", "now", "P1", "seo-content-strategist", "AdSense approval", "Pages indexed, then a re-review.",
     ["ads-and-gear", "search-pages"], ["confirm-indexing-and-request-adsense-re-review"], { gate: "Owner requests the review" }),
   feat("founding-sponsors", "revenue", "next", "P1", "sales-sponsorships", "Three founding sponsors", "Signed before April 1.",
-    ["sponsor-takeovers"], ["sign-three-founding-sponsors"], { after: ["sponsor-kit", "traffic-baseline"] }),
+    ["sponsor-takeovers"], ["sign-three-founding-sponsors"], { after: ["sponsor-kit"] }),
   feat("merch-call", "revenue", "next", "P3", "merch-manager", "Merch: go or no-go", "Decide on Feb 15. No spend before.",
     ["merch-shop"], ["decide-merch-go-no-go-on-feb-15"]),
   feat("pro-experiments", "revenue", "later", "P2", "revenue-analyst", "Pro price and plan tests", "Try conversion ideas once there's a baseline.",
@@ -217,7 +219,7 @@ export const FEATURES = [
   feat("terms-review", "debt", "next", "P2", "legal-compliance", "Legal review closed out", "Consent, ad labels and Amazon wording settled.",
     ["clear-terms", "ads-and-gear"], ["resolve-remaining-legal-review-items"]),
   feat("major-upgrades", "debt", "later", "P3", "frontend-engineer", "React and Vite upgrades", "Major versions, plus a cleanup of old branches.",
-    ["one-codebase"], ["delete-merged-branches"], { after: ["current-toolchain"] }),
+    ["one-codebase"], ["react-and-vite-major-versions", "delete-merged-branches"], { after: ["current-toolchain"] }),
 
   // ── Ops & security ──
   feat("org-on-schedule", "ops", "now", "P1", "owner", "The team runs on schedule", "Daily, weekly and monthly jobs run, and work is mapped and visible.",
@@ -227,7 +229,7 @@ export const FEATURES = [
   feat("watch-the-watchers", "ops", "next", "P2", "devops-sre", "Someone watches the watchers", "We hear about errors and stopped checks within hours.",
     ["site-watch"], ["add-uptime-worker-error-and-cron-heartbeat-alerts", "worker-watches-scheduled-jobs", "external-uptime-monitor", "enable-workers-logs-observability", "email-alert-on-worker-5xx-spikes"]),
   feat("agents-see-the-board", "ops", "next", "P1", "backend-engineer", "Agents can read the board", "Builds start from live ticket status and your comments.",
-    ["agent-team", "admin-console"], ["agents-can-read-the-ticket-board"], { after: ["org-on-schedule"] }),
+    ["agent-team", "admin-console"], ["agents-can-read-the-ticket-board"]),
   feat("strict-embeds", "ops", "later", "P3", "backend-engineer", "Lock down embedded content", "Browsers block frames we didn't approve.",
     ["water-cams", "ads-and-gear", "site-watch"], []),
 ];

@@ -12,7 +12,7 @@ import {
 } from "../src/ontology.js";
 import { ontologyCatalog } from "../functions/tickets.js";
 import { PROBES, CANARIES, classifyAge, parseBuoyFresh, classifyBuoys, classifyApi, classifyAlertsOk, classifySummary, falseGo } from "./check-feeds.mjs";
-import { renderDoc, DOC, withLanes } from "./ontology.mjs";
+import { renderDoc, DOC, withLanes, mergeImpact, ontologyAt } from "./ontology.mjs";
 import SEED from "../docs/product/backlog-seed.json" with { type: "json" };
 
 let passed = 0, failed = 0;
@@ -126,15 +126,30 @@ const ids = (l) => new Set(l.map((e) => e.id));
 // ── impact: a change finds its reviewers ──
 {
   const who = (...f) => Object.keys(impactOf(f).reviewers);
-  check("verdict code needs the safety lead", who("functions/marine/conditions.js").includes("marine-data-scientist"));
-  check("the launch page needs the safety lead", who("src/App.jsx").includes("marine-data-scientist"));
-  check("alerts need the safety lead", who("functions/digest.js").includes("marine-data-scientist"));
-  check("accounts and billing need security", who("functions/auth.js").includes("security-engineer") && who("src/Pro.jsx").includes("security-engineer"));
-  check("email and user cleanup need security", who("functions/digest.js").includes("security-engineer"));
-  check("ad and tag scripts need security", ["src/monetize.jsx", "index.html"].every((f) => who(f).includes("security-engineer")));
+  // Named one by one, so editing the map can't quietly drop a reviewer from them.
+  const SAFETY = ["worker.js", "functions/marine/conditions.js", "functions/digest.js", "functions/seo.js", "functions/heartbeat.js", "src/feeds.js", "src/boats.js", "src/App.jsx", "src/Landing.jsx",
+    "src/VerdictMark.jsx", "src/icons.jsx", "src/styles.css", "src/tokens.css", "src/summary.js", "src/units.js", "src/regions.js", "wrangler.jsonc", "package.json", ".github/workflows/feed-health.yml",
+    "scripts/check-feeds.mjs", "scripts/test-billing.mjs"];
+  const SECURE = ["worker.js", "functions/marine/conditions.js", "functions/digest.js", "functions/auth.js", "functions/seo.js", "functions/tickets.js", "src/Takeover.jsx", "src/Cams.jsx", "src/monetize.jsx",
+    "src/auth.jsx", "src/Pro.jsx", "src/AccountPage.jsx", "src/AdminPage.jsx", "wrangler.jsonc", "package.json", ".github/workflows/ci.yml"];
+  const GATE = ["src/ontology.js", "src/product-map.js", "src/code-map.js", "scripts/ontology.mjs", "scripts/test-ontology.mjs", ".claude/commands/release-review.md", "CLAUDE.md", "docs/product/HOW-WE-WORK.md"];
+  none("anything that can move or show a verdict needs the safety lead", [...SAFETY, ...GATE].filter((f) => !who(f).includes("marine-data-scientist")));
+  none("sensitive files and the gate need security", [...SECURE, ...GATE].filter((f) => !who(f).includes("security-engineer")));
+  // A page can load any script, so every page needs security.
+  const pages = [...readdirSync(root), ...readdirSync(new URL("public/", root), { recursive: true }).map((f) => `public/${f}`)].filter((f) => f.endsWith(".html"));
+  none("every HTML page needs security", pages.filter((f) => !who(f).includes("security-engineer")));
+  check("admin styles don't need the safety lead", !who("src/admin/roadmap.css").includes("marine-data-scientist"));
+  {
+    const onMain = { ...impactOf(["src/Pro.jsx"]), unmapped: [] };
+    const both = mergeImpact(impactOf(["src/hit.js"]), onMain);
+    check("a branch can't drop the reviewers main asks for", "security-engineer" in both.reviewers && both.areas.includes("billing"));
+    // Loads a past version of the map from git, the way --impact reads main's.
+    let past; try { past = await ontologyAt("HEAD"); } catch { console.log("  - no git here: past map not checked"); }
+    if (past) check("a past version of the map loads and answers", past.impactOf(["src/Pro.jsx"]).areas.includes("billing"));
+    check("a deleted file is found in main's map", mergeImpact(impactOf(["src/gone.js"]), onMain).unmapped.length === 0);
+  }
   check("boater screens need design", ["src/App.jsx", "src/Landing.jsx", "src/AccountPage.jsx", "src/Pro.jsx", "src/auth.jsx", "src/styles.css"].every((f) => who(f).includes("ux-designer")));
   none("the safety promise always brings the safety lead", FILES.filter((f) => impactOf([f.id]).outcomes.includes("never-misled") && !who(f.id).includes("marine-data-scientist")).map((f) => f.id));
-  check("a deleted file can use the old map", impactOf(["src/gone.js"], () => ({ id: "src/gone.js", areas: ["billing"] })).areas.join() === "billing");
   check("a dead feature link falls back to the key", featureOf({ key: "checkable-call", links: ["feature:renamed-away"] })?.id === "checkable-call");
   check("the legal page needs legal", who("public/legal.html").includes("legal-compliance"));
   check("every change needs QA and DevOps", ["qa-engineer", "devops-sre"].every((a) => who("README.md").includes(a)));

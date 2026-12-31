@@ -206,7 +206,7 @@ export default function TicketsPage({ startRef = "", onStarted }) {
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState("board"); // board | list | ontology
   const [open, setOpen] = useState(null);
-  const [f, setF] = useState({ q: "", track: "", owner: "", priority: "", ref: startRef, done: false });
+  const [f, setF] = useState({ q: "", track: "", owner: "", priority: "", ref: startRef, done: !!startRef });
 
   const load = async () => {
     setLoading(true); setErr("");

@@ -18,11 +18,11 @@ function progressOf(f, tickets) {
   return { mine, done, unknown: !tickets, total: mine.length, blocked: mine.filter((t) => t.status === "blocked").length, moving: mine.filter((t) => ["in_progress", "review"].includes(t.status)).length };
 }
 
-// Everything a feature waits for, and everything that waits for it.
+// Everything a feature waits for, and everything that waits for it: id -> what to say on the card.
 function chainOf(id) {
-  const out = new Set([id]);
-  const back = (x) => byId(FEATURES, x).after.forEach((a) => { if (!out.has(a)) { out.add(a); back(a); } });
-  const fwd = (x) => FEATURES.filter((f) => f.after.includes(x)).forEach((f) => { if (!out.has(f.id)) { out.add(f.id); fwd(f.id); } });
+  const out = new Map([[id, ""]]);
+  const back = (x) => byId(FEATURES, x).after.forEach((a) => { if (!out.has(a)) { out.set(a, "Needed first"); back(a); } });
+  const fwd = (x) => FEATURES.filter((f) => f.after.includes(x)).forEach((f) => { if (!out.has(f.id)) { out.set(f.id, "Waits on this"); fwd(f.id); } });
   back(id); fwd(id);
   return out;
 }
@@ -38,10 +38,11 @@ function Progress({ p }) {
   );
 }
 
-function FeatureCard({ f, p, state, onOpen, onHover }) {
+function FeatureCard({ f, p, state, note, onOpen, onHover }) {
   return (
     <button type="button" dir="ltr" className={`rm-card s-${f.stage} ${state}`} onClick={() => onOpen(f)}
       onMouseEnter={() => onHover(f.id)} onMouseLeave={() => onHover(null)} onFocus={() => onHover(f.id)} onBlur={() => onHover(null)}>
+      {note && <span className="rm-card-note">{note}</span>}
       <span className="rm-card-title">{f.label}</span>
       <span className="rm-card-change">{f.change}</span>
       <span className="rm-card-foot"><Badge tone={PRIO_TONE[f.priority]}>{f.priority}</Badge><Progress p={p} /></span>
@@ -51,7 +52,9 @@ function FeatureCard({ f, p, state, onOpen, onHover }) {
 
 function FeatureDialog({ f, tickets, onClose, onOpen, onTrace, onTickets }) {
   const ref = useRef(null);
-  useEffect(() => { if (f && !ref.current.open) ref.current.showModal(); }, [f]);
+  const title = useRef(null);
+  // Also runs when a link inside opens another feature: start at its top.
+  useEffect(() => { if (!f) return; if (!ref.current.open) ref.current.showModal(); ref.current.scrollTop = 0; title.current.focus(); }, [f]);
   if (!f) return null;
   const p = progressOf(f, tickets);
   const caps = f.improves.map((c) => byId(CAPABILITIES, c));
@@ -65,7 +68,7 @@ function FeatureDialog({ f, tickets, onClose, onOpen, onTrace, onTickets }) {
       <div className="rm-dialog-in">
         <header>
           <div>
-            <h2 id="rm-dialog-title">{f.label}</h2>
+            <h2 id="rm-dialog-title" ref={title} tabIndex={-1}>{f.label}</h2>
             <p>{f.change}</p>
           </div>
           <button type="button" className="adm-btn ghost sm" onClick={() => ref.current.close()} aria-label="Close"><Icon name="x" size={14} /></button>
@@ -117,7 +120,7 @@ export default function RoadmapBoard({ tickets, onTrace, onTickets }) {
   return (
     <>
       <div className="rm-bar">
-        <p>Work starts at <b>Live today</b> on the {dir === "rtl" ? "right and moves left" : "left and moves right"}. Point at a feature to see what it depends on. Select it for the full story.</p>
+        <p>Work starts at <b>Live today</b> on the {dir === "rtl" ? "right and moves left" : "left and moves right"}. Select a feature for the full story. With a mouse or keyboard, moving onto one marks what it needs first and what waits on it.</p>
         <button type="button" className="adm-btn ghost sm" onClick={flip}>{dir === "rtl" ? "Run left to right" : "Run right to left"}</button>
       </div>
       <div className="rm-scroll" ref={scroller} dir={dir} tabIndex={0} role="region" aria-label="Roadmap by lane and stage">
@@ -135,14 +138,14 @@ export default function RoadmapBoard({ tickets, onTrace, onTickets }) {
           ))}
           {TRACKS.map((lane) => (
             <React.Fragment key={lane.id}>
-              <div className="rm-lane"><div dir="ltr"><h3>{lane.label}</h3><p>{lane.desc}</p></div></div>
+              <div className="rm-lane"><div dir="ltr"><h2>{lane.label}</h2><p>{lane.desc}</p></div></div>
               {STAGES.map((s) => {
                 const cards = FEATURES.filter((f) => f.lane === lane.id && f.stage === s.id);
                 const caps = s.id === "live" ? CAPABILITIES.filter((c) => c.lane === lane.id && c.status === "live") : [];
                 return (
-                  <div key={s.id} className={`rm-cell s-${s.id}`}>
-                    {caps.map((c) => <button type="button" dir="ltr" key={c.id} className="rm-cap" title={c.desc} onClick={() => onTrace(`capability:${c.id}`)}>{c.label}</button>)}
-                    {cards.map((f) => <FeatureCard key={f.id} f={f} p={progressOf(f, tickets)} onOpen={setOpen} onHover={setHover} state={!linked ? "" : chain.has(f.id) ? "lit" : "dim"} />)}
+                  <div key={s.id} className={`rm-cell s-${s.id}`} role="group" aria-label={`${lane.label}, ${s.label}`}>
+                    {caps.map((c) => <button type="button" dir="ltr" key={c.id} className="rm-cap" title={c.desc} onClick={() => onTrace(`capability:${c.id}`)}>{c.label}{c.caveat && <small>{c.caveat}</small>}</button>)}
+                    {cards.map((f) => <FeatureCard key={f.id} f={f} p={progressOf(f, tickets)} onOpen={setOpen} onHover={setHover} note={linked ? chain.get(f.id) : ""} state={!linked ? "" : chain.has(f.id) ? "lit" : "dim"} />)}
                     {!caps.length && !cards.length && <span className="rm-none" dir="ltr">Nothing planned</span>}
                   </div>
                 );

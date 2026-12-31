@@ -32,10 +32,12 @@ Claude sessions can't sign in to admin, so they open tickets through the repo:
 `npm test` fails if a seed entry links to an entity that doesn't exist, reuses a key or belongs to no feature.
 
 ## Moving something on the roadmap
-Change the feature's `stage` in `src/product-map.js`, move its tickets to the matching section of `ROADMAP.md`, and run `node scripts/ontology.mjs --write`. `npm test` fails if the two disagree on when, or if a feature is planned before something it waits for. When all of a feature's tickets are done, move it to stage `live`; if it made a planned capability real, set that capability's status to `live`.
+Change the feature's `stage` in `src/product-map.js`, move its tickets to the matching section of `ROADMAP.md`, and run `node scripts/ontology.mjs --write`. `npm test` fails if the two disagree on when, or if a feature is planned before something it waits for.
+
+When all of a feature's tickets are done: move it to stage `live`, take its tickets out of Now, Next or Later in `ROADMAP.md`, and run `--write`. If it made a planned capability real, set that capability's status to `live`. If it settled a `caveat`, remove the caveat.
 
 ## Release gate: who signs off before production
-Merging to `main` deploys to production, so every PR runs `/release-review <PR>` before the owner merges. `node scripts/ontology.mjs --impact` lists the sign-offs a branch needs; the table below says what each one means. Reviewers sign off on a specific commit. If the code changes afterwards, the affected reviewers look again.
+Merging to `main` deploys to production, so every PR runs `/release-review <PR>` before the owner merges. `node scripts/ontology.mjs --impact` lists the sign-offs a branch needs, using both the branch's map and the one on `main`. The table below still applies when it asks for more. Reviewers sign off on a specific commit. If the code changes afterwards, the affected reviewers look again.
 
 | Reviewer | Required when | Verdict |
 |---|---|---|

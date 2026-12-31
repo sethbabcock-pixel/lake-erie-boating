@@ -183,14 +183,7 @@ export const STATUS_IDS = STATUSES.map((s) => s.id);
 export function buildCatalog(extra = []) {
   const out = [];
   const add = (type, e) => out.push({ ref: `${type}:${e.id}`, type, ...e });
-  OUTCOMES.forEach((e) => add("outcome", { id: e.id, label: e.label, desc: e.desc }));
-  CAPABILITIES.forEach((e) => add("capability", { id: e.id, label: e.label, desc: `${e.desc}${e.status === "planned" ? " Planned, not built." : ""}` }));
-  FEATURES.forEach((e) => add("feature", { id: e.id, label: e.label, desc: e.change, owner: e.owner, stage: e.stage }));
-  METRICS.forEach((e) => add("metric", { id: e.id, label: e.label, desc: `Now: ${e.now ?? "not measured"}. Target: ${e.target}, ${e.by}.` }));
-  SURFACES.forEach((e) => add("surface", { id: e.id, label: e.label, desc: e.path || "", href: e.path && !e.path.includes("{") ? e.path : undefined }));
-  FILES.forEach((e) => add("file", { id: e.id, label: e.id, desc: e.desc, href: `${REPO_URL}/${e.id.endsWith("/") ? "tree" : "blob"}/main/${e.id}` }));
-  ROUTES.forEach((e) => add("route", { id: e.id, label: e.id, desc: `${e.desc}. ${e.access}` }));
-  STORES.forEach((e) => add("store", { id: e.id, label: `${e.id}:`, desc: `${e.desc}${e.personal ? ". Personal data" : ""}` }));
+  // This is search order in the ticket link picker, so files and routes come last.
   TRACKS.forEach((e) => add("track", e));
   AREAS.forEach((e) => add("area", e));
   SOURCES.forEach((e) => add("source", e));
@@ -201,6 +194,14 @@ export function buildCatalog(extra = []) {
     add("region", { id: r.slug, label: r.title, href: `/${r.slug}` });
     for (const w of r.lakes) add("water", { id: slugify(w), label: w, parent: `region:${r.slug}` });
   }
+  OUTCOMES.forEach((e) => add("outcome", { id: e.id, label: e.label, desc: e.desc }));
+  CAPABILITIES.forEach((e) => add("capability", { id: e.id, label: e.label, desc: `${e.desc}${e.status === "planned" ? " Planned, not built." : ""}${e.caveat ? ` ${e.caveat}.` : ""}` }));
+  FEATURES.forEach((e) => add("feature", { id: e.id, label: e.label, desc: e.change, owner: e.owner, stage: e.stage }));
+  METRICS.forEach((e) => add("metric", { id: e.id, label: e.label, desc: `Now: ${e.now ?? "not measured"}. Target: ${e.target}, ${e.by}.` }));
+  SURFACES.forEach((e) => add("surface", { id: e.id, label: e.label, desc: e.path || "", href: e.path && !e.path.includes("{") ? e.path : undefined }));
+  FILES.forEach((e) => add("file", { id: e.id, label: e.id, desc: e.desc, href: `${REPO_URL}/${e.id.endsWith("/") ? "tree" : "blob"}/main/${e.id}` }));
+  ROUTES.forEach((e) => add("route", { id: e.id, label: e.id, desc: `${e.desc}. ${e.access}` }));
+  STORES.forEach((e) => add("store", { id: e.id, label: `${e.id}:`, desc: `${e.desc}${e.personal ? ". Personal data" : ""}` }));
   for (const e of extra) if (e && TYPES[e.type] && e.id) add(e.type, e);
   return out;
 }
@@ -251,11 +252,10 @@ export function relations() {
 export const ALWAYS_REVIEW = ["qa-engineer", "devops-sre"];
 
 // What a set of changed files puts at stake: areas, promises, roadmap features,
-// data, and who must sign off. `unmapped` files belong to nothing yet. `lookup`
-// finds a path's entry; deleted files need the map from before the change.
-export function impactOf(paths, lookup = fileEntry) {
+// data, and who must sign off. `unmapped` files belong to nothing yet.
+export function impactOf(paths) {
   const uniq = (a) => [...new Set(a)];
-  const entries = paths.map((p) => [p, lookup(p)]);
+  const entries = paths.map((p) => [p, fileEntry(p)]);
   const files = uniq(entries.map(([, e]) => e).filter(Boolean));
   const areas = AREAS.filter((a) => files.some((f) => f.areas.includes(a.id)));
   const ids = areas.map((a) => a.id);
@@ -267,8 +267,12 @@ export function impactOf(paths, lookup = fileEntry) {
   const need = (who, reason) => { (why[who] ||= []).push(reason); };
   ALWAYS_REVIEW.forEach((a) => need(a, "every PR"));
   areas.forEach((a) => [a.owner, ...a.reviewers].forEach((w) => need(w, a.label)));
+  files.forEach((f) => f.signoff.forEach((w) => need(w, f.id)));
   const safety = outcomes.find((o) => o.id === "never-misled");
   if (safety) need("marine-data-scientist", safety.label);
+  // Data in these areas, or behind the routes these files handle.
+  const routes = ROUTES.filter((r) => code.includes(r.file));
+  const dataAreas = [...ids, ...routes.map((r) => r.area)];
   return {
     unmapped: entries.filter(([, e]) => !e).map(([p]) => p),
     areas: ids,
@@ -276,8 +280,8 @@ export function impactOf(paths, lookup = fileEntry) {
     outcomes: outcomes.map((o) => o.id),
     features: FEATURES.filter((f) => f.stage !== "live" && f.improves.some((c) => caps.some((x) => x.id === c))).map((f) => f.id),
     feeds: FEEDS.filter((f) => code.includes(f.code.split(":")[0])).map((f) => f.id),
-    routes: ROUTES.filter((r) => code.includes(r.file)).map((r) => r.id),
-    personalData: STORES.filter((s) => s.personal && ids.includes(s.area)).map((s) => s.id),
+    routes: routes.map((r) => r.id),
+    personalData: STORES.filter((s) => s.personal && dataAreas.includes(s.area)).map((s) => s.id),
     reviewers: Object.fromEntries(Object.entries(why).map(([k, v]) => [k, uniq(v)])),
   };
 }

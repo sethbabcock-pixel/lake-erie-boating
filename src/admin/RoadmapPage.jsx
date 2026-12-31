@@ -11,26 +11,29 @@ import "./roadmap.css";
 export function RoadmapView({ tickets, onTickets }) {
   const [view, setView] = useState("roadmap");
   const [focus, setFocus] = useState("capability:nogo-alerts");
+  const [traced, setTraced] = useState(false);
   return (
     <>
       <div className="adm-tabs" role="tablist">
-        {[["roadmap", "Roadmap"], ["map", "Product map"]].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => setView(k)}>{l}</button>)}
+        {[["roadmap", "Roadmap"], ["map", "Product map"]].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setTraced(false); setView(k); }}>{l}</button>)}
       </div>
       {view === "roadmap"
-        ? <RoadmapBoard tickets={tickets} onTickets={onTickets} onTrace={(r) => { setFocus(r); setView("map"); window.scrollTo(0, 0); }} />
-        : <ProductMap tickets={tickets} focus={focus} setFocus={setFocus} />}
+        ? <RoadmapBoard tickets={tickets} onTickets={onTickets} onTrace={(r) => { setFocus(r); setTraced(true); setView("map"); window.scrollTo(0, 0); }} />
+        : <ProductMap tickets={tickets} focus={focus} setFocus={setFocus} arrive={traced} />}
     </>
   );
 }
 
 export default function RoadmapPage({ onTickets }) {
   const { data, err, loading, reload } = useAdminFetch("/api/admin/tickets", (d) => d.tickets);
+  // Retrying after a failure keeps the page, and the reader's place on it.
+  const [tried, setTried] = useState(false);
   const planned = FEATURES.filter((f) => f.stage !== "live").length;
   return (
     <>
-      <PageHead title="Roadmap" sub={`${planned} features ahead, ${relations().length} connections mapped.`}><RefreshButton onClick={reload} busy={loading} /></PageHead>
+      <PageHead title="Roadmap" sub={`${planned} features ahead, ${relations().length} connections mapped.`}><RefreshButton onClick={() => { setTried(true); reload(); }} busy={loading} /></PageHead>
       <ErrorLine err={err && `Ticket progress didn't load: ${err}`} />
-      {!data && loading ? <div className="adm-skeleton" style={{ height: 420 }} /> : <RoadmapView tickets={data} onTickets={onTickets} />}
+      {!data && loading && !tried ? <div className="adm-skeleton" style={{ height: 420 }} /> : <RoadmapView tickets={data} onTickets={onTickets} />}
     </>
   );
 }

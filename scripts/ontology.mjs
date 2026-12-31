@@ -10,15 +10,18 @@
 //   node scripts/ontology.mjs --agent devops-sre  everything an agent is assigned to
 //   node scripts/ontology.mjs --write             regenerate docs/ONTOLOGY.md and the ROADMAP.md lanes
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve, sep } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   AREAS, SOURCES, FEEDS, AGENTS, LOOPS, relations, GRAMMAR, OUTCOMES, METRICS, CAPABILITIES, SURFACES, FEATURES, STAGES, TRACKS,
-  FILES, ROUTES, STORES, fileEntry, impactOf, parseRef,
+  FILES, ROUTES, STORES, impactOf, parseRef,
 } from "../src/ontology.js";
 
 export const DOC = new URL("../docs/ONTOLOGY.md", import.meta.url);
 export const ROADMAP = new URL("../docs/product/ROADMAP.md", import.meta.url);
+const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const LANES = ["<!-- lanes:start -->", "<!-- lanes:end -->"];
 const ROLE = { input: "Verdict input", floor: "Can only add caution", display: "Display only", business: "Business" };
 const list = (a) => (a && a.length ? a.join(", ") : "none");
@@ -79,7 +82,7 @@ ${table(["Outcome", "For", "Means", "Measured by (now → target)", "Capabilitie
 
 ## Capabilities: what the product does
 
-${table(["Capability", "Does", "Serves", "Screens", "Areas", "Data feeds", "On the roadmap"], CAPABILITIES.map((c) => [named(c) + (c.status === "planned" ? "<br>planned, not built" : ""), c.desc,
+${table(["Capability", "Does", "Serves", "Screens", "Areas", "Data feeds", "On the roadmap"], CAPABILITIES.map((c) => [named(c) + (c.status === "planned" ? "<br>planned, not built" : c.caveat ? `<br>${c.caveat.toLowerCase()}` : ""), c.desc,
     labels(OUTCOMES, c.outcomes), labels(SURFACES, c.surfaces), labels(AREAS, c.areas), labels(FEEDS, c.feeds),
     list(FEATURES.filter((f) => f.stage !== "live" && f.improves.includes(c.id)).map((f) => f.label))]))}
 
@@ -158,43 +161,66 @@ export function withLanes(md) {
   return md.slice(0, a) + renderLanes() + md.slice(b + LANES[1].length);
 }
 
-function changedFiles() {
-  const git = (...args) => execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
-  const [top] = git("rev-parse", "--show-toplevel");
-  const [base] = git("merge-base", "origin/main", "HEAD");
+const git = (...args) => execFileSync("git", ["-c", "core.quotePath=false", ...args], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).split("\n").filter(Boolean);
+const mergeBase = () => { try { return git("merge-base", "origin/main", "HEAD")[0]; } catch { return null; } };
+
+function changedFiles(base) {
   // --no-renames: a renamed file counts at its old path too, so its old reviewers still see it.
-  const diff = git("diff", "--name-status", "--no-renames", base).map((l) => l.split("\t"));
-  return {
-    files: [...new Set([...diff.map(([, p]) => p), ...git("-C", top, "ls-files", "--others", "--exclude-standard")])],
-    deleted: diff.filter(([s]) => s === "D").map(([, p]) => p),
-    base,
-  };
+  return [...new Set([...git("diff", "--name-only", "--no-renames", base), ...git("ls-files", "--others", "--exclude-standard")])];
 }
-// Deleted files have left the current map, so look them up in the one before the change.
-async function mapAt(base) {
+// Paths as typed (./x, absolute, a folder) to paths in the repo.
+function namedFiles(args) {
+  return [...new Set(args.flatMap((a) => {
+    const p = relative(ROOT, resolve(a)).split(sep).join("/");
+    if (!p.startsWith("..") && existsSync(resolve(ROOT, p)) && statSync(resolve(ROOT, p)).isDirectory()) return git("ls-files", "--cached", "--others", "--exclude-standard", "--", p || ".");
+    return [p];
+  }))];
+}
+// The ontology as it is on main. A branch can't drop its own reviewers by editing
+// the map, and deleted files are still in this one. Null if main has no map yet.
+export async function ontologyAt(base) {
+  const files = git("ls-tree", "--name-only", base, "src/").filter((p) => p.endsWith(".js"));
+  if (!files.includes("src/code-map.js")) return null;
+  const dir = mkdtempSync(join(tmpdir(), "ontology-"));
   try {
-    const src = execFileSync("git", ["show", `${base}:src/code-map.js`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    return (await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`)).fileEntry;
-  } catch { return () => null; } // the base has no map yet
+    writeFileSync(join(dir, "package.json"), '{"type":"module"}');
+    for (const p of files) writeFileSync(join(dir, p.slice(4)), execFileSync("git", ["show", `${base}:${p}`], { cwd: ROOT }));
+    return await import(pathToFileURL(join(dir, "ontology.js")).href);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-async function printImpact({ files, deleted = [], base }) {
+// Everything either version of the map asks for.
+export function mergeImpact(now, before) {
+  if (!before) return now;
+  const both = (k) => [...new Set([...now[k], ...before[k]])];
+  const reviewers = { ...now.reviewers };
+  for (const [who, why] of Object.entries(before.reviewers)) reviewers[who] ||= why.map((w) => `${w} (on main)`);
+  return { ...now, ...Object.fromEntries(["areas", "capabilities", "outcomes", "features", "feeds", "routes", "personalData"].map((k) => [k, both(k)])), unmapped: now.unmapped.filter((p) => before.unmapped.includes(p)), reviewers };
+}
+
+async function printImpact(args) {
+  const base = mergeBase();
+  if (!base && !args.length) { console.error("Can't find origin/main here. Run `git fetch origin main`, or name the files."); process.exitCode = 1; return; }
+  const files = args.length ? namedFiles(args) : changedFiles(base);
   if (!files.length) { console.log("No changes against origin/main."); return; }
-  const before = deleted.length ? await mapAt(base) : null;
-  const i = impactOf(files, (p) => (deleted.includes(p) ? before(p) || fileEntry(p) : fileEntry(p)));
-  const unmapped = i.unmapped.filter((p) => !deleted.includes(p)), gone = i.unmapped.filter((p) => deleted.includes(p));
+  const main = base && await ontologyAt(base);
+  const i = mergeImpact(impactOf(files), main && main.impactOf(files));
+  const here = (p) => existsSync(resolve(ROOT, p));
+  const gone = i.unmapped.filter((p) => !here(p)), unmapped = i.unmapped.filter(here);
   const line = (k, v) => console.log(`${k}: ${list(v)}`);
+  const names = (all, l) => l.map((id) => all.find((e) => e.id === id)?.label || id);
   console.log(`Changed files: ${files.length}`);
-  line("Promises at stake", i.outcomes.map((o) => labels(OUTCOMES, [o])));
-  line("Capabilities", i.capabilities.map((c) => labels(CAPABILITIES, [c])));
+  line("Promises at stake", names(OUTCOMES, i.outcomes));
+  line("Capabilities", names(CAPABILITIES, i.capabilities));
   line("Areas", i.areas);
   line("Feeds these files read", i.feeds);
-  line("Personal data in these areas", i.personalData.map((s) => `${s}:`));
+  line("Personal data behind these files", i.personalData.map((s) => `${s}:`));
   line("Roadmap features in the same place", i.features);
   console.log("Sign-offs (skip one only with a reason on the PR):");
   for (const [who, why] of Object.entries(i.reviewers)) console.log(`  ${who}: ${why.join(", ")}`);
   console.log("  /code-review: every PR");
-  if (gone.length) console.log(`Deleted, and never mapped, so pick reviewers by hand: ${gone.join(", ")}`);
+  if (!main) console.log("main has no map to compare with, so only this branch's map was used.");
+  if (gone.length) { console.error(`Not in the repo and not mapped, so check the path or pick reviewers by hand: ${gone.join(", ")}`); process.exitCode = 1; }
   if (unmapped.length) { console.error(`Not mapped yet, add to src/code-map.js: ${unmapped.join(", ")}`); process.exitCode = 1; }
 }
 
@@ -205,7 +231,7 @@ async function main([flag, id, ...rest]) {
     console.log("Wrote docs/ONTOLOGY.md and the lanes in docs/product/ROADMAP.md");
     return;
   }
-  if (flag === "--impact") { await printImpact(id ? { files: [id, ...rest] } : changedFiles()); return; }
+  if (flag === "--impact") { await printImpact(id ? [id, ...rest] : []); return; }
   if (flag === "--ref" && parseRef(id)) {
     const hits = relations().filter(([a, , b]) => a === id || b === id);
     if (!hits.length) { console.error(`Nothing connects to ${id}.`); process.exitCode = 1; }

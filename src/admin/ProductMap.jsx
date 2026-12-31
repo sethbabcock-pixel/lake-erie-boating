@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Badge, Icon } from "./ui.jsx";
 import { TYPES, GRAMMAR, OUTCOMES, CAPABILITIES, AREAS, FEEDS, AGENTS, STATUSES, buildCatalog, relations, parseRef, refHref, featureOf } from "../ontology.js";
 
@@ -38,10 +38,12 @@ function walk(start, rules, rels) {
   return { seen, edges };
 }
 
-export default function ProductMap({ tickets, focus, setFocus }) {
+export default function ProductMap({ tickets, focus, setFocus, arrive }) {
   const [q, setQ] = useState("");
   const [lines, setLines] = useState([]);
-  const board = useRef(null);
+  const board = useRef(null), heading = useRef(null);
+  // Coming from the roadmap, carry on from the thing being traced.
+  useEffect(() => { if (arrive) heading.current.focus(); }, []);
   const rels = useMemo(relations, []);
   const catalog = useMemo(() => new Map(buildCatalog().map((e) => [e.ref, e])), []);
   const { lit, edges } = useMemo(() => {
@@ -103,7 +105,7 @@ export default function ProductMap({ tickets, focus, setFocus }) {
         )}
       </div>
       <div className="pm-now" aria-live="polite">
-        <h2>{me.label}</h2>
+        <h2 ref={heading} tabIndex={-1}>{me.label}</h2>
         <p>{TYPES[typeOf(focus)]?.label}. {me.desc}</p>
       </div>
       <div className="pm-scroll" tabIndex={0} role="region" aria-label="Product map">

@@ -26,43 +26,43 @@ flowchart LR
   loop -->|watches| area
 ```
 
-**874 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 108 files and folders, 56 API routes and 30 kinds of stored record.
+**886 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 110 files and folders, 56 API routes and 30 kinds of stored record.
 
 ## Outcomes: why we exist
 
 | Outcome | For | Means | Measured by (now → target) | Capabilities that serve it |
 |---|---|---|---|---|
-| **Never told GO when we don't know**<br>`never-misled` | Boaters | Missing, stale or misread data can never produce a GO. | Feeds with a fail-safe gap: 9 of 23 → 0<br>GO shown on stale or missing data: not measured → never | GO, CAUTION or NO-GO, NO-GO alerts, Cold-water warning, Why this call, Published accuracy, Clear terms and disclaimers |
+| **Never told GO when we don't know**<br>`never-misled` | Boaters | Missing, stale or misread data must never produce a GO. | Feeds with a fail-safe gap: 9 of 23 → 0<br>GO shown on stale or missing data: not measured → never | GO, CAUTION or NO-GO, NO-GO alerts, Cold-water warning, Why this call, Published accuracy, Clear terms and disclaimers |
 | **Can see the call and check it**<br>`can-check-the-call` | Boaters | The verdict reads at a glance, with what it's based on, how old it is and a look at the water. | November UX top 10 fixed: 1 → 10<br>Verdict labels too faint to read: several → 0 | GO, CAUTION or NO-GO, Cold-water warning, Why this call, Hour by hour and the week, Live water cams, Weather map, Last call when offline |
 | **Finds a good place and time to go**<br>`right-place-and-time` | Boaters | Any launch, the best hours, and a calmer option when this one is rough. | Visits, sign-ups and Pro starts: not measured → baseline first | Hour by hour and the week, Find a launch, A page for any launch, Calmer launches nearby |
 | **Gets an answer for their boat and trip**<br>`fits-my-boat-and-trip` | Boaters | Personal limits can add caution. They never relax a verdict. | Visits, sign-ups and Pro starts: not measured → baseline first | My boat's limits, Account and saved launches |
-| **Hears about a NO-GO before leaving home**<br>`warned-in-time` | Boaters | Alerts arrive, on time, and we know when they can't. | Hourly alert job healthy: not measured → 99% of checks | NO-GO alerts, Account and saved launches, We notice when it breaks |
+| **Hears about a NO-GO before leaving home**<br>`warned-in-time` | Boaters | Alerts should arrive on time, and we should know when they can't. | Hourly alert job healthy: not measured → 99% of checks | NO-GO alerts, Account and saved launches, We notice when it breaks |
 | **We know if the calls are right**<br>`we-learn` | The business | Boaters tell us, and we can measure it. | Boaters who say the call was right: not measured → set after a baseline<br>Visits, sign-ups and Pro starts: not measured → baseline first | Tell us we're wrong, Measure what boaters do, Published accuracy |
 | **Boaters find us when planning a trip**<br>`found-when-planning` | The business | Search, guides and word of mouth. | Visits, sign-ups and Pro starts: not measured → baseline first | Boating guides, Pages search engines can read, Share the call, Call on a marina's site |
 | **The site pays its way**<br>`pays-its-way` | The business | Pro, sponsors, ads and gear, without touching a verdict. | Visits, sign-ups and Pro starts: not measured → baseline first<br>Founding sponsors signed: not measured → 3 | Pro, Sponsor takeovers, Ads and gear links, Merch, Call on a marina's site, Clear terms and disclaimers |
-| **It keeps working without the owner watching**<br>`runs-itself` | The business | Problems are caught by us, not by boaters, and code stays cheap to change. | Home page and conditions answer: not measured → 99.5% of checks<br>Code files over 800 lines: 4 → 2<br>Unused CSS classes: 36 → 0<br>Dev dependency advisories: 8 → 0 | Code that's safe to change, We notice when it breaks, Run it from admin, A team that runs on schedule |
+| **It keeps working without the owner watching**<br>`runs-itself` | The business | Problems are caught by us, not by boaters, and code stays cheap to change. | Home page and conditions answer: not measured → 99.5% of checks<br>Code files over 800 lines: 4 → 2<br>Unused CSS classes: 36 → 0<br>Dev dependency advisories: 8 → 0 | Code that's safe to change, We notice when it breaks, Run it from admin, A team of agents |
 
 ## Capabilities: what the product does
 
 | Capability | Does | Serves | Screens | Areas | Data feeds | On the roadmap |
 |---|---|---|---|---|---|---|
 | **GO, CAUTION or NO-GO**<br>`the-call` | One verdict per launch from wind, waves, storms and official warnings. | Never told GO when we don't know, Can see the call and check it | Launch page, Home and region pages, Alert and digest emails | Verdicts | NWS point lookup, NWS day/night forecast, NWS hourly forecast, NWS forecast grid, NWS marine text forecast, NWS structured zone forecast, NWS active alerts, NDBC buoy wind and waves | No GO without the data behind it, Every feed fails safe, Ready for spring water, Readable in sunlight, One verdict engine |
-| **NO-GO alerts**<br>`nogo-alerts` | Free email when a saved launch turns NO-GO. | Hears about a NO-GO before leaving home, Never told GO when we don't know | Alert and digest emails, Account page | Alerts & digest | NWS hourly forecast, NWS forecast grid, NWS marine text forecast, NWS active alerts, NDBC buoy wind and waves, Brevo email | No GO without the data behind it, NO-GO alerts proven to send, Alerts that fit the trip, One verdict engine |
+| **NO-GO alerts**<br>`nogo-alerts`<br>not yet proven to send | Free email when the forecast for a saved launch turns NO-GO. Buoy readings aren't checked yet. | Hears about a NO-GO before leaving home, Never told GO when we don't know | Alert and digest emails, Account page | Alerts & digest | NWS point lookup, NWS forecast grid, NWS marine text forecast, NWS active alerts, Brevo email | No GO without the data behind it, NO-GO alerts proven to send, Alerts that fit the trip, One verdict engine |
 | **Cold-water warning**<br>`cold-water-warning` | Water temperature and the cold-shock line. | Never told GO when we don't know, Can see the call and check it | Launch page | Verdicts | NDBC water temperature, NWS marine text forecast | Every feed fails safe, Ready for spring water |
 | **Why this call**<br>`why-this-call` | Reasons, readings, sources and how old they are. | Can see the call and check it, Never told GO when we don't know | Launch page | Verdicts, Site and launch pages | NDBC buoy wind and waves, NWS marine text forecast, NWS structured zone forecast, NWS day/night forecast, NWS active alerts | Every feed fails safe, Ready for spring water, The checkable call, Old or missing data is obvious, Five sessions with real boaters |
-| **Hour by hour and the week**<br>`hours-and-week` | The best hours today and the 7-day outlook. | Finds a good place and time to go, Can see the call and check it | Launch page | Verdicts, Site and launch pages | NWS hourly forecast, NWS forecast grid | Old or missing data is obvious, Honest times, calmer places |
+| **Hour by hour and the week**<br>`hours-and-week` | The best hours today and the 7-day outlook. | Finds a good place and time to go, Can see the call and check it | Launch page | Verdicts, Site and launch pages | NWS hourly forecast, NWS forecast grid, NWS marine text forecast, NWS active alerts | Old or missing data is obvious, Honest times, calmer places |
 | **Live water cams**<br>`water-cams` | Cameras that show the water near the launch. | Can see the call and check it | Launch page | Live cams | Windy webcams, YouTube live cams, Other video cams, Still-image cams | The checkable call, Dead cams replaced, Lock down embedded content |
 | **Weather map**<br>`weather-map` | Interactive wind, wave and radar map. | Can see the call and check it | Launch page | Site and launch pages | Windy weather map | none |
-| **Find a launch**<br>`find-a-launch` | Search, regions, nearby and saved launches with today's calls. | Finds a good place and time to go | Home and region pages, Launch page | Launches & regions, Site and launch pages | ZIP and place lookup, NWS forecast grid | none |
+| **Find a launch**<br>`find-a-launch` | Search, regions, nearby and saved launches with today's calls. | Finds a good place and time to go | Home and region pages, Launch page | Launches & regions, Site and launch pages | ZIP and place lookup, NWS forecast grid, NWS marine text forecast, NWS active alerts | none |
 | **A page for any launch**<br>`any-water` | Boaters build a page for a launch we don't list. | Finds a good place and time to go | Home and region pages, Launch page | Launches & regions, Site and launch pages | NWS marine zone lookup, NWS point lookup, ZIP and place lookup | Every feed fails safe |
-| **Calmer launches nearby**<br>`calmer-nearby` | Somewhere better to go when this launch is rough. | Finds a good place and time to go | Launch page | Site and launch pages, Launches & regions | NWS forecast grid | Honest times, calmer places |
+| **Calmer launches nearby**<br>`calmer-nearby` | Somewhere better to go when this launch is rough. | Finds a good place and time to go | Launch page | Site and launch pages, Launches & regions | NWS forecast grid, NWS marine text forecast, NWS active alerts | Honest times, calmer places |
 | **My boat's limits**<br>`my-boat` | Boat type and comfort limits, checked against conditions. | Gets an answer for their boat and trip | Account page, Launch page | Accounts & auth, Verdicts | NDBC buoy wind and waves, NWS forecast grid | My boat, no account needed, Five sessions with real boaters |
 | **Account and saved launches**<br>`account` | Sign up, save launches, manage emails, delete everything. | Gets an answer for their boat and trip, Hears about a NO-GO before leaving home | Sign-in window, Account page | Accounts & auth | Google sign-in, Brevo email | Paying for Pro works end to end, Account data is safe |
 | **Last call when offline**<br>`offline-call`<br>planned, not built | The last verdict without a signal, clearly marked as old. | Can see the call and check it | Launch page | Site and launch pages, Verdicts | none | Last call offline |
 | **Tell us we're wrong**<br>`tell-us` | Report a wrong call, ask for a launch, suggest a cam. | We know if the calls are right | Launch page, Home and region pages, Admin console | Boater requests, Analytics | GA4 events | Was this call right?, Five sessions with real boaters |
 | **Measure what boaters do**<br>`measure-use` | Visits, sign-ups and Pro starts, with consent. | We know if the calls are right | Home and region pages, Launch page, Admin console | Analytics | GA4 events | Know our traffic and funnel |
 | **Published accuracy**<br>`proven-accuracy`<br>planned, not built | How often the call matched the water. | We know if the calls are right, Never told GO when we don't know | About and legal pages | Analytics, Verdicts | none | Publish how often we're right |
-| **Pro**<br>`pro` | No ads, GO alerts and the weekend outlook. Safety stays free. | The site pays its way | Account page, Alert and digest emails | Billing, Alerts & digest | Stripe API and webhooks, Brevo email | Alerts that fit the trip, Paying for Pro works end to end, Pro price and plan tests, Account data is safe |
+| **Pro**<br>`pro`<br>checkout not yet proven | No ads, GO alerts and the weekend outlook. Safety stays free. | The site pays its way | Account page, Alert and digest emails | Billing, Alerts & digest | Stripe API and webhooks, Brevo email, NWS hourly forecast, NDBC buoy wind and waves | Alerts that fit the trip, Paying for Pro works end to end, Pro price and plan tests, Account data is safe |
 | **Sponsor takeovers**<br>`sponsor-takeovers` | Labeled local sponsors by region or launch. | The site pays its way | Home and region pages, Launch page, Advertise page, Admin console | Sponsors | none | Sponsor kit and outreach, Three founding sponsors |
 | **Ads and gear links**<br>`ads-and-gear` | AdSense and Amazon, labeled and away from the verdict. | The site pays its way | Home and region pages, Launch page, Guides | Ads | AdSense ads, Amazon gear links | AdSense approval, Legal review closed out, Lock down embedded content |
 | **Merch**<br>`merch-shop`<br>planned, not built | Branded gear, only if the numbers work. | The site pays its way | Home and region pages | Merch | none | Merch: go or no-go |
@@ -70,11 +70,11 @@ flowchart LR
 | **Pages search engines can read**<br>`search-pages` | Every launch and region has its own page with today's call. | Boaters find us when planning a trip | Home and region pages, Launch page | SEO, Launches & regions | Search indexing, NWS forecast grid, NWS marine text forecast, NWS active alerts | Ready for spring water, AdSense approval |
 | **Share the call**<br>`share-the-call` | Send a launch's verdict to the crew. | Boaters find us when planning a trip | Launch page | Site and launch pages | GA4 events | "See the call, then check it" |
 | **Call on a marina's site**<br>`marina-widget`<br>planned, not built | A labeled widget, only if a marina asks. | Boaters find us when planning a trip, The site pays its way | Advertise page | Sponsors, Site and launch pages | none | The call on marina sites |
-| **Code that's safe to change**<br>`one-codebase` | One set of thresholds, one look, tested and current. | It keeps working without the owner watching | Admin console | Infrastructure, Design system | none | One verdict engine, Account data is safe, Current, repeatable builds, One look everywhere, React and Vite upgrades |
+| **Code that's safe to change**<br>`one-codebase`<br>thresholds and styles still copied | Tests run on every change. One set of thresholds and one look are still to come. | It keeps working without the owner watching | Admin console | Infrastructure, Design system | none | One verdict engine, Account data is safe, Current, repeatable builds, One look everywhere, React and Vite upgrades |
 | **Clear terms and disclaimers**<br>`clear-terms` | What we promise, what we don't, and how data is used. | Never told GO when we don't know, The site pays its way | About and legal pages | Terms & disclaimers | none | Legal review closed out |
-| **We notice when it breaks**<br>`site-watch` | Checks on the site, the alert job, every feed and the cams. | It keeps working without the owner watching, Hears about a NO-GO before leaving home | Admin console | Infrastructure | none | NO-GO alerts proven to send, Someone watches the watchers, Lock down embedded content |
+| **We notice when it breaks**<br>`site-watch`<br>cam checks stopped in september | Checks on the site, the alert job, the feeds and the cams. | It keeps working without the owner watching, Hears about a NO-GO before leaving home | Admin console | Infrastructure | none | NO-GO alerts proven to send, Someone watches the watchers, Lock down embedded content |
 | **Run it from admin**<br>`admin-console` | Ads, sponsors, cams, users, inbox, tickets and the roadmap. | It keeps working without the owner watching | Admin console | Admin console | none | The team runs on schedule, Agents can read the board |
-| **A team that runs on schedule**<br>`agent-team` | Agents build, review and report, and the owner decides. | It keeps working without the owner watching | Admin console | How we work | none | The team runs on schedule, Agents can read the board |
+| **A team of agents**<br>`agent-team`<br>schedule not switched on yet | Agents build, review and report, and the owner decides. | It keeps working without the owner watching | Admin console | How we work | none | The team runs on schedule, Agents can read the board |
 
 ## Roadmap features
 
@@ -83,9 +83,9 @@ flowchart LR
 | **No GO without the data behind it**<br>`no-false-go` | Now | Safety & forecast | A broken or misread feed can't produce a GO. | GO, CAUTION or NO-GO, NO-GO alerts | none | marine-data-scientist | `read-wave-heights-written-as-ft`<br>`verdict-no-go-without-rated-hour`<br>`verdict-no-go-without-marine-text`<br>`match-marine-text-periods-by-issue-time`<br>`missing-forecast-layers-are-unknown` |
 | **NO-GO alerts proven to send**<br>`alerts-proven` | Now | Safety & forecast | We know alerts go out, and we hear about it when they can't. | NO-GO alerts, We notice when it breaks | none | devops-sre | `prove-no-go-alert-emails-send-from-the-hourly-cron`<br>`heartbeat-flag-cron-runs-with-no-forecast-data` |
 | **Every feed fails safe**<br>`every-feed-fails-safe` | Next | Safety & forecast | Losing any data source adds caution or says what's missing. | GO, CAUTION or NO-GO, Why this call, Cold-water warning, A page for any launch | No GO without the data behind it | marine-data-scientist | `keep-daily-wind-range-when-daily-forecast-fails`<br>`wave-floor-from-every-watched-zone`<br>`use-latest-buoy-wave-value`<br>`sheltered-spots-without-wave-data`<br>`dont-cache-failed-point-lookups`<br>`decide-policy-for-unknown-forecast-age`<br>`weekend-email-explains-stale-forecast-caution`<br>`say-when-water-temperature-is-missing` |
-| **Ready for spring water**<br>`ready-for-spring` | Next | Safety & forecast | Cold water, offshore wind and missing buoys are handled before the season. | GO, CAUTION or NO-GO, Cold-water warning, Why this call, Pages search engines can read | No GO without the data behind it | marine-data-scientist | `spring-buoy-gap-state`<br>`spring-data-readiness-audit-for-all-spots`<br>`correct-wind-exposure-for-huron-and-ontario-launches`<br>`surface-cold-water-and-offshore-wind-risk-in-spring`<br>`launch-facts-show-pulled-winter-buoys-as-live`<br>`name-the-operator-of-non-noaa-great-lakes-buoys` |
+| **Ready for spring water**<br>`ready-for-spring` | Next | Safety & forecast | Cold water, offshore wind and missing buoys are handled before the season. | GO, CAUTION or NO-GO, Cold-water warning, Why this call, Pages search engines can read | none | marine-data-scientist | `spring-buoy-gap-state`<br>`spring-data-readiness-audit-for-all-spots`<br>`correct-wind-exposure-for-huron-and-ontario-launches`<br>`surface-cold-water-and-offshore-wind-risk-in-spring`<br>`launch-facts-show-pulled-winter-buoys-as-live`<br>`name-the-operator-of-non-noaa-great-lakes-buoys` |
 | **Readable in sunlight**<br>`readable-in-sunlight` | Now | Product & site | Every verdict can be read on a phone at the ramp. | GO, CAUTION or NO-GO | none | frontend-engineer | `readable-verdicts` |
-| **The checkable call**<br>`checkable-call` | Next | Product & site | Reading, forecast, age and camera sit together under the verdict. | Why this call, Live water cams | No GO without the data behind it, Readable in sunlight | ux-designer | `checkable-call` |
+| **The checkable call**<br>`checkable-call` | Next | Product & site | Reading, forecast, age and camera sit together under the verdict. | Why this call, Live water cams | none | ux-designer | `checkable-call` |
 | **Old or missing data is obvious**<br>`honest-states` | Next | Product & site | A failed refresh or stale forecast shows where people are looking. | Why this call, Hour by hour and the week | none | frontend-engineer | `trust-states-stale-offline-failed`<br>`mark-stale-capped-hours-and-days-on-the-spot-page` |
 | **Honest times, calmer places**<br>`better-options` | Next | Product & site | Local times, daylight hours, and only alternatives that are calmer. | Hour by hour and the week, Calmer launches nearby | none | frontend-engineer | `honest-times-and-alternatives`<br>`show-calmer-nearby-launches-under-caution-and-no-go` |
 | **Alerts that fit the trip**<br>`trip-alerts` | Later | Product & site | Boaters choose days, times and window length. | NO-GO alerts, Pro | NO-GO alerts proven to send | product-manager | `alerts-that-fit-the-trip` |
@@ -93,12 +93,12 @@ flowchart LR
 | **Last call offline**<br>`offline-verdict` | Later | Product & site | The last verdict shows without a signal, clearly marked as old. | Last call when offline | Old or missing data is obvious | frontend-engineer | none yet |
 | **Know our traffic and funnel**<br>`traffic-baseline` | Now | Learning | First real numbers on visits, sign-ups and Pro. | Measure what boaters do | none | revenue-analyst | `baseline-the-ga4-funnel-and-revenue-kpis` |
 | **Was this call right?**<br>`was-it-right` | Next | Learning | One tap to answer, and wrong-call reports we can look into. | Tell us we're wrong | none | product-manager | `store-in-app-wrong-call-reports-with-the-verdict-snapshot`<br>`was-this-call-right` |
-| **Five sessions with real boaters**<br>`boater-sessions` | Next | Learning | Kayaker, angler, charter captain and new boater try the checkable call. | Tell us we're wrong, Why this call, My boat's limits | none | product-manager | `run-five-boater-sessions` |
+| **Five sessions with real boaters**<br>`boater-sessions` | Next | Learning | Kayaker, angler, charter captain and new boater try the checkable call. | Tell us we're wrong, Why this call, My boat's limits | The checkable call | product-manager | `run-five-boater-sessions` |
 | **Publish how often we're right**<br>`accuracy-report` | Later | Learning | A monthly report, answers against observations, once it's sound. | Published accuracy | Was this call right? | marine-data-scientist | none yet |
 | **Paying for Pro works end to end**<br>`paid-path-works` | Now | Revenue | A real checkout turns on Pro, proven in production. | Pro, Account and saved launches | none | backend-engineer | `prove-the-stripe-checkout-to-pro-path-in-production`<br>`stripe-webhook-follow-ups-from-pr-100`<br>`close-out-stale-prs-53-69-71-77` |
 | **Sponsor kit and outreach**<br>`sponsor-kit` | Now | Revenue | Rate card, one-pager and 20 prospects while marinas set budgets. | Sponsor takeovers | none | sales-sponsorships | `build-sponsor-kit-and-20-paying-sponsor-prospects` |
 | **AdSense approval**<br>`adsense-approval` | Now | Revenue | Pages indexed, then a re-review. | Ads and gear links, Pages search engines can read | none | seo-content-strategist | `confirm-indexing-and-request-adsense-re-review` |
-| **Three founding sponsors**<br>`founding-sponsors` | Next | Revenue | Signed before April 1. | Sponsor takeovers | Sponsor kit and outreach, Know our traffic and funnel | sales-sponsorships | `sign-three-founding-sponsors` |
+| **Three founding sponsors**<br>`founding-sponsors` | Next | Revenue | Signed before April 1. | Sponsor takeovers | Sponsor kit and outreach | sales-sponsorships | `sign-three-founding-sponsors` |
 | **Merch: go or no-go**<br>`merch-call` | Next | Revenue | Decide on Feb 15. No spend before. | Merch | none | merch-manager | `decide-merch-go-no-go-on-feb-15` |
 | **Pro price and plan tests**<br>`pro-experiments` | Later | Revenue | Try conversion ideas once there's a baseline. | Pro | Paying for Pro works end to end, Know our traffic and funnel | revenue-analyst | none yet |
 | **"See the call, then check it"**<br>`see-the-call-launch` | Next | Growth | New positioning, then community posts. | Share the call, Boating guides | NO-GO alerts proven to send, The checkable call | product-marketing-manager | `write-positioning-see-the-call`<br>`merge-and-schedule-the-community-posts-campaign` |
@@ -108,11 +108,11 @@ flowchart LR
 | **Current, repeatable builds**<br>`current-toolchain` | Next | Tech debt | Node 22, locked installs, linting and a role email address. | Code that's safe to change | none | devops-sre | `current-node-and-reproducible-deploys`<br>`move-contact-email-out-of-source`<br>`lint-and-coverage-gate` |
 | **One look everywhere**<br>`one-look` | Next | Tech debt | Guides, static pages and the app share one design, with bigger tap targets. | Code that's safe to change, Boating guides | none | frontend-engineer | `one-shell-for-static-pages`<br>`one-token-source-and-dead-css`<br>`wet-hands-targets` |
 | **Legal review closed out**<br>`terms-review` | Next | Tech debt | Consent, ad labels and Amazon wording settled. | Clear terms and disclaimers, Ads and gear links | none | legal-compliance | `resolve-remaining-legal-review-items` |
-| **React and Vite upgrades**<br>`major-upgrades` | Later | Tech debt | Major versions, plus a cleanup of old branches. | Code that's safe to change | Current, repeatable builds | frontend-engineer | `delete-merged-branches` |
-| **The team runs on schedule**<br>`org-on-schedule` | Now | Ops & security | Daily, weekly and monthly jobs run, and work is mapped and visible. | A team that runs on schedule, Run it from admin, Boating guides | none | owner | `switch-on-the-org-loops`<br>`restore-the-weekly-guide-writer-and-confirm-cam-health-runs`<br>`ship-the-admin-tickets-system-and-seed-the-backlog`<br>`swim-lane-roadmap-and-full-product-ontology` |
+| **React and Vite upgrades**<br>`major-upgrades` | Later | Tech debt | Major versions, plus a cleanup of old branches. | Code that's safe to change | Current, repeatable builds | frontend-engineer | `react-and-vite-major-versions`<br>`delete-merged-branches` |
+| **The team runs on schedule**<br>`org-on-schedule` | Now | Ops & security | Daily, weekly and monthly jobs run, and work is mapped and visible. | A team of agents, Run it from admin, Boating guides | none | owner | `switch-on-the-org-loops`<br>`restore-the-weekly-guide-writer-and-confirm-cam-health-runs`<br>`ship-the-admin-tickets-system-and-seed-the-backlog`<br>`swim-lane-roadmap-and-full-product-ontology` |
 | **Dead cams replaced**<br>`dead-cams-replaced` | Now | Ops & security | The cams reported in August are fixed or gone. | Live water cams | none | webcam-curator | `replace-dead-cams-issue-39` |
 | **Someone watches the watchers**<br>`watch-the-watchers` | Next | Ops & security | We hear about errors and stopped checks within hours. | We notice when it breaks | none | devops-sre | `add-uptime-worker-error-and-cron-heartbeat-alerts`<br>`worker-watches-scheduled-jobs`<br>`external-uptime-monitor`<br>`enable-workers-logs-observability`<br>`email-alert-on-worker-5xx-spikes` |
-| **Agents can read the board**<br>`agents-see-the-board` | Next | Ops & security | Builds start from live ticket status and your comments. | A team that runs on schedule, Run it from admin | The team runs on schedule | backend-engineer | `agents-can-read-the-ticket-board` |
+| **Agents can read the board**<br>`agents-see-the-board` | Next | Ops & security | Builds start from live ticket status and your comments. | A team of agents, Run it from admin | none | backend-engineer | `agents-can-read-the-ticket-board` |
 | **Lock down embedded content**<br>`strict-embeds` | Later | Ops & security | Browsers block frames we didn't approve. | Live water cams, Ads and gear links, We notice when it breaks | none | backend-engineer | none yet |
 
 ## Allowed relationships
@@ -221,12 +221,12 @@ QA, DevOps and code review sign off on every PR in addition to these.
 
 | File | What it does | Areas |
 |---|---|---|
-| `worker.js` | Entry point: routing, security headers, cron | Infrastructure, SEO |
+| `worker.js` | Entry point: routing, security headers, cron | Infrastructure, SEO, Verdicts |
 | `functions/marine/conditions.js` | Fetches the feeds and computes every verdict | Verdicts, Launches & regions, Live cams |
 | `functions/digest.js` | Hourly alerts, daily digest, weekend email, old-account cleanup | Alerts & digest, Verdicts, Accounts & auth |
 | `functions/auth.js` | Accounts, Stripe, admin API, requests and counters | Accounts & auth, Billing, Admin console, Alerts & digest, Sponsors, Ads, Boater requests |
 | `functions/heartbeat.js` | Records cron runs and Worker errors | Infrastructure, Alerts & digest |
-| `functions/seo.js` | Server-rendered page text, sitemap, IndexNow | SEO, Launches & regions |
+| `functions/seo.js` | Server-rendered page text, sitemap, IndexNow | SEO, Launches & regions, Verdicts |
 | `functions/tickets.js` | Ticket board API | Admin console, How we work |
 | `src/main.jsx` | Starts the main app | Site and launch pages |
 | `src/App.jsx` | Launch page and app shell | Site and launch pages, Verdicts |
@@ -235,9 +235,9 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `src/cams.js` | Curated cam list | Live cams |
 | `src/VerdictMark.jsx` | Verdict icon and label | Design system, Verdicts |
 | `src/WxIcon.jsx` | Weather icons | Design system |
-| `src/icons.jsx` | Icon set | Design system |
-| `src/styles.css` | Site styles | Design system |
-| `src/tokens.css` | Colors, type and spacing | Design system |
+| `src/icons.jsx` | Icon set | Design system, Verdicts |
+| `src/styles.css` | Site styles | Design system, Verdicts |
+| `src/tokens.css` | Colors, type and spacing | Design system, Verdicts |
 | `src/contrast.js` | Contrast checks | Design system, Sponsors |
 | `src/motion.js` | Reduced-motion helpers | Design system |
 | `src/units.js` | Wave height wording | Site and launch pages, Verdicts |
@@ -305,18 +305,20 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `public/ads.txt` | Who may sell our ads | Ads |
 | `public/adtest.html` | Ad test page | Ads |
 | `wrangler.jsonc` | Cloudflare config and cron schedule | Infrastructure, Alerts & digest |
-| `package.json` | Dependencies and commands | Infrastructure |
+| `package.json` | Dependencies and commands | Infrastructure, Verdicts |
 | `package-lock.json` | Locked dependencies | Infrastructure |
 | `vite.config.js` | Build config | Infrastructure |
 | `.gitignore` | Files git skips | Infrastructure |
 | `.dev.vars.example` | Example local settings | Infrastructure |
 | `.github/` | CI, uptime, feed and cam checks, PR template | Infrastructure |
+| `.github/workflows/feed-health.yml` | Hourly feed checks and the false-GO alarm | Infrastructure, Verdicts |
 | `.claude/` | Agents and commands | How we work |
 | `CLAUDE.md` | Operating manual | How we work |
 | `README.md` | Read me | How we work |
 | `MONETIZATION.md` | How revenue is wired | Billing, Ads, Sponsors |
 | `docs/` | Org chart and ontology | How we work |
 | `docs/product/` | Roadmap, tickets, specs | How we work |
+| `docs/product/HOW-WE-WORK.md` | How work moves and who signs off | How we work |
 | `docs/design/` | Design reviews and specs | Design system |
 | `docs/engineering/` | Tech-debt register | Infrastructure |
 | `docs/forecast/` | Forecast and safety audits | Verdicts |
@@ -375,14 +377,14 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `/api/csp-report` | Browser security reports | public | Infrastructure | `functions/auth.js` |
 | `/api/admin/config` | Read and save site settings | admin | Admin console | `functions/auth.js` |
 | `/api/admin/users` | List users | admin | Admin console | `functions/auth.js` |
-| `/api/admin/user` | One user | admin | Admin console | `functions/auth.js` |
+| `/api/admin/user` | See one user, or send a password reset | admin | Admin console | `functions/auth.js` |
 | `/api/admin/notifications` | Email log | admin | Admin console | `functions/auth.js` |
 | `/api/admin/health` | Cron and error detail | admin | Infrastructure | `functions/auth.js` |
 | `/api/admin/csp-reports` | Browser security reports | admin | Infrastructure | `functions/auth.js` |
 | `/api/admin/location-requests` | Launch requests | admin | Boater requests | `functions/auth.js` |
 | `/api/admin/cam-requests` | Cam suggestions | admin | Boater requests | `functions/auth.js` |
 | `/api/admin/built-spots` | Pages boaters built | admin | Launches & regions | `functions/auth.js` |
-| `/api/admin/built-spot` | Feature or disable a built page | admin | Launches & regions | `functions/auth.js` |
+| `/api/admin/built-spot` | Feature, disable or delete a built page | admin | Launches & regions | `functions/auth.js` |
 | `/api/admin/sponsor-stats` | Campaign results | admin | Sponsors | `functions/auth.js` |
 | `/api/admin/adstats` | Ad fill rates | admin | Ads | `functions/auth.js` |
 | `/api/admin/stats` | Daily visits and users | admin | Analytics | `functions/auth.js` |
@@ -424,7 +426,7 @@ One KV store, by key prefix. Personal data means it holds, or is keyed by, somet
 | `ad:` | Ad fill by day | no | Ads |
 | `pv:` | Page views by day | no | Analytics |
 | `uv:` | Visitors by day | no | Analytics |
-| `csp:` | Browser security reports | no | Infrastructure |
+| `csp:` | Browser security reports, with page addresses | yes | Infrastructure |
 | `ops:` | Cron heartbeat and last Worker error | no | Infrastructure |
 | `indexnow:` | Last search-engine ping | no | SEO |
 

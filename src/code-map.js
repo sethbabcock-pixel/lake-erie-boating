@@ -12,28 +12,30 @@
 // [path, areas, what it does]. The first area is the main one; every area's
 // reviewers look at a change. A path ending in "/" covers everything below it and
 // the longest match wins, but code in src/, functions/ and scripts/ is listed
-// file by file.
+// file by file. A fourth item adds reviewers for that file alone.
+const SECURITY = ["security-engineer"]; // third-party scripts, public endpoints, or boaters' text put into HTML
+const GATE = ["security-engineer", "marine-data-scientist"]; // decides who signs off
 export const FILES = [
   // Worker
-  ["worker.js", ["infra", "seo"], "Entry point: routing, security headers, cron"],
-  ["functions/marine/conditions.js", ["verdicts", "spots", "cams"], "Fetches the feeds and computes every verdict"],
+  ["worker.js", ["infra", "seo", "verdicts"], "Entry point: routing, security headers, cron"],
+  ["functions/marine/conditions.js", ["verdicts", "spots", "cams"], "Fetches the feeds and computes every verdict", SECURITY],
   ["functions/digest.js", ["alerts", "verdicts", "accounts"], "Hourly alerts, daily digest, weekend email, old-account cleanup"],
   ["functions/auth.js", ["accounts", "billing", "admin", "alerts", "sponsors", "ads", "support"], "Accounts, Stripe, admin API, requests and counters"],
   ["functions/heartbeat.js", ["infra", "alerts"], "Records cron runs and Worker errors"],
-  ["functions/seo.js", ["seo", "spots"], "Server-rendered page text, sitemap, IndexNow"],
+  ["functions/seo.js", ["seo", "spots", "verdicts"], "Server-rendered page text, sitemap, IndexNow", SECURITY],
   ["functions/tickets.js", ["admin", "org"], "Ticket board API"],
 
   // App
   ["src/main.jsx", ["web-app"], "Starts the main app"],
   ["src/App.jsx", ["web-app", "verdicts"], "Launch page and app shell"],
   ["src/Landing.jsx", ["web-app", "spots"], "Home and region pages, search, directory"],
-  ["src/Cams.jsx", ["cams", "web-app"], "Cam player and cam reports"],
+  ["src/Cams.jsx", ["cams", "web-app"], "Cam player and cam reports", SECURITY],
   ["src/cams.js", ["cams"], "Curated cam list"],
   ["src/VerdictMark.jsx", ["design-system", "verdicts"], "Verdict icon and label"],
   ["src/WxIcon.jsx", ["design-system"], "Weather icons"],
-  ["src/icons.jsx", ["design-system"], "Icon set"],
-  ["src/styles.css", ["design-system"], "Site styles"],
-  ["src/tokens.css", ["design-system"], "Colors, type and spacing"],
+  ["src/icons.jsx", ["design-system", "verdicts"], "Icon set"],
+  ["src/styles.css", ["design-system", "verdicts"], "Site styles"],
+  ["src/tokens.css", ["design-system", "verdicts"], "Colors, type and spacing"],
   ["src/contrast.js", ["design-system", "sponsors"], "Contrast checks"],
   ["src/motion.js", ["design-system"], "Reduced-motion helpers"],
   ["src/units.js", ["web-app", "verdicts"], "Wave height wording"],
@@ -49,7 +51,7 @@ export const FILES = [
   ["src/Pro.jsx", ["billing", "web-app"], "Pro plans and prompts"],
   ["src/monetize.jsx", ["ads", "analytics", "web-app"], "Ads, gear links, consent and GA4 events"],
   ["src/ads-config.js", ["ads"], "Ad slot defaults"],
-  ["src/Takeover.jsx", ["sponsors", "web-app"], "Hero and sponsor takeovers"],
+  ["src/Takeover.jsx", ["sponsors", "web-app"], "Hero and sponsor takeovers", SECURITY],
   ["src/sponsor.js", ["sponsors"], "Sponsor campaign defaults"],
   ["src/sponsor-target.js", ["sponsors"], "Which sponsor shows where"],
   ["src/hit.js", ["analytics"], "Cookieless page counter"],
@@ -71,14 +73,14 @@ export const FILES = [
   ["src/admin/roadmap.css", ["admin", "org"], "Roadmap and map styles"],
 
   // Ontology
-  ["src/ontology.js", ["org"], "Ontology: types, owners and relationships"],
-  ["src/product-map.js", ["org"], "Outcomes, capabilities and the roadmap"],
-  ["src/code-map.js", ["org"], "This map of files, routes and records"],
-  ["src/feeds.js", ["org", "verdicts"], "Every outside data feed"],
+  ["src/ontology.js", ["org"], "Ontology: types, owners and relationships", GATE],
+  ["src/product-map.js", ["org"], "Outcomes, capabilities and the roadmap", GATE],
+  ["src/code-map.js", ["org"], "This map of files, routes and records", GATE],
+  ["src/feeds.js", ["org", "verdicts"], "Every outside data feed", GATE],
 
   // Scripts
-  ["scripts/ontology.mjs", ["org"], "Ask the ontology, write its docs"],
-  ["scripts/test-ontology.mjs", ["org"], "Keeps the ontology true"],
+  ["scripts/ontology.mjs", ["org"], "Ask the ontology, write its docs", GATE],
+  ["scripts/test-ontology.mjs", ["org"], "Keeps the ontology true", GATE],
   ["scripts/test-tickets.mjs", ["admin", "org"], "Ticket board tests"],
   ["scripts/test-billing.mjs", ["billing", "accounts", "alerts", "verdicts"], "Billing, accounts, alerts and verdict tests"],
   ["scripts/test-cams.mjs", ["cams"], "Cam list tests"],
@@ -101,30 +103,32 @@ export const FILES = [
   ["account.html", ["accounts"], "Account page shell"],
   ["admin.html", ["admin"], "Admin page shell"],
   ["public/", ["web-app"], "Icons, manifest and artwork"],
-  ["public/guides/", ["guides", "seo"], "Boating guides"],
+  ["public/guides/", ["guides", "seo"], "Boating guides", SECURITY],
   ["public/spots/", ["spots"], "Launch photos"],
-  ["public/legal.html", ["policies"], "Terms, privacy and disclaimers"],
-  ["public/about.html", ["policies", "seo"], "About page"],
-  ["public/advertise.html", ["sponsors"], "Advertise page"],
+  ["public/legal.html", ["policies"], "Terms, privacy and disclaimers", SECURITY],
+  ["public/about.html", ["policies", "seo"], "About page", SECURITY],
+  ["public/advertise.html", ["sponsors"], "Advertise page", SECURITY],
   ["public/ads.txt", ["ads"], "Who may sell our ads"],
   ["public/adtest.html", ["ads"], "Ad test page"],
 
   // Build, deploy and automation
   ["wrangler.jsonc", ["infra", "alerts"], "Cloudflare config and cron schedule"],
-  ["package.json", ["infra"], "Dependencies and commands"],
+  ["package.json", ["infra", "verdicts"], "Dependencies and commands"],
   ["package-lock.json", ["infra"], "Locked dependencies"],
   ["vite.config.js", ["infra"], "Build config"],
   [".gitignore", ["infra"], "Files git skips"],
   [".dev.vars.example", ["infra"], "Example local settings"],
   [".github/", ["infra"], "CI, uptime, feed and cam checks, PR template"],
-  [".claude/", ["org"], "Agents and commands"],
+  [".github/workflows/feed-health.yml", ["infra", "verdicts"], "Hourly feed checks and the false-GO alarm"],
+  [".claude/", ["org"], "Agents and commands", GATE],
 
   // Docs
-  ["CLAUDE.md", ["org"], "Operating manual"],
+  ["CLAUDE.md", ["org"], "Operating manual", GATE],
   ["README.md", ["org"], "Read me"],
   ["MONETIZATION.md", ["billing", "ads", "sponsors"], "How revenue is wired"],
   ["docs/", ["org"], "Org chart and ontology"],
   ["docs/product/", ["org"], "Roadmap, tickets, specs"],
+  ["docs/product/HOW-WE-WORK.md", ["org"], "How work moves and who signs off", GATE],
   ["docs/design/", ["design-system"], "Design reviews and specs"],
   ["docs/engineering/", ["infra"], "Tech-debt register"],
   ["docs/forecast/", ["verdicts"], "Forecast and safety audits"],
@@ -137,7 +141,7 @@ export const FILES = [
   ["docs/merch/", ["merch"], "Merch plan"],
   ["docs/business/", ["analytics"], "Metrics and weekly reviews"],
   ["docs/support/", ["support"], "Support answers"],
-].map(([path, areas, desc]) => ({ id: path, areas, desc }));
+].map(([path, areas, desc, signoff = []]) => ({ id: path, areas, desc, signoff }));
 
 // [path, area, who can call it, file, what it does]. A trailing * covers
 // everything below. `access`: public, user, admin, or signed = verified by a
@@ -189,14 +193,14 @@ export const ROUTES = [
 
   ["/api/admin/config", "admin", "admin", AUTH, "Read and save site settings"],
   ["/api/admin/users", "admin", "admin", AUTH, "List users"],
-  ["/api/admin/user", "admin", "admin", AUTH, "One user"],
+  ["/api/admin/user", "admin", "admin", AUTH, "See one user, or send a password reset"],
   ["/api/admin/notifications", "admin", "admin", AUTH, "Email log"],
   ["/api/admin/health", "infra", "admin", AUTH, "Cron and error detail"],
   ["/api/admin/csp-reports", "infra", "admin", AUTH, "Browser security reports"],
   ["/api/admin/location-requests", "support", "admin", AUTH, "Launch requests"],
   ["/api/admin/cam-requests", "support", "admin", AUTH, "Cam suggestions"],
   ["/api/admin/built-spots", "spots", "admin", AUTH, "Pages boaters built"],
-  ["/api/admin/built-spot", "spots", "admin", AUTH, "Feature or disable a built page"],
+  ["/api/admin/built-spot", "spots", "admin", AUTH, "Feature, disable or delete a built page"],
   ["/api/admin/sponsor-stats", "sponsors", "admin", AUTH, "Campaign results"],
   ["/api/admin/adstats", "ads", "admin", AUTH, "Ad fill rates"],
   ["/api/admin/stats", "analytics", "admin", AUTH, "Daily visits and users"],
@@ -236,7 +240,7 @@ export const STORES = [
   ["ad", "ads", false, "Ad fill by day"],
   ["pv", "analytics", false, "Page views by day"],
   ["uv", "analytics", false, "Visitors by day"],
-  ["csp", "infra", false, "Browser security reports"],
+  ["csp", "infra", true, "Browser security reports, with page addresses"],
   ["ops", "infra", false, "Cron heartbeat and last Worker error"],
   ["indexnow", "seo", false, "Last search-engine ping"],
 ].map(([id, area, personal, desc]) => ({ id, area, personal, desc }));
