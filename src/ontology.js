@@ -194,6 +194,7 @@ export function buildCatalog(extra = []) {
     add("region", { id: r.slug, label: r.title, href: `/${r.slug}` });
     for (const w of r.lakes) add("water", { id: slugify(w), label: w, parent: `region:${r.slug}` });
   }
+  for (const e of extra) if (e && TYPES[e.type] && e.id) add(e.type, e);
   OUTCOMES.forEach((e) => add("outcome", { id: e.id, label: e.label, desc: e.desc }));
   CAPABILITIES.forEach((e) => add("capability", { id: e.id, label: e.label, desc: `${e.desc}${e.status === "planned" ? " Planned, not built." : ""}${e.caveat ? ` ${e.caveat}.` : ""}` }));
   FEATURES.forEach((e) => add("feature", { id: e.id, label: e.label, desc: e.change, owner: e.owner, stage: e.stage }));
@@ -202,7 +203,6 @@ export function buildCatalog(extra = []) {
   FILES.forEach((e) => add("file", { id: e.id, label: e.id, desc: e.desc, href: `${REPO_URL}/${e.id.endsWith("/") ? "tree" : "blob"}/main/${e.id}` }));
   ROUTES.forEach((e) => add("route", { id: e.id, label: e.id, desc: `${e.desc}. ${e.access}` }));
   STORES.forEach((e) => add("store", { id: e.id, label: `${e.id}:`, desc: `${e.desc}${e.personal ? ". Personal data" : ""}` }));
-  for (const e of extra) if (e && TYPES[e.type] && e.id) add(e.type, e);
   return out;
 }
 

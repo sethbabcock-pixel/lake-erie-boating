@@ -166,7 +166,10 @@ const ids = (l) => new Set(l.map((e) => e.id));
   const staffed = [...AREAS, ...FEEDS];
   none("everything has an owner and an independent reviewer", staffed.filter((e) => !e.owner || !e.reviewers?.length || e.reviewers.includes(e.owner)).map((e) => e.id));
   none("verdict feeds have the safety lead", FEEDS.filter((f) => ["input", "floor"].includes(f.role) && ![f.owner, ...f.reviewers].includes("marine-data-scientist")).map((f) => f.id));
-  const { refs } = ontologyCatalog();
+  const { refs, entities } = ontologyCatalog();
+  // The ticket link picker shows the first few matches, so places and areas come before files and routes.
+  const last = (t) => entities.findLastIndex((e) => e.type === t), first = (t) => entities.findIndex((e) => e.type === t);
+  check("launches and areas are found before files and routes", ["spot", "area", "feed"].every((t) => first(t) >= 0 && ["file", "route", "store"].every((x) => last(t) < first(x))));
   none("every relationship resolves", relations().flatMap(([a, rel, b]) => [a, b].filter((r) => !refs.has(r)).map((r) => `${a} ${rel} ${b}: ${r}`)));
   none("no agent backs itself up", AGENTS.filter((a) => a.backup === a.id || a.escalatesTo === a.id).map((a) => a.id));
   // Escalation must always end at the owner, never in a circle.
