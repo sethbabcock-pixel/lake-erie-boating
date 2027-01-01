@@ -1296,5 +1296,37 @@
       "agent:frontend-engineer",
       "agent:marine-data-scientist"
     ]
+  },
+  {
+    "key": "comfort-limits-count-gusts",
+    "title": "Count gusts against a boater's wind limit",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The comfort line compares sustained wind only. With a 15 kt limit, 10 kt sustained and gusts of 25, a lake page is NO-GO but the line says within your limits. Predates the redesign. Done when: src/comfort.js uses the stronger of wind and gust on the launch page and the lists (the summary needs to carry gusts), with tests, after forecast review.",
+    "links": [
+      "feature:my-boat-for-everyone",
+      "pr:139",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "enforce-script-csp",
+    "title": "Enforce the script security policy instead of only reporting",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "script-src is Report-Only in worker.js. Review the reports, allow what the ads and maps need, then enforce it. Raised by security-engineer on PR 139.",
+    "links": [
+      "feature:strict-embeds",
+      "pr:139",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
   }
 ]

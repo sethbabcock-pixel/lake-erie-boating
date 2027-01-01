@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { activeTakeover, GAM } from "./sponsor.js";
 import { loadSiteConfig } from "./siteConfig.js";
 import { pickCampaign } from "./sponsor-target.js";
@@ -158,7 +158,7 @@ export function SpotPhoto({ spot, region, name }) {
 // ── Public entry ──────────────────────────────────────────────────────────────
 // spot / region: where this hero sits (a launch id, a REGIONS slug), so a
 // targeted campaign shows on its own pages (see src/sponsor-target.js).
-export default function Takeover({ adFree, splash = false, children = null, spot = null, region = null, title = null, subtitle = null, aside = null }) {
+export default function Takeover({ adFree, splash = false, children = null, spot = null, region = null, title = null, subtitle = null, aside = null, callShown = false }) {
   const [cfg, setCfg] = useState({ hero: DEFAULT_HERO, takeovers: [], gam: { networkCode: "" }, loaded: false });
   useEffect(() => {
     let alive = true;
@@ -170,14 +170,21 @@ export default function Takeover({ adFree, splash = false, children = null, spot
     return () => { alive = false; };
   }, []);
 
-  // region === undefined means "not known yet": hold the house hero.
-  const sponsor = isSponsorDemo() ? DEMO_SPONSOR : region === undefined ? null : pickCampaign(cfg.takeovers, { spot, region });
+  // A banner that isn't ready when the call appears is skipped for that launch:
+  // it must never push a call the boater is already reading, or take its tap.
+  const skip = useRef(null), here = spot || "point";
+  if (!callShown && skip.current !== here) skip.current = null;
+  if (callShown && !splash && !cfg.loaded) skip.current = here;
+  const late = !splash && skip.current === here;
+
+  // region === undefined means "not known yet": nothing shows until it is.
+  const sponsor = isSponsorDemo() ? DEMO_SPONSOR : late || region === undefined ? null : pickCampaign(cfg.takeovers, { spot, region });
   const showSponsor = sponsor && (!adFree || !sponsor.hideForAdFree);
   // One view per campaign per page (a new launch or region counts again).
   const viewKey = showSponsor && sponsor.id ? `${sponsor.id}|${spot || ""}|${region || ""}` : "";
   useEffect(() => { if (viewKey) sponsorHit(sponsor.id, "v"); }, [viewKey]);
   const code = (cfg.gam && cfg.gam.networkCode) || "";
-  const showGam = !sponsor && !adFree && /^\d{5,}$/.test(code);
+  const showGam = !sponsor && !late && !adFree && /^\d{5,}$/.test(code);
   useGPT(showGam ? code : "");
 
   if (showSponsor) {

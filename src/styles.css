@@ -586,7 +586,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .reasons { list-style: none; margin: var(--s3) 0 0; padding: 0; }
 .reasons li { padding: 10px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); line-height: 1.4; }
 .comfort { margin-top: var(--s3); padding: var(--s3); background: var(--surface-sunk); font-size: var(--fs-sm); }
-.comfort.ok b { color: var(--success-text); } .comfort.over b { color: var(--danger-text); }
+.comfort.within b { color: var(--success-text); } .comfort.over b { color: var(--danger-text); }
 .why-side > .call-disclaimer { color: var(--text); }
 .why-side > * { margin: 0 0 var(--s2); font-size: var(--fs-sm); color: var(--text-muted); max-width: 56ch; }
 .call-feedback a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-semibold); }
@@ -750,8 +750,9 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 @media (max-width: 860px) { .wordmark { display: none; } }
 
 /* The launch name gives way before the sign-up button does. */
-.appheader .controls { min-width: 0; flex: 1 1 auto; }
+.appheader .controls { min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .appheader .controls .locpick, .appheader .locpick-btn { min-width: 0; flex: 0 1 auto; }
+@media (min-width: 721px) { .appheader .locpick-btn { max-width: min(240px, 100%); } }
 
 /* High-contrast mode strips fills; these fills are the information. */
 @media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } .wt-bar.low b { forced-color-adjust: auto; } }

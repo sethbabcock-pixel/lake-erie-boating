@@ -1299,7 +1299,7 @@ export default function App() {
       ) : (
       <>
       {/* Sponsor takeover when sold; otherwise nothing sits above the verdict. */}
-      <Takeover adFree={adFree} spotName={activeName}         spot={spot && spot.adHoc && !spot.built ? null : active} region={sponsorRegion} />
+      <Takeover adFree={adFree} callShown={!!data} spot={spot && spot.adHoc && !spot.built ? null : active} region={sponsorRegion} />
 
       <main className="app">
         {auth.user && <EmailNudge auth={auth} />}
