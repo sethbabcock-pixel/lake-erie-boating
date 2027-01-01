@@ -641,7 +641,7 @@ function RightNow({ summary, favorites, skipId, onSelect }) {
             <span className="rightnow-name">{s.name}</span>
             <span className="rightnow-nums">
               <b>{s.windKt ?? "—"}</b> kt{s.dir && s.windKt != null ? ` ${s.dir}` : ""}
-              <b>{s.waveFt ?? "—"}</b> ft
+              <b>{fmtWaves(s.waveFt, s.periodSec)}</b>
             </span>
           </button>
         ))}

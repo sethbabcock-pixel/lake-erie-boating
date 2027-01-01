@@ -7,7 +7,8 @@ Date.now = () => now;
 globalThis.document = { get visibilityState() { return vis; }, addEventListener: (_, f) => { listener = f; }, removeEventListener: () => { listener = null; } };
 globalThis.setInterval = (f) => { timer = f; return 1; };
 globalThis.clearInterval = () => { timer = null; };
-globalThis.fetch = () => new Promise((res, rej) => q.push({ res, rej }));
+const asked = [];
+globalThis.fetch = (url, opts) => (asked.push(opts), 0) || new Promise((res, rej) => q.push({ res, rej }));
 const ok = (r, level, at, skew = 0) => r.res({ ok: true, headers: new Headers({ date: new Date(now - skew).toUTCString() }), json: async () => ({ spots: [{ id: "a", level, windKt: 7, waveFt: 1 }], updatedAt: at && new Date(at).toISOString() }) });
 const tick = () => new Promise((r) => setImmediate(r));
 const t = (name, fn) => { fn(); passed += 1; console.log(`  ✓ ${name}`); };
@@ -48,6 +49,7 @@ for (const [name, skew] of [["3 hours fast", 180 * MIN], ["3 hours slow", -180 *
   now += 10 * MIN; timer(); ok(q.shift(), "GO", now - skew - 125 * MIN, skew); await tick();
   t(`clock ${name}: calls already old on arrival don't show`, () => assert.equal(state[0].level, null));
 }
+t("never takes calls from the browser cache", () => assert.ok(asked.length && asked.every((o) => o?.cache === "no-store")));
 stop();
 t("cleans up", () => { assert.equal(timer, null); assert.equal(listener, null); });
 

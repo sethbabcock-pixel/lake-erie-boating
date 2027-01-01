@@ -6,7 +6,9 @@ const TTL = 120000;
 export function getSummary() {
   if (cache && Date.now() - cache.t < TTL) return cache.p;
   const asked = Date.now();
-  const p = fetch("/marine/conditions?summary")
+  // no-store: a copy replayed from the browser cache (the Back button can, hours
+  // later) keeps its old Date header and would pass for a fresh call.
+  const p = fetch("/marine/conditions?summary", { cache: "no-store" })
     .then(async (r) => [r.ok ? await r.json() : null, r.headers])
     .then(([d, head]) => {
       const list = d && Array.isArray(d.spots) ? d.spots : null;

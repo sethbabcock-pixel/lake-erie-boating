@@ -1337,7 +1337,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "frontend-engineer",
-    "summary": "A launch page loads its call once. A tab left open for hours still shows a full GO panel with an out-of-date note, and the sticky header and Share text carry no age. Predates the redesign. Done when: the page refetches on tab return and on a timer, a call over 2 hours old stops showing as GO in the panel, header and Share, age is measured without trusting the device clock (as src/summary.js does), and forecast review signs off.",
+    "summary": "A launch page loads its call once. A tab left open for hours still shows a full GO panel with an out-of-date note, and the sticky header and Share text carry no age. Predates the redesign. Done when: the page refetches on tab return and on a timer, a call over 2 hours old stops showing as GO in the panel, header and Share, age is measured without trusting the device clock (server headers plus a no-store fetch, as src/summary.js does; a slow clock delays today's stale warnings), and forecast review signs off.",
     "links": [
       "feature:honest-states",
       "pr:139",

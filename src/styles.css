@@ -758,3 +758,7 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 
 /* High-contrast mode strips fills; these fills are the information. */
 @media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } .wt-bar.low b { forced-color-adjust: auto; } }
+
+/* Right now rows: the reading drops to its own line when the name needs the room. */
+.rightnow-chip { flex-wrap: wrap; row-gap: 0; } .rightnow-chip .rightnow-name { flex: 1 1 auto; max-width: calc(100% - 110px); }
+.rightnow-chip .rightnow-nums { margin-left: auto; text-align: right; } .rightnow-chip .rightnow-nums b { font-size: var(--fs-base); }

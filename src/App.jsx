@@ -879,7 +879,7 @@ function HourStrip({ hours, headInBy }) {
               const show = (idx - runStart) % 4 === 0;
               return (
                 <div key={h.time} className={cls(h, `hx-tint-${waveTint(h.waveFt)} hx-wb ${b.start ? "wb-s" : ""} ${b.end ? "wb-e" : ""}`)}
-                  title={`${fmtHour(h.time)} · ${h.waveFt == null ? "no data" : `${h.waveFt} ft`}`}>
+                  title={`${fmtHour(h.time)} · ${h.waveFt == null ? "no data" : fmtWaves(h.waveFt, h.periodSec)}`}>
                   {show ? <b>{h.waveFt == null ? "—" : h.waveFt < 1 ? "<1" : h.waveFt}</b> : null}
                 </div>
               );
