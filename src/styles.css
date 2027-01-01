@@ -736,6 +736,7 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 
 /* ---------- Hazards keep their emphasis ---------- */
 .vp .opill.warn { padding: 5px 10px; background: #FFFFFF; color: #0A1C2B; border-radius: var(--r-sm); }
+.vp:not(.nogo) .opill.bad { padding: 5px 10px; background: #FFFFFF; color: #B4231A; border-radius: var(--r-sm); }
 .wt-bar.low b { bottom: calc(100% + 4px); color: var(--text); }
 .wd-storm { display: block; color: var(--danger-text); }
 .card.wr-bad { border-top: 6px solid var(--nogo); } .card.wr-caution { border-top: 6px solid var(--caution); }

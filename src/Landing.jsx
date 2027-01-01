@@ -96,7 +96,11 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [near, setNear] = useState(null); // { label, pt, list:[{s,mi}], covered, nearest } from geolocation
+  const [found, setNear] = useState(null); // { label, pt, list:[{s,mi}], covered, nearest } from geolocation
+  // Results keep their order but always show the current call, never the one from
+  // when the search ran.
+  const fresh = (r) => r && { ...r, s: (summary || []).find((x) => x.id === r.s.id) || { ...r.s, level: null, windKt: null, waveFt: null } };
+  const near = found && { ...found, list: found.list.map(fresh), nearest: fresh(found.nearest) };
   const ref = useRef(null);
   const ql = q.trim().toLowerCase();
   const loaded = summary != null;

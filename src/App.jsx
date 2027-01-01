@@ -741,9 +741,9 @@ function OutlookPill({ outlook, level }) {
   // A known storm/NO-GO cutoff always shows, even alongside missing wind data.
   const cutoff = outlook.headInBy ? <> · be in by <b>{fmtHour(outlook.headInBy, true)}</b> · {outlook.headInReason || "weather turns"}</> : null;
   if (outlook.noData) return <span className={`opill${cutoff ? " warn" : ""}`}><IconClock /> no wind data this hour{cutoff}</span>;
-  if (outlook.goodHours === 0) return level === "NO-GO"
-    ? <span className="opill bad"><IconNoGo /> not right now</span>
-    : <span className="opill"><IconClock /> no clear window right now</span>;
+  // Zero good hours means this hour's forecast is NO-GO. Under a milder headline
+  // (a live buoy can read calmer than the forecast) say so in full.
+  if (outlook.goodHours === 0) return <span className="opill bad"><IconNoGo /> {level === "NO-GO" ? "not right now" : "this hour is forecast NO-GO"}</span>;
   if (outlook.dataEndsAt)
     return <span className="opill warn"><IconClock /> wind data runs out at <b>{fmtHour(outlook.dataEndsAt, true)}</b>{cutoff || " · check back"}</span>;
   if (outlook.headInBy)
