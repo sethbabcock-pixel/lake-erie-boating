@@ -158,14 +158,15 @@ export function SpotPhoto({ spot, region, name }) {
 // ── Public entry ──────────────────────────────────────────────────────────────
 // spot / region: where this hero sits (a launch id, a REGIONS slug), so a
 // targeted campaign shows on its own pages (see src/sponsor-target.js).
+let resolved = null; // the config once loaded, so a remount never looks like a slow load
 export default function Takeover({ adFree, splash = false, children = null, spot = null, region = null, title = null, subtitle = null, aside = null, callShown = false }) {
-  const [cfg, setCfg] = useState({ hero: DEFAULT_HERO, takeovers: [], gam: { networkCode: "" }, loaded: false });
+  const [cfg, setCfg] = useState(() => resolved || { hero: DEFAULT_HERO, takeovers: [], gam: { networkCode: "" }, loaded: false });
   useEffect(() => {
     let alive = true;
     loadSiteConfig().then((d) => {
-      if (!alive) return;
-      if (d.ok) setCfg({ hero: { ...DEFAULT_HERO, ...(d.hero || {}) }, takeovers: d.takeovers || (d.takeover ? [d.takeover] : []), gam: d.gam || {}, loaded: true });
-      else { const t = activeTakeover(); setCfg((c) => ({ ...c, takeovers: t ? [t] : [], loaded: true })); }
+      if (d.ok) resolved = { hero: { ...DEFAULT_HERO, ...(d.hero || {}) }, takeovers: d.takeovers || (d.takeover ? [d.takeover] : []), gam: d.gam || {}, loaded: true };
+      else { const t = activeTakeover(); resolved = { hero: DEFAULT_HERO, takeovers: t ? [t] : [], gam: { networkCode: "" }, loaded: true }; }
+      if (alive) setCfg(resolved);
     });
     return () => { alive = false; };
   }, []);
@@ -173,8 +174,8 @@ export default function Takeover({ adFree, splash = false, children = null, spot
   // A banner that isn't ready when the call appears is skipped for that launch:
   // it must never push a call the boater is already reading, or take its tap.
   const skip = useRef(null), here = spot || "point";
-  if (!callShown && skip.current !== here) skip.current = null;
-  if (callShown && !splash && !cfg.loaded) skip.current = here;
+  if (!callShown) skip.current = null; // a new launch is loading
+  else if (!splash && !cfg.loaded) skip.current = here;
   const late = !splash && skip.current === here;
 
   // region === undefined means "not known yet": nothing shows until it is.

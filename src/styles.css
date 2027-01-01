@@ -752,7 +752,7 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 /* The launch name gives way before the sign-up button does. */
 .appheader .controls { min-width: 0; flex: 1 1 auto; justify-content: flex-end; }
 .appheader .controls .locpick, .appheader .locpick-btn { min-width: 0; flex: 0 1 auto; }
-@media (min-width: 721px) { .appheader .locpick-btn { max-width: min(240px, 100%); } }
+@media (min-width: 721px) { .appheader .controls .locpick { max-width: 240px; } .appheader .locpick-btn { max-width: min(240px, 100%); } }
 
 /* High-contrast mode strips fills; these fills are the information. */
 @media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } .wt-bar.low b { forced-color-adjust: auto; } }
