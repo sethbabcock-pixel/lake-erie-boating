@@ -26,7 +26,7 @@ flowchart LR
   loop -->|watches| area
 ```
 
-**891 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 110 files and folders, 56 API routes and 30 kinds of stored record.
+**900 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 116 files and folders, 56 API routes and 30 kinds of stored record.
 
 ## Outcomes: why we exist
 
@@ -243,6 +243,10 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `src/units.js` | Wave height wording | Site and launch pages, Verdicts |
 | `src/summary.js` | Shared fetch of today's calls | Site and launch pages, Launches & regions |
 | `src/siteConfig.js` | Loads site settings | Site and launch pages |
+| `src/comfort.js` | Checks readings against a boater's own limits | Site and launch pages, Verdicts |
+| `src/LaunchMap.jsx` | US map of launches and their calls | Site and launch pages, Verdicts |
+| `src/us-map.js` | Places coordinates on the US map | Site and launch pages |
+| `src/us-outline.js` | Generated US outline for the map | Site and launch pages |
 | `src/regions.js` | Regions and their waters | Launches & regions |
 | `src/region-intros.js` | Region page text | Launches & regions, SEO |
 | `src/spot-photos.js` | Launch photos and credits | Launches & regions |
@@ -279,6 +283,8 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `scripts/test-ontology.mjs` | Keeps the ontology true | How we work |
 | `scripts/test-tickets.mjs` | Ticket board tests | Admin console, How we work |
 | `scripts/test-billing.mjs` | Billing, accounts, alerts and verdict tests | Billing, Accounts & auth, Alerts & digest, Verdicts |
+| `scripts/test-summary.mjs` | Tests that old or missing calls and readings never look fine | Site and launch pages, Verdicts |
+| `scripts/build-us-map.mjs` | Generates the US outline | Site and launch pages |
 | `scripts/test-cams.mjs` | Cam list tests | Live cams |
 | `scripts/test-nws.mjs` | NWS check | Verdicts |
 | `scripts/check-feeds.mjs` | Feed health probes | Verdicts, Infrastructure |

@@ -1,113 +1,93 @@
-/* Shared styles for the shouldiboat.com Guides — self-contained editorial
-   pages served as static assets (like /about and /legal). Light theme to match
-   the rest of the static content pages; brand palette (navy / teal / green). */
+/* Static pages (guides, about, legal). Same palette and type as the app; the
+   values mirror src/tokens.css, which these pages can't import. Follows the
+   visitor's system theme. */
 :root {
-  --navy: #004777;
-  --teal: #008BA8;
-  --green: #1B936A;
-  --amber: #9a7212;
-  --red: #c0392b;
-  --ink: #10202E;
-  --body: #27323d;
-  --muted: #50616F;
-  --faint: #8595A1;
-  --bg: #F6F8F4;
-  --surface: #fff;
-  --border: #DCE2DA;
+  --bg: #F4F7F9; --surface: #FFFFFF; --sunk: #E8EEF2; --border: #D3DDE4; --strong: #A9B9C5;
+  --ink: #0A1C2B; --body: #22384A; --muted: #45586A; --link: #005F85;
+  --brand: #0B2E4A; --brand-on: #FFFFFF;
+  --go: #0A6B49; --caution: #FFC629; --nogo: #B4231A;
 }
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  line-height: 1.68;
-  -webkit-font-smoothing: antialiased;
-}
-.wrap { max-width: 760px; margin: 0 auto; padding: 30px 20px 90px; }
-a { color: var(--teal); }
-.home {
-  display: inline-flex; align-items: center; gap: 6px;
-  margin-bottom: 20px; color: var(--teal); text-decoration: none;
-  font-weight: 600; font-size: 14px;
-}
-.home:hover { text-decoration: underline; }
-.crumbs { font-size: 13px; color: var(--faint); margin-bottom: 14px; }
-.crumbs a { color: var(--muted); text-decoration: none; }
-.crumbs a:hover { text-decoration: underline; }
-
-h1 { font-size: 2.05rem; color: var(--navy); margin: 0 0 8px; letter-spacing: -0.02em; line-height: 1.15; }
-.lede { color: var(--muted); font-size: 1.12rem; margin: 0 0 26px; line-height: 1.5; }
-.meta-line { color: var(--faint); font-size: .85rem; margin: -14px 0 26px; }
-
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 28px 30px; }
-article h2 { font-size: 1.35rem; color: var(--navy); margin: 32px 0 8px; letter-spacing: -0.01em; }
-article h3 { font-size: 1.05rem; color: var(--ink); margin: 22px 0 6px; }
-article h2:first-child { margin-top: 4px; }
-p, li { color: var(--body); font-size: 1rem; }
-ul, ol { padding-left: 22px; }
-li { margin: 5px 0; }
-strong { color: var(--ink); }
-
-.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .8rem; white-space: nowrap; }
-.go { background: rgba(27,147,106,.14); color: var(--green); }
-.cau { background: rgba(169,131,28,.16); color: var(--amber); }
-.nogo { background: rgba(192,57,43,.14); color: var(--red); }
-
-.callout {
-  background: #EEF6F8; border: 1px solid #CDE6EC; border-left: 4px solid var(--teal);
-  border-radius: 10px; padding: 14px 18px; margin: 20px 0;
-}
-.callout.warn { background: #FBF3E0; border-color: #EBD7A8; border-left-color: var(--amber); }
-.callout.warn strong { color: #7a560f; }
-.callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
-.callout p:first-child { margin-top: 0; }
-
-table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: .95rem; }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); }
-th { color: var(--navy); font-weight: 700; }
-.tblwrap { overflow-x: auto; }
-
-/* Guides hub cards */
-.guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; margin: 22px 0; }
-.guide-card {
-  display: block; background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 18px 20px; text-decoration: none; color: inherit;
-  transition: border-color .15s, transform .15s;
-}
-.guide-card:hover { border-color: var(--teal); transform: translateY(-2px); }
-.guide-card h3 { margin: 0 0 5px; color: var(--navy); font-size: 1.08rem; }
-.guide-card p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.5; }
-
-.next { margin-top: 30px; border-top: 1px solid var(--border); padding-top: 22px; }
-.next h2 { font-size: 1.05rem; color: var(--ink); margin: 0 0 12px; }
-.next ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.next a { font-weight: 600; text-decoration: none; }
-.next a:hover { text-decoration: underline; }
-
-footer { color: var(--faint); font-size: .82rem; margin-top: 30px; line-height: 1.7; }
-footer a { color: var(--muted); }
-.disclaimer { color: var(--muted); font-size: .85rem; margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border); }
-
-/* In-article ad (guide-ad.js): label hidden until Google fills the unit. */
-.guide-ad { margin: 28px 0; text-align: center; }
-.guide-ad.pending .guide-adlabel { visibility: hidden; }
-.guide-adlabel { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #8595a1; margin-bottom: 4px; }
-.byline { color: var(--muted); font-size: .88rem; margin: -6px 0 14px; }
-
-/* Dark mode — follows the visitor's system setting (prefers-color-scheme). */
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --navy: #8FD3EA; --teal: #4AC6E0; --green: #33CC99; --amber: #E3C04A; --red: #F08A76;
-    --ink: #EAF2F8; --body: #C9D8E4; --muted: #9FB6C9; --faint: #8AA2B7;
-    --bg: #07182B; --surface: #0F2942; --border: #1F405F;
+    --bg: #071521; --surface: #0D2131; --sunk: #11293C; --border: #1F3A50; --strong: #3A5A73;
+    --ink: #EDF4F8; --body: #CFDDE7; --muted: #A9BECD; --link: #7ACDEC;
+    --brand: #D9EAF4; --brand-on: #071521;
   }
-  .go { background: rgba(51,204,153,.16); }
-  .cau { background: rgba(227,192,74,.16); }
-  .nogo { background: rgba(240,138,118,.16); }
-  .callout { background: #0C2A40; border-color: #1F405F; }
-  .callout.warn { background: #2A2410; border-color: #5A4A1A; border-left-color: var(--amber); }
-  .callout.warn strong { color: #E3C04A; }
-  .guide-adlabel { color: #8AA2B7; }
 }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.62; -webkit-font-smoothing: antialiased; }
+a { color: var(--link); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+/* Site header: same bar as the app */
+.site { background: var(--surface); border-bottom: 1px solid var(--border); }
+.site-in { max-width: 1320px; min-height: 64px; margin: 0 auto; padding: 0 clamp(16px, 3.5vw, 40px); display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.site-brand { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; font-size: 1.1875rem; font-weight: 800; font-stretch: 112%; letter-spacing: -0.02em; white-space: nowrap; }
+.site-brand img { display: block; height: 30px; width: auto; }
+.site nav { display: flex; align-items: center; gap: 8px; }
+.site nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink); text-decoration: none; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
+.site nav a:hover { text-decoration: underline; }
+.site nav .site-go { padding: 0 16px; background: var(--brand); color: var(--brand-on); border-radius: 4px; font-weight: 700; }
+@media (max-width: 350px) { .site-brand img { height: 24px; } }
+@media (max-width: 560px) { .site-brand span { display: none; } .site-in { gap: 8px; } .site nav { gap: 0; } .site nav a { padding: 0 10px; } .site nav .site-go { padding: 0 12px; } }
+
+.wrap { max-width: 1000px; margin: 0 auto; padding: clamp(24px, 4vw, 48px) clamp(16px, 3.5vw, 40px) 80px; }
+.home { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; font-size: .9375rem; text-decoration: none; }
+.home:hover, .crumbs a:hover, .next a:hover { text-decoration: underline; }
+.crumbs { font-size: .875rem; color: var(--muted); margin-bottom: 20px; }
+.crumbs a { display: inline-block; padding: 6px 0; color: var(--muted); text-decoration: none; }
+
+h1, h2, h3 { color: var(--ink); text-wrap: balance; }
+h1 { margin: 0 0 16px; max-width: 20ch; font-size: clamp(2.25rem, 5.4vw, 3.75rem); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+.lede, .tag { max-width: 60ch; margin: 0 0 32px; color: var(--body); font-size: 1.25rem; line-height: 1.48; }
+.meta-line, .updated, .byline { color: var(--muted); font-size: .875rem; }
+.byline, .meta-line { margin: 0 0 16px; } .updated { margin-bottom: 18px; }
+
+/* The reading column: open, ruled sections instead of a card */
+.card > p, .card > ul, .card > ol, .card > h3, .next, .disclaimer { max-width: 68ch; }
+.card h2 { margin: 44px 0 12px; padding-top: 16px; border-top: 2px solid var(--ink); font-size: 1.5rem; font-weight: 800; letter-spacing: -0.015em; line-height: 1.2; }
+.card h3 { margin: 26px 0 6px; font-size: 1.125rem; font-weight: 700; line-height: 1.3; }
+p, li { color: var(--body); font-size: 1.0625rem; }
+ul, ol { padding-left: 22px; } li { margin: 6px 0; } strong { color: var(--ink); }
+
+/* Verdict words: the same solid signals the app uses */
+.pill { display: inline-block; padding: 3px 10px; border-radius: 3px; font-weight: 800; font-size: .8125rem; font-stretch: 88%; line-height: 1.4; white-space: nowrap; }
+.go { background: var(--go); color: #FFFFFF; } .cau { background: var(--caution); color: #1B1400; } .nogo { background: var(--nogo); color: #FFFFFF; }
+
+.callout, .note { margin: 24px 0; padding: 16px 20px; max-width: 76ch; background: var(--sunk); border-left: 6px solid var(--link); color: var(--body); }
+.callout.warn, .note { border-left-color: var(--caution); }
+.callout > :first-child { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+
+table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 1rem; }
+th, td { padding: 12px 16px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); color: var(--body); }
+th { color: var(--ink); font-weight: 700; border-bottom: 2px solid var(--ink); }
+.tblwrap { overflow-x: auto; }
+@media (max-width: 480px) { th, td { padding-right: 10px; } table { font-size: .9375rem; } }
+
+/* Guides hub */
+.guide-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 0 32px; margin: 16px 0; }
+.guide-card { display: block; padding: 16px 0 20px; border-top: 1px solid var(--border); color: inherit; text-decoration: none; }
+.guide-card h3 { margin: 0 0 4px; color: var(--link); font-size: 1.1875rem; font-weight: 700; line-height: 1.25; }
+.guide-card:hover h3 { text-decoration: underline; }
+.guide-card p { margin: 0; color: var(--muted); font-size: .9375rem; line-height: 1.5; }
+
+.next { margin-top: 48px; padding-top: 16px; border-top: 2px solid var(--ink); }
+.next h2 { margin: 0 0 8px; padding: 0; border: 0; font-size: 1.1875rem; font-weight: 800; }
+.next ul { list-style: none; margin: 0; padding: 0; } .next li { margin: 0; border-top: 1px solid var(--border); }
+.next a { display: flex; align-items: center; min-height: 48px; font-weight: 600; text-decoration: none; }
+
+/* Legal tabs */
+.nav { display: flex; flex-wrap: wrap; gap: 0 24px; margin: 20px 0 24px; border-bottom: 1px solid var(--border); }
+.nav a { display: inline-flex; align-items: center; min-height: 48px; color: var(--muted); font-size: .9375rem; font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; cursor: pointer; }
+.nav a.active { color: var(--ink); font-weight: 800; border-bottom-color: var(--ink); }
+section.tab { display: none; scroll-margin-top: 100vh; } section.tab.active { display: block; }
+section.tab h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+
+footer, .disclaimer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; line-height: 1.7; }
+footer a { display: inline-block; padding: 6px 0; color: var(--muted); }
+
+/* In-article ad (guide-ad.js): label hidden until Google fills the unit. */
+.guide-ad { margin: 32px 0; text-align: center; }
+.guide-ad.pending .guide-adlabel { visibility: hidden; }
+.guide-adlabel { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }

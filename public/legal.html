@@ -6,33 +6,10 @@
   <title>Legal — shouldiboat.com</title>
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://shouldiboat.com/legal" />
-  <style>
-    :root { --navy:#004777; --teal:#008BA8; --ink:#10202E; --muted:#50616F; --faint:#8595A1; --bg:#F6F8F4; --surface:#fff; --border:#DCE2DA; }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; line-height:1.65; }
-    .wrap { max-width:800px; margin:0 auto; padding:36px 20px 90px; }
-    a { color:var(--teal); }
-    .home { display:inline-block; margin-bottom:18px; color:var(--teal); text-decoration:none; font-weight:600; font-size:14px; }
-    h1 { font-size:1.9rem; color:var(--navy); margin:0 0 6px; letter-spacing:-0.02em; }
-    .nav { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--border); margin:20px 0 26px; }
-    .nav a { padding:10px 16px; font-size:14px; font-weight:600; color:var(--muted); text-decoration:none; border-bottom:2px solid transparent; cursor:pointer; }
-    .nav a.active { color:var(--navy); border-bottom-color:var(--teal); }
-    section.tab { display:none; }
-    section.tab.active { display:block; }
-    .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:26px 28px; }
-    h2 { font-size:1.3rem; color:var(--navy); margin:0 0 4px; }
-    h3 { font-size:1rem; color:var(--ink); margin:22px 0 6px; }
-    .updated { color:var(--faint); font-size:.85rem; margin-bottom:18px; }
-    p, li { color:#27323d; font-size:.95rem; }
-    ul { padding-left:20px; }
-    .note { background:#FBF3E0; border:1px solid #EBD7A8; color:#7a560f; border-radius:10px; padding:12px 14px; font-size:.9rem; }
-    footer { color:var(--faint); font-size:.82rem; margin-top:24px; }
-    @media (prefers-color-scheme: dark) {
-      :root { color-scheme:dark; --navy:#8FD3EA; --teal:#4AC6E0; --ink:#EAF2F8; --muted:#9FB6C9; --faint:#8AA2B7; --bg:#07182B; --surface:#0F2942; --border:#1F405F; }
-      p, li { color:#C9D8E4; }
-      .note { background:#2A2410; border-color:#5A4A1A; color:#E3C04A; }
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/guides/guides.css" />
   <!-- Google AdSense — site review + ad serving. Consent Mode v2 default (denied
        unless the visitor accepted on the main app) runs before the ad library. -->
   <script>
@@ -48,8 +25,11 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9213366013949616" crossorigin="anonymous"></script>
 </head>
 <body>
+  <header class="site"><div class="site-in">
+    <a class="site-brand" href="/" aria-label="shouldiboat.com home"><picture><source srcset="/boat-mark-white.png" media="(prefers-color-scheme: dark)" /><img src="/boat-mark.png" width="248" height="82" alt="" /></picture><span>Should I Boat</span></a>
+    <nav aria-label="Site"><a href="/guides/">Guides</a><a class="site-go" href="/">Check conditions</a></nav>
+  </div></header>
   <div class="wrap">
-    <a class="home" href="/">← Back to shouldiboat.com</a>
     <h1>Legal</h1>
     <nav class="nav">
       <a data-tab="terms">Terms of Use</a>

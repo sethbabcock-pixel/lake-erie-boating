@@ -303,7 +303,7 @@ select.adm-input { padding-right: 28px; }
 /* Per-region hero photos */
 .adm-regionheroes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); }
 .adm-regionhero { display: flex; flex-direction: column; gap: var(--s2); }
-.adm-regionhero-img { position: relative; aspect-ratio: 2 / 1; border-radius: var(--r-md); background-size: cover; background-position: center;
+.adm-regionhero-img { background-color: var(--nodata); position: relative; aspect-ratio: 2 / 1; border-radius: var(--r-md); background-size: cover; background-position: center;
   border: 1px solid var(--border); overflow: hidden; }
 .adm-regionhero-img span { position: absolute; left: 10px; bottom: 8px; color: #fff; font-weight: var(--fw-bold); font-size: var(--fs-sm); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
 .adm-regionhero-img em { position: absolute; right: 8px; top: 8px; font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: var(--r-pill);

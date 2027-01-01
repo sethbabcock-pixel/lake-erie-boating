@@ -9,7 +9,7 @@ const blankCampaign = () => ({
   id: "", sponsor: "", start: todayISO(), end: todayISO(),
   eyebrow: "Today's forecast brought to you by", headline: "", sub: "",
   cta: "Learn more", href: "", logo: "", bgImage: "",
-  bg: "#304CB2", fg: "#ffffff", accent: "#f9b612", accentFg: "#11151c", hideForAdFree: false,
+  bg: "#304CB2", fg: "#ffffff", accent: "#ffffff", accentFg: "#11151c", hideForAdFree: false,
   regions: [], spots: [],
 });
 
@@ -287,9 +287,9 @@ export default function SponsorsPage({ cfg, setCfg }) {
   );
 }
 
-// Per-launch header photos: the bundled default (src/spot-photos.js) or an
+// Per-launch photos (the About section of a launch page): the bundled default (src/spot-photos.js) or an
 // upload that overrides it. A launch with neither shows its region's photo,
-// else a plain title band.
+// else no photo.
 function LaunchPhotos({ h, set }) {
   const launches = useLaunches();
   const [q, setQ] = useState("");
@@ -300,7 +300,7 @@ function LaunchPhotos({ h, set }) {
     .filter((l) => only === "all" || !(own[l.id] || SPOT_PHOTOS[l.id]));
   const missing = launches.filter((l) => !(own[l.id] || SPOT_PHOTOS[l.id])).length;
   return (
-    <Panel title="Photo by launch" sub={`The picture behind each launch page's title. Bundled photos are freely licensed (credited on the photo); upload to replace one. ${missing} of ${launches.length} launches have no photo and show a plain title.`}>
+    <Panel title="Photo by launch" sub={`Shown in the About section of each launch page. Bundled photos are freely licensed (credited under the photo); upload to replace one. ${missing} of ${launches.length} launches have no photo.`}>
       <div className="adm-launchphoto-bar">
         <input className="adm-input" placeholder="Filter launches…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="adm-input" value={only} onChange={(e) => setOnly(e.target.value)}>
@@ -338,37 +338,22 @@ export function HomepagePage({ cfg, setCfg }) {
   const set = (k, v) => setCfg((c) => ({ ...c, hero: { ...c.hero, [k]: v } }));
   return (
     <>
-      <PageHead title="Homepage hero" sub="The banner at the top of the homepage, region pages and spot pages whenever no sponsor is running." />
-      <div className="adm-grid2 wide-left">
-        <Panel title="Content">
-          <div className="adm-form">
-            <Field label="Headline" hint="{spot} inserts the spot name" wide><input className="adm-input" value={h.headline} onChange={(e) => set("headline", e.target.value)} /></Field>
-            <Field label="Subtext" hint="shown when there's no live verdict" wide><input className="adm-input" value={h.sub} onChange={(e) => set("sub", e.target.value)} /></Field>
-            <div className="wide"><UploadField label="Background image" hint="wide landscape; text sits on the darker left side" value={h.image} onChange={(v) => set("image", v)} /></div>
-            <div className="wide"><UploadField label="Background video" hint="optional muted loop, ≤12 MB; the image is its poster" value={h.video} onChange={(v) => set("video", v)} kind="video" /></div>
-            <div className="wide"><Switch checked={h.showVerdict} onChange={(v) => set("showVerdict", v)} label="Show the live GO / CAUTION / NO-GO badge in the hero" /></div>
-          </div>
-        </Panel>
-        <Panel title="Preview">
-          <div className="adm-preview house" style={{ backgroundImage: `linear-gradient(90deg, rgba(5,20,38,.85), rgba(5,20,38,.2)), url(${h.image})` }}>
-            <div className="adm-preview-text">
-              <strong>{(h.headline || "").replace("{spot}", " at Port Clinton")}</strong>
-              {h.showVerdict ? <span><b className="adm-go">GO</b> right now</span> : h.sub && <span>{h.sub}</span>}
-            </div>
-          </div>
-          <p className="adm-muted">Approximate. <a href="/spot/port-clinton" target="_blank" rel="noopener">Open a spot page</a> after saving to see it for real.</p>
-        </Panel>
-      </div>
-      <Panel title="Photo by region" sub="Give each region its own hero photo so Florida pages don't show a Great Lakes scene. Blank uses the main image, except warm-water regions, which use a coastal illustration until you upload a photo.">
+      <PageHead title="Homepage & photos" sub="The homepage headline, and the launch photos shown in the About section of each launch page." />
+      <Panel title="Homepage headline" sub="Sits beside the live launch map.">
+        <div className="adm-form">
+          <Field label="Headline" hint="{spot} is removed on the homepage" wide><input className="adm-input" value={h.headline} onChange={(e) => set("headline", e.target.value)} /></Field>
+          <Field label="Subtext" hint="blank uses the built-in line" wide><input className="adm-input" value={h.sub} onChange={(e) => set("sub", e.target.value)} /></Field>
+        </div>
+      </Panel>
+      <Panel title="Photo by region" sub="Shown in the About section of a launch page that has no photo of its own. Blank shows no photo.">
         <div className="adm-regionheroes">
           {REGIONS.map((r) => {
             const v = (h.regions || {})[r.slug] || "";
-            const shown = v || (r.warm ? "/hero-coast.svg" : h.image);
             return (
               <div className="adm-regionhero" key={r.slug}>
-                <div className="adm-regionhero-img" style={{ backgroundImage: `url(${JSON.stringify(shown)})` }}>
+                <div className="adm-regionhero-img" style={v ? { backgroundImage: `url(${JSON.stringify(v)})` } : undefined}>
                   <span>{r.title}</span>
-                  {!v && <em>{r.warm ? "coastal default" : "main image"}</em>}
+                  {!v && <em>no photo</em>}
                 </div>
                 <UploadField label={r.title} value={v} onChange={(x) => set("regions", { ...(h.regions || {}), [r.slug]: x })} />
               </div>

@@ -5,7 +5,7 @@
 // Each must show the water at or near that launch. The credit line renders on
 // the photo, which is what the BY / BY-SA licenses require.
 //
-// The admin can override any spot with an upload (Admin → Homepage hero →
+// The admin can override any spot with an upload (Admin → Homepage & photos →
 // Photo by launch), stored in site config as hero.spots[id].
 //
 // Shape: id: { src, title, credit, license, licenseUrl, source }
@@ -151,7 +151,7 @@ export const SPOT_PHOTOS = {
 
 // The photo for a launch page: the admin's upload for that launch, else the
 // bundled photo, else the admin's photo for the launch's region. null = none
-// (the page shows a plain title band; never another place's photo).
+// (the page shows no photo; never another place's).
 export function spotPhoto(hero, spotId, regionSlug) {
   const up = hero && hero.spots && spotId && hero.spots[spotId];
   if (up) return { src: up, credit: "", license: "", source: "" };

@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useRef } from "react";
 import Takeover from "./Takeover.jsx";
+import LaunchMap from "./LaunchMap.jsx";
 import { IconStar, IconPin, IconWave, IconCheck, IconAlert } from "./icons.jsx";
 import VerdictMark from "./VerdictMark.jsx";
 import { scrollBehavior } from "./motion.js";
 import { fmtWaves } from "./units.js";
 import { AdSlot } from "./monetize.jsx";
-import { getSummary } from "./summary.js";
+import { watchSummary } from "./summary.js";
+import { checkComfort } from "./comfort.js";
 import { REGION_INTROS } from "./region-intros.js";
 import { LAKE_ORDER, NEAR_METROS, seasonalRegions, seasonalLakeOrder, regionBySlug, regionGuides } from "./regions.js";
 
@@ -56,13 +58,15 @@ const LEVEL_RANK = { GO: 0, CAUTION: 1, "NO-GO": 2 };
 const byVerdictThenDistance = (a, b) =>
   (LEVEL_RANK[a.s.level] ?? 3) - (LEVEL_RANK[b.s.level] ?? 3) || a.mi - b.mi;
 
+// Counts are out of every launch, and always own up to the ones with no call.
+const noCall = (n) => (n ? `, ${n} ${n === 1 ? "has" : "have"} no current call` : "");
+
 // Compare a spot's live numbers against a signed-in boater's comfort limits.
 const comfortFlag = (prefs, s) => {
-  if (!prefs || (prefs.maxWaveFt == null && prefs.maxWindKt == null)) return null;
-  const over = [];
-  if (prefs.maxWaveFt != null && s.waveFt != null && s.waveFt > prefs.maxWaveFt) over.push("waves");
-  if (prefs.maxWindKt != null && s.windKt != null && s.windKt > prefs.maxWindKt) over.push("wind");
-  return over.length ? { ok: false, text: `Over your ${over.join(" & ")} limit` } : { ok: true, text: "Within your limits" };
+  const c = checkComfort(prefs, s.windKt, s.waveFt);
+  if (!c) return null;
+  if (c.state === "unknown") return { state: "unknown", text: `Can't check your limits: no ${c.missing.join(" or ")} reading` };
+  return c.state === "over" ? { state: "over", text: `Over your ${c.over.join(" & ")} limit` } : { state: "ok", text: "Within your limits" };
 };
 
 // The boater's "home" port: first starred port, else the last spot they opened.
@@ -76,8 +80,8 @@ function LocCard({ s, onSelect }) {
   return (
     <button className="loc-card" onClick={() => onSelect(s.id)}>
       <div className="loc-card-top">
-        <span className="loc-name">{s.name}</span>
         <StatusChip level={s.level} />
+        <span className="loc-name">{s.name}</span>
       </div>
       <div className="loc-card-meta">
         {s.windKt != null ? <>{s.windKt} kt{s.dir ? ` ${s.dir}` : ""}</> : "—"} · {fmtWaves(s.waveFt, s.periodSec)}
@@ -95,7 +99,11 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
   const [focused, setFocused] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [near, setNear] = useState(null); // { label, pt, list:[{s,mi}], covered, nearest } from geolocation
+  const [found, setNear] = useState(null); // { label, pt, list:[{s,mi}], covered, nearest } from geolocation
+  // Results keep their order but always show the current call, never the one from
+  // when the search ran.
+  const fresh = (r) => r && { ...r, s: (summary || []).find((x) => x.id === r.s.id) || { ...r.s, level: null, windKt: null, waveFt: null } };
+  const near = found && { ...found, list: found.list.map(fresh), nearest: fresh(found.nearest) };
   const ref = useRef(null);
   const ql = q.trim().toLowerCase();
   const loaded = summary != null;
@@ -185,6 +193,7 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
       </form>
       <div className="splash-quick">
         <button type="button" className="splash-near" onClick={useMyLocation} disabled={busy}><IconPin /> Near me</button>
+        <a className="splash-near" href="#all-locations">Browse all launches</a>
         {home && (
           <button type="button" className="splash-home" onClick={() => onSelect(home.id)} title={`Open ${home.name}`}>
             <StatusChip level={home.level} />
@@ -278,7 +287,6 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
         </div>
       )}
 
-      <a className="splash-scroll" href="#all-locations">Browse all covered locations ↓</a>
     </div>
   );
 }
@@ -492,13 +500,13 @@ function NearCard({ s, mi, prefs, onSelect }) {
   const flag = comfortFlag(prefs, s);
   return (
     <button className="loc-card" onClick={() => onSelect(s.id)}>
-      <div className="loc-card-top"><span className="loc-name">{s.name}</span><StatusChip level={s.level} /></div>
+      <div className="loc-card-top"><StatusChip level={s.level} /><span className="loc-name">{s.name}</span></div>
       <div className="near-dist">{fmtDist(mi)}</div>
       <div className="loc-card-meta">
         {s.windKt != null ? <>{s.windKt} kt{s.dir ? ` ${s.dir}` : ""}</> : "—"}
         {s.waveFt != null ? <> · {fmtWaves(s.waveFt, s.periodSec)}</> : null}
       </div>
-      {flag && <div className={`nearflag ${flag.ok ? "ok" : "over"}`}>{flag.ok ? <IconCheck /> : <IconAlert />} {flag.text}</div>}
+      {flag && <div className={`nearflag ${flag.state}`}>{flag.state === "ok" ? <IconCheck /> : flag.state === "over" ? <IconAlert /> : null} {flag.text}</div>}
     </button>
   );
 }
@@ -520,7 +528,7 @@ function NearYou({ summary, pt, prefs, onSelect, heading, limit = 6, radius = CO
   const n = reachable.length;
   const nogo = reachable.filter((r) => r.s.level === "NO-GO").length;
   const answer = !top || !top.s.level ? null
-    : go ? <><b>{go} of {n}</b> launches near {label} {go === 1 ? "is" : "are"} GO right now. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
+    : go ? <><b>{go} of {n}</b> launches near {label} {go === 1 ? "is" : "are"} GO right now{noCall(reachable.filter((r) => !r.s.level).length)}. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
     : top.s.level === "CAUTION" ? <>No GO launches near {label} right now. The calmest is <b>{top.s.name}</b> at CAUTION, {fmtDrive(top.mi)} away.</>
     : nogo === n ? <><b>Stay in today:</b> {n === 1 ? "the launch" : `all ${n} launches`} near {label} {n === 1 ? "is" : "are"} NO-GO right now. Check the week ahead on each launch for a better day.</>
     : <><b>Stay in today:</b> {nogo} of {n} launches near {label} {nogo === 1 ? "is" : "are"} NO-GO right now and the rest have no reading. Check the week ahead on each launch for a better day.</>;
@@ -549,7 +557,7 @@ function NearbyCities({ onCity, summary, current }) {
     if (!summary || !summary.length) return null;
     const near = rankSpots(summary, m, 8, METRO_MI); // exactly the city page's list
     if (!near.length) return null;
-    return { go: near.filter((r) => r.s.level === "GO").length, n: near.length, closest: near[0].mi };
+    return { go: near.filter((r) => r.s.level === "GO").length, n: near.length, known: near.filter((r) => r.s.level).length, closest: near[0].mi };
   };
   const groups = seasonalRegions().map((r) => ({ r, cities: NEAR_METROS.filter((m) => m.region === r.slug) })).filter((g) => g.cities.length);
   return (
@@ -568,7 +576,7 @@ function NearbyCities({ onCity, summary, current }) {
                   onClick={(e) => { if (onCity) { e.preventDefault(); onCity(m.slug); } }}>
                   <span className="nearcity-name">{m.name}</span>
                   <span className="nearcity-meta">
-                    {sn ? <><b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b> · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
+                    {sn ? <>{sn.known ? <><b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b>{sn.known < sn.n ? `, ${sn.n - sn.known} no data` : ""}</> : "no current calls"} · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
                   </span>
                 </a>
               );
@@ -615,7 +623,7 @@ function GuidesTeaser() {
 // "Right now" strip: live verdict chips for the boater's starred ports,
 // topped up with a few popular launches. Reads only the directory summary the
 // page already loads; a spot without a live level shows "No data", never a default.
-const POPULAR_IDS = ["cleveland", "chicago", "tampa-bay", "san-diego", "galveston"];
+const POPULAR_IDS = ["cleveland", "chicago", "tampa-bay", "san-diego", "galveston", "middle-river"];
 function RightNow({ summary, favorites, skipId, onSelect }) {
   if (!summary || !summary.length) return null;
   const byId = new Map(summary.map((s) => [s.id, s]));
@@ -623,7 +631,7 @@ function RightNow({ summary, favorites, skipId, onSelect }) {
   const add = (id) => { if (id && id !== skipId && byId.has(id) && !ids.includes(id)) ids.push(id); };
   (favorites || []).forEach(add);
   const mine = Math.min(ids.length, 3);
-  POPULAR_IDS.forEach((id) => { if (ids.length < mine + 3) add(id); });
+  POPULAR_IDS.forEach((id) => { if (ids.length < Math.max(6, mine + 3)) add(id); });
   const chips = ids.slice(0, 6).map((id) => byId.get(id));
   if (!chips.length) return null;
   return (
@@ -632,8 +640,12 @@ function RightNow({ summary, favorites, skipId, onSelect }) {
       <div className="rightnow-row">
         {chips.map((s) => (
           <button key={s.id} type="button" className="rightnow-chip" onClick={() => onSelect(s.id)}>
+            <StatusChip level={s.level} />
             <span className="rightnow-name">{s.name}</span>
-            {s.level ? <StatusChip level={s.level} /> : <span className="loc-status unknown">No data</span>}
+            <span className="rightnow-nums">
+              <b>{s.windKt ?? "—"}</b> kt{s.dir && s.windKt != null ? ` ${s.dir}` : ""}
+              <b>{fmtWaves(s.waveFt, s.periodSec)}</b>
+            </span>
           </button>
         ))}
       </div>
@@ -671,11 +683,7 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
   const deepLake = lakeParam();
   // A city page focuses the directory (and any regional sponsor) on its region.
   const dirRegion = region || (metro ? regionBySlug(metro.region) : null);
-  useEffect(() => {
-    let alive = true;
-    getSummary().then((list) => { if (alive) setSummary(list); });
-    return () => { alive = false; };
-  }, []);
+  useEffect(() => watchSummary(setSummary), []);
   // A region page (/greatlakes, /florida…) leads with its own subject and live
   // tally, then its ports directly under the hero: that's what a search for
   // "Great Lakes boating conditions" came for, and what a regional sponsor buys.
@@ -683,7 +691,9 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
   const regionTally = regionPage && summary ? (() => {
     const mine = summary.filter((s) => (regionPage.lakes || []).includes(s.lake || "Lake Erie"));
     const go = mine.filter((s) => s.level === "GO").length;
-    return mine.length ? `${go} of ${mine.length} ${mine.length === 1 ? "launch is" : "launches are"} GO right now. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
+    const known = mine.filter((s) => s.level).length;
+    if (mine.length && !known) return "No current calls for these launches. Open one to check it.";
+    return mine.length ? `${go} of ${mine.length} ${mine.length === 1 ? "launch is" : "launches are"} GO right now${noCall(mine.length - known)}. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
   })() : null;
   const directory = <RegionDirectory summary={summary} q="" onSelect={onSelect} deepLake={dirRegion ? null : deepLake} region={dirRegion} onRegion={onRegion} />;
   return (
@@ -691,7 +701,8 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
       <Takeover splash adFree={adFree} signedIn={signedIn} onJoin={onJoin} region={dirRegion ? dirRegion.slug : null}
         title={metro ? `Boating near ${metro.name}` : regionPage ? `Should I boat ${regionPhrase(regionPage)} today?` : null}
         subtitle={metro ? "The closest launches, best conditions first, with a live GO / CAUTION / NO-GO call from NOAA for each."
-          : regionPage ? (regionTally || regionPage.blurb) : null}>
+          : regionPage ? (regionTally || regionPage.blurb) : null}
+        aside={<LaunchMap summary={summary} lakes={dirRegion ? dirRegion.lakes : null} label={dirRegion ? dirRegion.title : "the US"} onSelect={onSelect} />}>
         <SplashSearch summary={summary} favorites={favorites}
           onSelect={onSelect} onPreview={onPreview} onRequest={openRequest} onLocate={rememberPt}
           refPt={nearPt && nearPt.lat != null && nearPt.lon != null ? nearPt : null} />
@@ -705,15 +716,6 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         {regionPage && directory}
         {regionPage && <RegionIntro region={regionPage} />}
         {!metro && !regionPage && <RightNow summary={summary} favorites={favorites} skipId={homeIdFor(favorites)} onSelect={onSelect} />}
-        {onJoin && (
-          <div className="joinstrip">
-            <span><b>Every verdict, forecast and cam here is free.</b> A free account adds <IconStar filled /> saved ports, your ports' verdict by email at 6am, and NO-GO alerts.</span>
-            <div className="joinstrip-actions">
-              <button className="cbtn" onClick={onJoin}>Create free account</button>
-              {onSignIn && <button className="linklike joinstrip-signin" onClick={onSignIn}>Already have an account? Sign in</button>}
-            </div>
-          </div>
-        )}
         {signedIn && (favorites || []).length === 0 && (
           <div className="joinstrip fav-nudge">
             <span><b><IconStar filled /> Star your home port</b> and it'll be front and center here, and in your morning verdict email. Tap any port below, then hit the star.</span>
@@ -723,6 +725,15 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         {!metro && <NearYou summary={summary} pt={nearPt} prefs={prefs} onSelect={onSelect} />}
         {signedIn && <MyPorts summary={summary} favorites={favorites} onSelect={onSelect} />}
         {!regionPage && directory}
+        {onJoin && (
+          <div className="joinstrip">
+            <span><b>Every verdict, forecast and cam here is free.</b> A free account adds <IconStar filled /> saved ports, your ports' verdict by email at 6am, and NO-GO alerts.</span>
+            <div className="joinstrip-actions">
+              <button className="cbtn" onClick={onJoin}>Create free account</button>
+              {onSignIn && <button className="linklike joinstrip-signin" onClick={onSignIn}>Already have an account? Sign in</button>}
+            </div>
+          </div>
+        )}
         {/* Ads sit after real content (the directory, then the guides), never
             above it — AdSense's "ads on screens without publisher content". */}
         {showAds && <AdSlot name="landingTop" />}
@@ -731,7 +742,7 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         <RequestLocation userEmail={userEmail} openToken={reqToken} prefill={reqPrefill} />
         <NearbyCities onCity={onCity} summary={summary} current={metro ? metro.slug : null} />
         <footer className="meta">
-          Live data from NOAA/NWS &amp; NDBC buoys, maps by Windy. A planning aid, not an official forecast or a navigation tool.
+          Live data from NOAA/NWS &amp; NDBC buoys, maps by Windy. A planning aid, not an official forecast or a navigation tool. GO / CAUTION / NO-GO is not a guarantee of safety; the decision to go is yours.
           <div className="footlinks">
             <a href="/guides/" target="_blank" rel="noopener">Guides</a>
             <a href="/about" target="_blank" rel="noopener">About</a>

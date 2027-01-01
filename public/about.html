@@ -7,32 +7,10 @@
   <meta name="description" content="What shouldiboat.com is, who it's for, how the GO/CAUTION/NO-GO call is made, and the live data behind it." />
   <meta name="robots" content="index,follow" />
   <link rel="canonical" href="https://shouldiboat.com/about" />
-  <style>
-    :root { --navy:#004777; --teal:#008BA8; --green:#1B936A; --ink:#10202E; --muted:#50616F; --bg:#F6F8F4; --border:#DCE2DA; }
-    * { box-sizing: border-box; }
-    body { margin:0; background:var(--bg); color:var(--ink); font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; line-height:1.6; }
-    .wrap { max-width:760px; margin:0 auto; padding:40px 20px 80px; }
-    a { color:var(--teal); }
-    h1 { font-size:2rem; color:var(--navy); margin:0 0 4px; letter-spacing:-0.02em; }
-    .tag { color:var(--muted); font-size:1rem; margin-bottom:28px; }
-    h2 { font-size:1.15rem; color:var(--navy); margin:28px 0 8px; }
-    p, li { color:#27323d; }
-    .home { display:inline-block; margin-bottom:24px; color:var(--teal); text-decoration:none; font-weight:600; }
-    .card { background:#fff; border:1px solid var(--border); border-radius:14px; padding:24px 26px; }
-    .pill { display:inline-block; padding:2px 10px; border-radius:999px; font-weight:700; font-size:.85rem; }
-    .go { background:rgba(27,147,106,.14); color:var(--green); }
-    .cau { background:rgba(169,131,28,.16); color:#9a7212; }
-    .nogo { background:rgba(192,57,43,.14); color:#c0392b; }
-    footer { color:var(--muted); font-size:.85rem; margin-top:28px; }
-    @media (prefers-color-scheme: dark) {
-      :root { color-scheme:dark; --navy:#8FD3EA; --teal:#4AC6E0; --green:#33CC99; --ink:#EAF2F8; --muted:#9FB6C9; --bg:#07182B; --border:#1F405F; }
-      p, li { color:#C9D8E4; }
-      .card { background:#0F2942; }
-      .go { background:rgba(51,204,153,.16); }
-      .cau { background:rgba(227,192,74,.16); color:#E3C04A; }
-      .nogo { background:rgba(240,138,118,.16); color:#F08A76; }
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/guides/guides.css" />
   <!-- Google AdSense — site review + ad serving. Consent Mode v2 default (denied
        unless the visitor accepted on the main app) runs before the ad library. -->
   <script>
@@ -48,8 +26,11 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9213366013949616" crossorigin="anonymous"></script>
 </head>
 <body>
+  <header class="site"><div class="site-in">
+    <a class="site-brand" href="/" aria-label="shouldiboat.com home"><picture><source srcset="/boat-mark-white.png" media="(prefers-color-scheme: dark)" /><img src="/boat-mark.png" width="248" height="82" alt="" /></picture><span>Should I Boat</span></a>
+    <nav aria-label="Site"><a href="/guides/">Guides</a><a class="site-go" href="/">Check conditions</a></nav>
+  </div></header>
   <div class="wrap">
-    <a class="home" href="/">← Back to shouldiboat.com</a>
     <div class="card">
       <h1>About shouldiboat.com</h1>
       <div class="tag">The navigator for all your nautical decisions.</div>

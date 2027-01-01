@@ -1187,5 +1187,179 @@
       "route:/api/csp-report",
       "agent:security-engineer"
     ]
+  },
+  {
+    "key": "limit-go-window-to-daylight-and-headline",
+    "title": "Limit the longest-GO-stretch label to daylight and to the headline call",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The by-hour wind chart labels the longest GO run in the next 18 hours. It can start 'now' while the headline is NO-GO or CAUTION (live buoy above the hourly forecast, or 13 kt on a lake, where the headline cautions from 12 and the hourly from 15), and it can pick 9 PM to 7 AM over a shorter afternoon window. Found in the Jan 2027 redesign review; the logic predates it. Done when: the label never says 'now' unless the headline is GO, hours after sunset are excluded or marked (the digest email already does this), and tests cover both.",
+    "links": [
+      "feature:better-options",
+      "area:verdicts",
+      "agent:marine-data-scientist",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "open-the-launch-in-the-url-over-the-saved-one",
+    "title": "Open the launch in the URL, not the saved one, for signed-in visitors",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "App.jsx applies the account's saved spot after load even when the URL names a launch, so a signed-in visitor who opens a shared /spot/cleveland link sees their saved launch's call (named correctly) under the Cleveland URL. Predates the redesign. Done when: the saved spot applies only when the URL names no launch or preview, with a test.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "browser-test-for-launch-switching",
+    "title": "Browser test: no call under another launch's name",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "qa-engineer",
+    "summary": "The repo has no browser tests. Cover switching launches with a slow answer, a 503 and out-of-order answers, and check the panel's name always matches its data. Checked by hand for PR 139.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "area:verdicts",
+      "agent:qa-engineer"
+    ]
+  },
+  {
+    "key": "correct-privacy-policy-on-saved-preferences-and-fonts",
+    "title": "Correct the privacy policy on saved preferences and Google Fonts",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "legal-compliance",
+    "summary": "The policy says spot and theme preferences are never sent to us, but signed-in accounts save them. It also doesn't name Google Fonts, which every page loads (about and legal since PR 139). Draft the wording, have security-engineer confirm what is stored, and have an attorney look; or self-host Archivo to drop the fonts disclosure.",
+    "links": [
+      "feature:terms-review",
+      "pr:139",
+      "agent:legal-compliance",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "footer-links-on-error-pages",
+    "title": "Keep the footer links when a launch fails to load",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "The launch page footer, with Cookie settings, renders only when data loads. Show the links in the error and not-boatable states too.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "quote-sponsor-background-urls",
+    "title": "Quote sponsor background URLs and validate sponsor colours",
+    "type": "bug",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "bgImage goes unquoted into CSS url() in Takeover.jsx and SponsorsPage.jsx, and sponsor colours are only length-checked on the server. Admin-only and can't run script, but it can load a third-party image. Quote with JSON.stringify and accept hex colours only.",
+    "links": [
+      "feature:strict-embeds",
+      "pr:139",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "date-old-calls-in-lists",
+    "title": "Say how old the calls are in nearby, picker and homepage lists",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "When refreshes keep failing, the map says its calls are out of date after 30 minutes, but the nearby, picker and homepage lists show the same calls without an age until they expire to No data at 2 hours. Done when: those lists carry the same out-of-date note as the map.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "agent:frontend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "comfort-limits-count-gusts",
+    "title": "Count gusts against a boater's wind limit",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The comfort line compares sustained wind only. With a 15 kt limit, 10 kt sustained and gusts of 25, a lake page is NO-GO but the line says within your limits. Predates the redesign. Done when: src/comfort.js uses the stronger of wind and gust on the launch page and the lists (the summary needs to carry gusts), with tests, after forecast review.",
+    "links": [
+      "feature:my-boat-for-everyone",
+      "pr:139",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "enforce-script-csp",
+    "title": "Enforce the script security policy instead of only reporting",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "script-src is Report-Only in worker.js. Review the reports, allow what the ads and maps need, then enforce it. Raised by security-engineer on PR 139.",
+    "links": [
+      "feature:strict-embeds",
+      "pr:139",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "launch-page-call-refreshes-and-expires",
+    "title": "Refresh and expire the call on an open launch page",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "A launch page loads its call once. A tab left open for hours still shows a full GO panel with an out-of-date note, and the sticky header and Share text carry no age. Predates the redesign. Done when: the page refetches on tab return and on a timer, a call over 2 hours old stops showing as GO in the panel, header and Share, age is measured without trusting the device clock (server headers plus a no-store fetch, as src/summary.js does; a slow clock delays today's stale warnings), and forecast review signs off.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "area:verdicts",
+      "agent:frontend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "larger-small-touch-targets",
+    "title": "Bring the last small touch targets up to 44px",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "Under the 44px house rule but over the WCAG 24px minimum: theme toggle width on phones (36px), Sign up (40px tall), brand link (24px tall) and admin buttons (32px). Found by ux-designer on PR 139.",
+    "links": [
+      "feature:one-look",
+      "pr:139",
+      "agent:ux-designer",
+      "agent:frontend-engineer"
+    ]
   }
 ]
