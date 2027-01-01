@@ -58,6 +58,9 @@ const LEVEL_RANK = { GO: 0, CAUTION: 1, "NO-GO": 2 };
 const byVerdictThenDistance = (a, b) =>
   (LEVEL_RANK[a.s.level] ?? 3) - (LEVEL_RANK[b.s.level] ?? 3) || a.mi - b.mi;
 
+// Counts are out of every launch, and always own up to the ones with no call.
+const noCall = (n) => (n ? `, ${n} ${n === 1 ? "has" : "have"} no current call` : "");
+
 // Compare a spot's live numbers against a signed-in boater's comfort limits.
 const comfortFlag = (prefs, s) => {
   const c = checkComfort(prefs, s.windKt, s.waveFt);
@@ -525,7 +528,7 @@ function NearYou({ summary, pt, prefs, onSelect, heading, limit = 6, radius = CO
   const n = reachable.length;
   const nogo = reachable.filter((r) => r.s.level === "NO-GO").length;
   const answer = !top || !top.s.level ? null
-    : go ? <><b>{go} of {n}</b> launches near {label} {go === 1 ? "is" : "are"} GO right now. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
+    : go ? <><b>{go} of {n}</b> launches near {label} {go === 1 ? "is" : "are"} GO right now{noCall(reachable.filter((r) => !r.s.level).length)}. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
     : top.s.level === "CAUTION" ? <>No GO launches near {label} right now. The calmest is <b>{top.s.name}</b> at CAUTION, {fmtDrive(top.mi)} away.</>
     : nogo === n ? <><b>Stay in today:</b> {n === 1 ? "the launch" : `all ${n} launches`} near {label} {n === 1 ? "is" : "are"} NO-GO right now. Check the week ahead on each launch for a better day.</>
     : <><b>Stay in today:</b> {nogo} of {n} launches near {label} {nogo === 1 ? "is" : "are"} NO-GO right now and the rest have no reading. Check the week ahead on each launch for a better day.</>;
@@ -554,7 +557,7 @@ function NearbyCities({ onCity, summary, current }) {
     if (!summary || !summary.length) return null;
     const near = rankSpots(summary, m, 8, METRO_MI); // exactly the city page's list
     if (!near.length) return null;
-    return { go: near.filter((r) => r.s.level === "GO").length, n: near.filter((r) => r.s.level).length, closest: near[0].mi };
+    return { go: near.filter((r) => r.s.level === "GO").length, n: near.length, known: near.filter((r) => r.s.level).length, closest: near[0].mi };
   };
   const groups = seasonalRegions().map((r) => ({ r, cities: NEAR_METROS.filter((m) => m.region === r.slug) })).filter((g) => g.cities.length);
   return (
@@ -573,7 +576,7 @@ function NearbyCities({ onCity, summary, current }) {
                   onClick={(e) => { if (onCity) { e.preventDefault(); onCity(m.slug); } }}>
                   <span className="nearcity-name">{m.name}</span>
                   <span className="nearcity-meta">
-                    {sn ? <>{sn.n ? <b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b> : "no current calls"} · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
+                    {sn ? <>{sn.known ? <><b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b>{sn.known < sn.n ? `, ${sn.n - sn.known} no data` : ""}</> : "no current calls"} · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
                   </span>
                 </a>
               );
@@ -688,9 +691,9 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
   const regionTally = regionPage && summary ? (() => {
     const mine = summary.filter((s) => (regionPage.lakes || []).includes(s.lake || "Lake Erie"));
     const go = mine.filter((s) => s.level === "GO").length;
-    const known = mine.filter((s) => s.level).length; // never count a launch we have no call for
+    const known = mine.filter((s) => s.level).length;
     if (mine.length && !known) return "No current calls for these launches. Open one to check it.";
-    return mine.length ? `${go} of ${known} ${known === 1 ? "launch is" : "launches are"} GO right now. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
+    return mine.length ? `${go} of ${mine.length} ${mine.length === 1 ? "launch is" : "launches are"} GO right now${noCall(mine.length - known)}. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
   })() : null;
   const directory = <RegionDirectory summary={summary} q="" onSelect={onSelect} deepLake={dirRegion ? null : deepLake} region={dirRegion} onRegion={onRegion} />;
   return (

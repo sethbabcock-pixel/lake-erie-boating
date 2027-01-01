@@ -605,7 +605,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .wt-bar { background: var(--f); font-style: normal; }
 .wt-bar b { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: var(--fs-sm); font-weight: var(--fw-extrabold); line-height: 1; color: var(--o); }
 .wt-v { display: flex; align-items: center; justify-content: center; height: 20px; margin: 0 2px; border-radius: 2px; background: var(--f); color: var(--o); }
-.wt-h.unknown .wt-v { background: none; color: var(--text-muted); } .wt-h.unknown .wt-bar { background: var(--border-strong); }
+.wt-h.unknown .wt-v { background: none; color: var(--text-muted); }
 .wt-t { text-align: center; font-size: var(--fs-xs); color: var(--text-muted); } .wt-h.best .wt-t { color: var(--text); font-weight: var(--fw-bold); }
 @media (max-width: 640px) { .wt-plot { height: 120px; } }
 
