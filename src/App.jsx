@@ -7,7 +7,7 @@ import { useAuth, Account, AuthModal } from "./auth.jsx";
 import { UpgradeModal } from "./Pro.jsx";
 import VerdictMark, { VerdictIcon } from "./VerdictMark.jsx";
 import { scrollBehavior, pauseVideosIfReduced } from "./motion.js";
-import Takeover from "./Takeover.jsx";
+import Takeover, { SpotPhoto } from "./Takeover.jsx";
 import Landing from "./Landing.jsx";
 import { getSummary, milesBetween } from "./summary.js";
 import { fmtWaves, waveFeel, compassToDeg } from "./units.js";
@@ -237,7 +237,7 @@ function LocationPicker({ byLake, active, activeName, onSelect, favorites = [], 
       <button className="locpick-pick" onClick={() => { onSelect(s.id); setOpen(false); setQ(""); }}>
         <span className="lp-name">{s.name}</span>
         {mi != null && <span className="lp-mi">{Math.round(mi)} mi</span>}
-        {l && l.level && <span className={`loc-status ${verdictClass(l.level)}`}>{l.level}</span>}
+        {l && <span className={`loc-status ${verdictClass(l.level)}`}><VerdictMark level={l.level} /></span>}
         {s.id === active && <span className="check"><IconCheck /></span>}
       </button>
       {onToggleFav && (
@@ -360,25 +360,29 @@ function GlanceBand({ hours }) {
     tile.classList.add("pulse");
     setTimeout(() => tile.classList.remove("pulse"), 1600);
   };
+  // Bars show the hour's sustained wind, the cap its gust, on one knots scale
+  // that never zooms in past 20 kt, so a calm day looks calm.
+  const top = Math.max(20, ...win.map((h) => Math.max(h.windKt ?? 0, h.gustKt ?? 0)));
+  const pct = (v) => `${Math.max(3, (v / top) * 100)}%`;
   return (
     <section className="card glance">
-      <div className="card-head"><h2>Today at a glance</h2><span className="glance-label">{label}</span></div>
-      <div className="glance-band">
+      <div className="card-head"><h2>When to go</h2><span className="glance-label">{label}</span></div>
+      <div className="wt" role="group" aria-label={`Wind for the next ${win.length} hours`}>
         {win.map((h, i) => (
           <button key={h.time} onClick={() => jumpTo(h.time)}
-            className={`gb ${verdictClass(h.level)} ${best && i >= best.from && i <= best.to ? "best" : ""}`}
-            title={`${fmtHour(h.time)} · ${h.level ?? "no data"}, see the detail`}
-            aria-label={`${fmtHour(h.time)}: ${h.level ?? "no data"}. Jump to hour detail.`}>
-            <VerdictIcon level={h.level} size="12px" />
+            className={`wt-h ${verdictClass(h.level)} ${best && i >= best.from && i <= best.to ? "best" : ""}`}
+            title={`${fmtHour(h.time)} · ${h.level ?? "no data"}${h.windKt != null ? ` · wind ${h.windKt} kt` : ""}${h.gustKt != null ? `, gusts ${h.gustKt}` : ""}`}
+            aria-label={`${fmtHour(h.time)}: ${h.level ?? "no data"}${h.windKt != null ? `, wind ${h.windKt} knots` : ""}${h.gustKt != null ? `, gusts ${h.gustKt}` : ""}. Jump to hour detail.`}>
+            <span className="wt-plot" aria-hidden="true">
+              {h.gustKt != null && h.gustKt > (h.windKt ?? 0) && <i className="wt-gust" style={{ height: pct(h.gustKt) }} />}
+              <i className="wt-bar" style={{ height: h.windKt != null ? pct(h.windKt) : "3%" }}>{h.windKt != null && <b>{h.windKt}</b>}</i>
+            </span>
+            <span className="wt-v"><VerdictIcon level={h.level} size="14px" /></span>
+            <span className="wt-t">{fmtHour(h.time).replace(" ", "").toLowerCase()}</span>
           </button>
         ))}
       </div>
-      <div className="glance-x">
-        <span>{fmtHour(win[0].time)}</span>
-        <span>{fmtHour(win[Math.floor(win.length / 2)].time)}</span>
-        <span>{fmtHour(win[win.length - 1].time)}</span>
-      </div>
-      <div className="hint">Tap an hour to jump to its detail below.</div>
+      <div className="hint">Solid bar: sustained wind in knots. Outline: gusts. Colour and icon: the call for that hour. Tap an hour for its detail.</div>
     </section>
   );
 }
@@ -414,10 +418,9 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
       <div className="nearby-row">
         {near.map((s) => (
           <button key={s.id} className="nearby-chip" onClick={() => onSelect(s.id)}>
-            <span className={`ndot ${verdictClass(s.level)}`} />
+            <span className={`loc-status ${verdictClass(s.level)}`}><VerdictMark level={s.level} /></span>
             <span className="nname">{s.name}</span>
-            <span className={`nlevel ${verdictClass(s.level)}`}>{s.level || "No data"}</span>
-            <small>{s.windKt != null ? `${s.windKt}kt` : "—"}{s.waveFt != null ? ` · ${s.waveFt}ft${s.periodSec ? `@${s.periodSec}s` : ""}` : ""}{milesTo(from, s)}</small>
+            <small>{s.windKt != null ? `${s.windKt} kt` : "—"}{s.waveFt != null ? ` · ${fmtWaves(s.waveFt, s.periodSec)}` : ""}{milesTo(from, s)}</small>
           </button>
         ))}
       </div>
@@ -550,7 +553,7 @@ function BuoyFact({ facts }) {
 // Launch facts: which NWS zone and NDBC stations feed this page and how each
 // wind direction plays at this shore. The server renders the same facts into
 // the page HTML (functions/seo.js), so visitors and crawlers see one page.
-function LaunchNotes({ spot, facts }) {
+function LaunchNotes({ spot, facts, photo }) {
   if (!facts) return null;
   const e = facts.exposure || {};
   const row = (label, sub, dirs, cls) => (dirs && dirs.length ? (
@@ -562,6 +565,7 @@ function LaunchNotes({ spot, facts }) {
   return (
     <section className="card launchnotes">
       <div className="card-head"><h2>About {spot.name}</h2><span className="legend">{facts.lake}</span></div>
+      {photo}
       <div className="ln-facts">
         {facts.zone && <span>NWS marine zone <b>{facts.zone}</b></span>}
         <BuoyFact facts={facts} />
@@ -678,11 +682,11 @@ function WeekStrip({ week, marineForecast }) {
             <button key={d.date} onClick={() => setSel(sel === i ? null : i)} aria-expanded={sel === i}
               className={`wday ${verdictClass(d.level)} ${f.weekend ? "weekend" : ""} ${sel === i ? "sel" : ""}`} title={`${f.wd} ${f.md}, tap for the day's forecast`}>
               <div className="wd-name">{i === 0 ? "Today" : f.wd}{f.weekend && <span className="wd-star">•</span>}</div>
-              <div className={`wd-level ${verdictClass(d.level)}`} title={d.thunder ? "Thunderstorms forecast" : undefined}>{d.thunder ? <><span aria-hidden="true">⚡</span><span className="sr-only">storms </span></> : ""}{d.level === "NO-GO" ? "NO" : d.level || "—"}</div>
+              <div className={`wd-level ${verdictClass(d.level)}`} title={d.thunder ? "Thunderstorms forecast" : undefined}><VerdictMark level={d.level} /></div>
               <div className="wd-m"><b>{d.windKt ?? "—"}</b><small>kt</small></div>
               <div className="wd-m wave"><b>{d.waveFt ?? "—"}</b><small>ft{d.periodSec ? ` @${d.periodSec}s` : ""}</small></div>
               <div className="wd-p">
-                {d.precipPct != null && d.precipPct >= 30
+                {d.thunder ? "storms, " : ""}{d.precipPct != null && d.precipPct >= 30
                   ? `${d.precipPct}% rain`
                   : (d.gustKt != null && d.windKt != null && d.gustKt - d.windKt >= 5 ? `gusts ${d.gustKt}` : "")}
               </div>
@@ -706,7 +710,7 @@ function WeekStrip({ week, marineForecast }) {
           )}
         </div>
       )}
-      <div className="hint">Daily max wind &amp; waves (height @ seconds between waves). Dot = weekend. Confidence drops past ~3 days.</div>
+      <div className="hint">Daily max wind &amp; waves (height @ seconds between waves). Underlined = weekend. Confidence drops past ~3 days.</div>
     </section>
   );
 }
@@ -817,7 +821,7 @@ function HourStrip({ hours, headInBy }) {
     <section className="card hourcard">
       <div className="card-head">
         <h2>Hour-by-hour · next {hours.length} hours</h2>
-        <span className="legend"><i className="lg go" />go <i className="lg caution" />caution <i className="lg nogo" />stay in</span>
+        <span className="legend"><i className="lg go" />go <i className="lg caution" />caution <i className="lg nogo" />no-go</span>
       </div>
       <div className="hx-scroll">
         <div className="hx" style={cols}>
@@ -1234,6 +1238,10 @@ export default function App() {
       ? (data?.spot?.name || preview.name || "Preview")
       : (spots.find((s) => s.id === active) || data?.spot || {}).name;
 
+  // The page's one <h1>. It sits inside the verdict panel, so the question and
+  // the answer read as one thing, and it's there before the data is.
+  const PageTitle = <h1 className="vp-q">Should I boat{activeName && activeName !== "Loading…" ? <> at <b>{activeName}</b></> : ""} today?</h1>;
+
   return (
     <>
       <header className="appheader">
@@ -1242,6 +1250,7 @@ export default function App() {
             <img className="logo" width="248" height="82" src={effective === "dark" ? "/boat-mark-white.png" : "/boat-mark.png"} alt="" />
             <span className="wordmark">Should I Boat</span>
           </a>
+          <nav className="hdr-nav" aria-label="Site"><a href="/guides/">Guides</a></nav>
           <div className="controls">
             <LocationPicker byLake={byLake} active={active} activeName={activeName} onSelect={selectLocation}
               favorites={auth.user ? (auth.user.favorites || []) : []} onToggleFav={auth.user ? toggleFav : undefined} onBuild={goPreview}
@@ -1278,13 +1287,16 @@ export default function App() {
           onSignIn={gated ? () => { track("event", "signup_gate_click", { spot: "landing", action: "login" }); setGateAuth("login"); } : null} />
       ) : (
       <>
-      {/* FlightAware-style hero: sponsor takeover when sold, else house hero. */}
-      <Takeover adFree={adFree} spotName={activeName} verdict={rec ? recLabel(rec) : undefined}signedIn={!gated} onJoin={() => setGateAuth("register")} authPending={auth.user === undefined}
-        spot={spot && spot.adHoc && !spot.built ? null : active} region={sponsorRegion} />
+      {/* Sponsor takeover when sold; otherwise nothing sits above the verdict. */}
+      <Takeover adFree={adFree} spotName={activeName}         spot={spot && spot.adHoc && !spot.built ? null : active} region={sponsorRegion} />
 
       <main className="app">
         {auth.user && <EmailNudge auth={auth} />}
-        {loading && !data && <div className="loading">Loading live conditions…</div>}
+        {loading && !data && (
+          <section className="vp loading-vp" aria-busy="true">
+            <div className="vp-main"><div className="vp-head">{PageTitle}</div><p className="vp-sum" role="status">Checking the latest wind, waves and warnings…</p></div>
+          </section>
+        )}
         {error && <div className="err">Couldn't load conditions: {error}. <button onClick={() => (preview ? loadPoint(preview) : loadSpot(active))}>Retry</button></div>}
 
         {data?.notMarine && (
@@ -1307,38 +1319,74 @@ export default function App() {
 
         {data && !data.notMarine && (
           <>
-            {/* ── The Call ── */}
-            <section className={`call ${recClass(rec)}`} ref={callRef}>
-              <div className="call-badge" aria-live="polite" aria-atomic="true">
-                <h2 className="call-verdict"><span className="sr-only">Verdict for {spot.name}: </span><VerdictMark level={rec.noData ? null : rec.level} label={recLabel(rec)} /></h2>
-              </div>
-              <div className="call-body">
-                <div className="call-top">
-                  <span className="call-spot">
-                    {spot.name}
+            {/* ── The call: one solid signal panel, instruments attached ── */}
+            <section className={`vp ${recClass(rec)}`} ref={callRef}>
+              <div className="vp-main">
+                <div className="vp-head">
+                  {PageTitle}
+                  <div className="vp-tools">
                     {auth.user && !(spot.adHoc && !spot.built) && (
                       <button
-                        className={`favstar call-fav ${(auth.user.favorites || []).includes(active) ? "on" : ""}`}
+                        className={`favstar ${(auth.user.favorites || []).includes(active) ? "on" : ""}`}
+                        aria-label={(auth.user.favorites || []).includes(active) ? "Remove from my ports" : "Add to my ports"}
                         title={(auth.user.favorites || []).includes(active) ? "Remove from my ports" : "Add to my ports: front and center on the homepage + morning email"}
                         onClick={() => toggleFav(active)}><IconStar filled={(auth.user.favorites || []).includes(active)} /></button>
                     )}
-                  </span>
+                    <ShareButton spot={spot} rec={rec} wind={wind} wv={wv} />
+                  </div>
+                </div>
+                <div aria-live="polite" aria-atomic="true">
+                  <h2 className="vp-word"><span className="sr-only">Verdict for {spot.name}: </span><VerdictMark level={rec.noData ? null : rec.level} label={recLabel(rec)} /></h2>
+                </div>
+                <p className="vp-sum">{rec.summary}</p>
+                {fr && <StaleNotice fr={fr} onRefresh={() => (preview ? loadPoint(preview) : loadSpot(active))} />}
+                <div className="vp-when">
                   <OutlookPill outlook={data.outlook} level={rec?.level} />
                   <SunTimes sun={data.sun} />
-                  <ShareButton spot={spot} rec={rec} wind={wind} wv={wv} />
                 </div>
-                <div className="call-sum">{rec.summary}</div>
                 {fr && <FreshLine data={data} rec={rec} fr={fr} now={now} />}
-                {fr && <StaleNotice fr={fr} onRefresh={() => (preview ? loadPoint(preview) : loadSpot(active))} />}
-                <ul className="reasons">{rec.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
-                {comfort && (
-                  <div className={`comfort ${comfort.ok ? "ok" : "over"}`}>
-                    <b>Your comfort ({comfort.limits}):</b>{" "}
-                    {comfort.ok ? "today's conditions are within your limits." : `above your limit: ${comfort.over.join("; ")}.`}
+              </div>
+              <div className="vp-read">
+                <div className="vr">
+                  <div className="vr-k">Wind <span>sustained</span></div>
+                  <div className="vr-v">{fmt(kt(wind.speedKt), "")}<small>kt</small></div>
+                  {/* Labelled so this, the header strip and the reasons read as one
+                      story: sustained here, the gust (which the verdict rates on when
+                      higher) next to it, and where/when the number came from. */}
+                  <div className="vr-s">
+                    {[wind.dir,
+                      wind.gustKt != null ? `gusts ${kt(wind.gustKt)}${wind.gustSrc === "forecast" && wind.source !== "forecast" ? " (forecast)" : ""}` : null,
+                      fr ? windBasisText(wind, fr) : wind.source].filter(Boolean).join(" · ") || "No reading"}
+                    <Trend t={trendOf(data.hourly?.[0]?.windKt, data.hourly?.[3]?.windKt)} />
                   </div>
-                )}
-                <p className="call-disclaimer">An automated summary of NOAA data, not a guarantee of safety. Check the latest NWS marine forecast and warnings; the decision to go is yours.</p>
-                <WrongCallLink spot={spot} rec={rec} wind={wind} wv={wv} updatedAt={data.updatedAt} />
+                </div>
+                <div className="vr">
+                  <div className="vr-k">Waves</div>
+                  <div className="vr-v">{fmt(wv.ft, "")}<small>ft</small></div>
+                  <div className="vr-s">
+                    {(() => {
+                      const sec = wv.periodSec ?? data.hourly?.[0]?.periodSec ?? null;
+                      const feel = waveFeel(wv.ft, sec, data.facts && data.facts.water);
+                      return (
+                        <>
+                          {sec ? `${sec}s between waves` : (wv.source || "No reading")}
+                          {feel && <> · {feel.word}</>}
+                        </>
+                      );
+                    })()}
+                    <Trend t={trendOf(data.hourly?.[0]?.waveFt, data.hourly?.[3]?.waveFt)} />
+                  </div>
+                </div>
+                <div className="vr">
+                  <div className="vr-k">Water</div>
+                  <div className="vr-v">{fmt(data.temps?.waterF, "")}<small>°F</small></div>
+                  <div className="vr-s">{data.temps?.waterSource || "No reading"}</div>
+                </div>
+                <div className="vr">
+                  <div className="vr-k">Air</div>
+                  <div className="vr-v">{fmt(data.temps?.airF, "")}<small>°F</small></div>
+                  <div className="vr-s">{data.temps?.airSource || "No reading"}</div>
+                </div>
               </div>
             </section>
 
@@ -1349,47 +1397,26 @@ export default function App() {
               </div>
             ))}
 
-            {/* ── Right now ── */}
-            <div className="grid stats">
-              <div className="stat hero">
-                <div className="k">Wind <span className="k-note">sustained</span></div>
-                <div className="v">{fmt(kt(wind.speedKt), "")}<small>kt</small> <Trend t={trendOf(data.hourly?.[0]?.windKt, data.hourly?.[3]?.windKt)} /></div>
-                {/* Labelled so the tile, the header strip and the reasons read as one
-                    story: sustained here, the gust (which the verdict rates on when
-                    higher) next to it, and where/when the number came from. */}
-                <div className="sub">
-                  {[wind.dir,
-                    wind.gustKt != null ? `gusts ${kt(wind.gustKt)}${wind.gustSrc === "forecast" && wind.source !== "forecast" ? " (forecast)" : ""}` : null,
-                    fr ? windBasisText(wind, fr) : wind.source].filter(Boolean).join(" · ") || "—"}
-                </div>
+            <section className={`why ${recClass(rec)}`}>
+              <div>
+                <h2>Why this call</h2>
+                <ul className="reasons">{rec.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
+                {comfort && (
+                  <div className={`comfort ${comfort.ok ? "ok" : "over"}`}>
+                    <b>Your comfort ({comfort.limits}):</b>{" "}
+                    {comfort.ok ? "today's conditions are within your limits." : `above your limit: ${comfort.over.join("; ")}.`}
+                  </div>
+                )}
               </div>
-              <div className="stat">
-                <div className="k">Waves</div>
-                <div className="v">{fmt(wv.ft, "")}<small>ft</small> <Trend t={trendOf(data.hourly?.[0]?.waveFt, data.hourly?.[3]?.waveFt)} /></div>
-                <div className="sub">
-                  {(() => {
-                    const sec = wv.periodSec ?? data.hourly?.[0]?.periodSec ?? null;
-                    const feel = waveFeel(wv.ft, sec, data.facts && data.facts.water);
-                    return (
-                      <>
-                        {sec ? `@ ${sec}s between waves` : (wv.source || "—")}
-                        {feel && <> · <span className={`feel ${feel.cls}`}>{feel.word}</span></>}
-                      </>
-                    );
-                  })()}
-                </div>
+              <div className="why-side">
+                <p className="call-disclaimer">An automated summary of NOAA data, not a guarantee of safety. Check the latest NWS marine forecast and warnings; the decision to go is yours.</p>
+                <p className="learn-line">
+                  New to the numbers? <a href="/guides/reading-a-marine-forecast" target="_blank" rel="noopener">How to read a marine forecast</a> or{" "}
+                  <a href="/guides/go-caution-nogo-explained" target="_blank" rel="noopener">what GO / CAUTION / NO-GO means</a>.
+                </p>
+                <WrongCallLink spot={spot} rec={rec} wind={wind} wv={wv} updatedAt={data.updatedAt} />
               </div>
-              <div className="stat">
-                <div className="k">Water</div>
-                <div className="v">{fmt(data.temps?.waterF, "")}<small>°F</small></div>
-                <div className="sub">{data.temps?.waterSource || "—"}</div>
-              </div>
-              <div className="stat">
-                <div className="k">Air</div>
-                <div className="v">{fmt(data.temps?.airF, "")}<small>°F</small></div>
-                <div className="sub">{data.temps?.airSource || "—"}</div>
-              </div>
-            </div>
+            </section>
 
             {/* Not a GO day: the most useful next step is a calmer launch, so it
                 sits right under the call + numbers (on GO it stays further down). */}
@@ -1397,14 +1424,10 @@ export default function App() {
               <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.level} promoted />
             )}
 
-            <div className="learn-line">
-              New to the numbers? <a href="/guides/reading-a-marine-forecast" target="_blank" rel="noopener">How to read a marine forecast</a> ·{" "}
-              <a href="/guides/go-caution-nogo-explained" target="_blank" rel="noopener">what GO / CAUTION / NO-GO means</a>
-            </div>
-
             {/* Top ad — under the public verdict + conditions, so every visitor
                 to a /spot page (incl. signed-out SEO traffic) sees one. */}
             {showAds && <AdSlot name="detailTop" />}
+            {auth.user && !adFree && <p className="pro-line"><a href="/account#pro">Go Pro: no Google ads, plus GO alerts →</a></p>}
 
             {/* ── Full toolkit — free for everyone. A free account only adds
                    saved ports + alert emails, nudged softly below, not walled. ── */}
@@ -1439,7 +1462,7 @@ export default function App() {
                 {/* ── Same-lake pivot (promoted under the verdict when not GO) ── */}
                 {!promoteNearby && <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.level} />}
 
-                <LaunchNotes spot={spot} facts={data.facts} />
+                <LaunchNotes spot={spot} facts={data.facts} photo={spot.adHoc && !spot.built ? null : <SpotPhoto spot={active} region={sponsorRegion} name={spot.name} />} />
 
                 {/* ── Details ── */}
                 <div className="dash2">

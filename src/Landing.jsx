@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import Takeover from "./Takeover.jsx";
+import LaunchMap from "./LaunchMap.jsx";
 import { IconStar, IconPin, IconWave, IconCheck, IconAlert } from "./icons.jsx";
 import VerdictMark from "./VerdictMark.jsx";
 import { scrollBehavior } from "./motion.js";
@@ -76,8 +77,8 @@ function LocCard({ s, onSelect }) {
   return (
     <button className="loc-card" onClick={() => onSelect(s.id)}>
       <div className="loc-card-top">
-        <span className="loc-name">{s.name}</span>
         <StatusChip level={s.level} />
+        <span className="loc-name">{s.name}</span>
       </div>
       <div className="loc-card-meta">
         {s.windKt != null ? <>{s.windKt} kt{s.dir ? ` ${s.dir}` : ""}</> : "—"} · {fmtWaves(s.waveFt, s.periodSec)}
@@ -185,6 +186,7 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
       </form>
       <div className="splash-quick">
         <button type="button" className="splash-near" onClick={useMyLocation} disabled={busy}><IconPin /> Near me</button>
+        <a className="splash-near" href="#all-locations">Browse all launches</a>
         {home && (
           <button type="button" className="splash-home" onClick={() => onSelect(home.id)} title={`Open ${home.name}`}>
             <StatusChip level={home.level} />
@@ -278,7 +280,6 @@ function SplashSearch({ summary, favorites, onSelect, onPreview, onRequest, onLo
         </div>
       )}
 
-      <a className="splash-scroll" href="#all-locations">Browse all covered locations ↓</a>
     </div>
   );
 }
@@ -492,7 +493,7 @@ function NearCard({ s, mi, prefs, onSelect }) {
   const flag = comfortFlag(prefs, s);
   return (
     <button className="loc-card" onClick={() => onSelect(s.id)}>
-      <div className="loc-card-top"><span className="loc-name">{s.name}</span><StatusChip level={s.level} /></div>
+      <div className="loc-card-top"><StatusChip level={s.level} /><span className="loc-name">{s.name}</span></div>
       <div className="near-dist">{fmtDist(mi)}</div>
       <div className="loc-card-meta">
         {s.windKt != null ? <>{s.windKt} kt{s.dir ? ` ${s.dir}` : ""}</> : "—"}
@@ -615,7 +616,7 @@ function GuidesTeaser() {
 // "Right now" strip: live verdict chips for the boater's starred ports,
 // topped up with a few popular launches. Reads only the directory summary the
 // page already loads; a spot without a live level shows "No data", never a default.
-const POPULAR_IDS = ["cleveland", "chicago", "tampa-bay", "san-diego", "galveston"];
+const POPULAR_IDS = ["cleveland", "chicago", "tampa-bay", "san-diego", "galveston", "middle-river"];
 function RightNow({ summary, favorites, skipId, onSelect }) {
   if (!summary || !summary.length) return null;
   const byId = new Map(summary.map((s) => [s.id, s]));
@@ -623,7 +624,7 @@ function RightNow({ summary, favorites, skipId, onSelect }) {
   const add = (id) => { if (id && id !== skipId && byId.has(id) && !ids.includes(id)) ids.push(id); };
   (favorites || []).forEach(add);
   const mine = Math.min(ids.length, 3);
-  POPULAR_IDS.forEach((id) => { if (ids.length < mine + 3) add(id); });
+  POPULAR_IDS.forEach((id) => { if (ids.length < Math.max(6, mine + 3)) add(id); });
   const chips = ids.slice(0, 6).map((id) => byId.get(id));
   if (!chips.length) return null;
   return (
@@ -632,8 +633,12 @@ function RightNow({ summary, favorites, skipId, onSelect }) {
       <div className="rightnow-row">
         {chips.map((s) => (
           <button key={s.id} type="button" className="rightnow-chip" onClick={() => onSelect(s.id)}>
+            <StatusChip level={s.level} />
             <span className="rightnow-name">{s.name}</span>
-            {s.level ? <StatusChip level={s.level} /> : <span className="loc-status unknown">No data</span>}
+            <span className="rightnow-nums">
+              <b>{s.windKt ?? "—"}</b> kt{s.dir && s.windKt != null ? ` ${s.dir}` : ""}
+              <b>{s.waveFt ?? "—"}</b> ft
+            </span>
           </button>
         ))}
       </div>
@@ -691,7 +696,8 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
       <Takeover splash adFree={adFree} signedIn={signedIn} onJoin={onJoin} region={dirRegion ? dirRegion.slug : null}
         title={metro ? `Boating near ${metro.name}` : regionPage ? `Should I boat ${regionPhrase(regionPage)} today?` : null}
         subtitle={metro ? "The closest launches, best conditions first, with a live GO / CAUTION / NO-GO call from NOAA for each."
-          : regionPage ? (regionTally || regionPage.blurb) : null}>
+          : regionPage ? (regionTally || regionPage.blurb) : null}
+        aside={<LaunchMap summary={summary} lakes={dirRegion ? dirRegion.lakes : null} label={dirRegion ? dirRegion.title : "the US"} onSelect={onSelect} />}>
         <SplashSearch summary={summary} favorites={favorites}
           onSelect={onSelect} onPreview={onPreview} onRequest={openRequest} onLocate={rememberPt}
           refPt={nearPt && nearPt.lat != null && nearPt.lon != null ? nearPt : null} />
@@ -705,15 +711,6 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         {regionPage && directory}
         {regionPage && <RegionIntro region={regionPage} />}
         {!metro && !regionPage && <RightNow summary={summary} favorites={favorites} skipId={homeIdFor(favorites)} onSelect={onSelect} />}
-        {onJoin && (
-          <div className="joinstrip">
-            <span><b>Every verdict, forecast and cam here is free.</b> A free account adds <IconStar filled /> saved ports, your ports' verdict by email at 6am, and NO-GO alerts.</span>
-            <div className="joinstrip-actions">
-              <button className="cbtn" onClick={onJoin}>Create free account</button>
-              {onSignIn && <button className="linklike joinstrip-signin" onClick={onSignIn}>Already have an account? Sign in</button>}
-            </div>
-          </div>
-        )}
         {signedIn && (favorites || []).length === 0 && (
           <div className="joinstrip fav-nudge">
             <span><b><IconStar filled /> Star your home port</b> and it'll be front and center here, and in your morning verdict email. Tap any port below, then hit the star.</span>
@@ -723,6 +720,15 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         {!metro && <NearYou summary={summary} pt={nearPt} prefs={prefs} onSelect={onSelect} />}
         {signedIn && <MyPorts summary={summary} favorites={favorites} onSelect={onSelect} />}
         {!regionPage && directory}
+        {onJoin && (
+          <div className="joinstrip">
+            <span><b>Every verdict, forecast and cam here is free.</b> A free account adds <IconStar filled /> saved ports, your ports' verdict by email at 6am, and NO-GO alerts.</span>
+            <div className="joinstrip-actions">
+              <button className="cbtn" onClick={onJoin}>Create free account</button>
+              {onSignIn && <button className="linklike joinstrip-signin" onClick={onSignIn}>Already have an account? Sign in</button>}
+            </div>
+          </div>
+        )}
         {/* Ads sit after real content (the directory, then the guides), never
             above it — AdSense's "ads on screens without publisher content". */}
         {showAds && <AdSlot name="landingTop" />}

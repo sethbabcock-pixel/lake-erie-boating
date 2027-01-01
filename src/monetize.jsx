@@ -199,17 +199,17 @@ export function StickyFooterAd({ enabled }) {
 // change. (Live price/photo/star rating require Amazon's PA-API, which unlocks
 // after the account's first qualifying sales; the card is structured for them.)
 const GEAR = {
-  pfd:    { icon: "🦺", label: "Life jacket (PFD)", q: "coast guard approved life jacket", why: "Required gear", asin: "" },
-  vhf:    { icon: "📻", label: "Handheld VHF radio", q: "floating handheld marine VHF radio", why: "For calling for help", asin: "" },
-  anchor: { icon: "⚓", label: "Anchor kit", q: "boat anchor kit with rode", why: "Hold your spot", asin: "" },
-  aid:    { icon: "🧰", label: "Marine first-aid kit", q: "marine first aid kit", why: "On-water essentials", asin: "" },
-  dry:    { icon: "🎒", label: "Dry bag", q: "waterproof dry bag", why: "Keep phone & keys dry", asin: "" },
-  cold:   { icon: "🥶", label: "Cold-water layer", q: "neoprene wetsuit top", why: "For cold water", asin: "" },
-  bail:   { icon: "🪣", label: "Bilge / bailing pump", q: "portable bilge pump boat", why: "Moves water out of the boat", asin: "" },
-  cooler: { icon: "🧊", label: "Cooler", q: "marine cooler", why: "Long day on the water", asin: "" },
-  tube:   { icon: "🛟", label: "Towable tube", q: "towable tube for boating", why: "Flat-water fun", asin: "" },
-  sun:    { icon: "🧴", label: "Reef-safe sunscreen", q: "reef safe sport sunscreen", why: "Sunny & calm", asin: "" },
-  rod:    { icon: "🎣", label: "Rod & tackle", q: "fishing rod reel combo", why: "Bite's on", asin: "" },
+  pfd:    { label: "Life jacket (PFD)", q: "coast guard approved life jacket", why: "Required gear", asin: "" },
+  vhf:    { label: "Handheld VHF radio", q: "floating handheld marine VHF radio", why: "For calling for help", asin: "" },
+  anchor: { label: "Anchor kit", q: "boat anchor kit with rode", why: "Hold your spot", asin: "" },
+  aid:    { label: "Marine first-aid kit", q: "marine first aid kit", why: "On-water essentials", asin: "" },
+  dry:    { label: "Dry bag", q: "waterproof dry bag", why: "Keep phone & keys dry", asin: "" },
+  cold:   { label: "Cold-water layer", q: "neoprene wetsuit top", why: "For cold water", asin: "" },
+  bail:   { label: "Bilge / bailing pump", q: "portable bilge pump boat", why: "Moves water out of the boat", asin: "" },
+  cooler: { label: "Cooler", q: "marine cooler", why: "Long day on the water", asin: "" },
+  tube:   { label: "Towable tube", q: "towable tube for boating", why: "Flat-water fun", asin: "" },
+  sun:    { label: "Reef-safe sunscreen", q: "reef safe sport sunscreen", why: "Sunny & calm", asin: "" },
+  rod:    { label: "Rod & tackle", q: "fishing rod reel combo", why: "Bite's on", asin: "" },
 };
 const isAsin = (a) => /^[A-Z0-9]{10}$/.test(a || "");
 // A specific product page when we have an ASIN ("Our pick"); otherwise the
@@ -243,7 +243,6 @@ export function GearBlock({ waterTempF, airTempF, windKt, level }) {
           return (
             <a key={it.q} className={`gear-card${pick ? " ourpick" : ""}`} href={gearUrl(it)} target="_blank" rel="sponsored nofollow noopener">
               <span className={`gear-tag ${pick ? "pick" : "top"}`}>{pick ? "Our pick" : "Amazon search"}</span>
-              <span className="gear-ic" aria-hidden="true">{it.icon}</span>
               <span className="gear-label">{it.label}</span>
               <span className="gear-why">{it.why}</span>
               <span className="gear-cta">{pick ? "See it on Amazon ↗" : "Search on Amazon ↗"}</span>

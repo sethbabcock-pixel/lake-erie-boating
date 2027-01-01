@@ -5,7 +5,7 @@
 // Each must show the water at or near that launch. The credit line renders on
 // the photo, which is what the BY / BY-SA licenses require.
 //
-// The admin can override any spot with an upload (Admin → Homepage hero →
+// The admin can override any spot with an upload (Admin → Homepage & photos →
 // Photo by launch), stored in site config as hero.spots[id].
 //
 // Shape: id: { src, title, credit, license, licenseUrl, source }

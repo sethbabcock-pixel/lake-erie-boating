@@ -19,7 +19,7 @@ const NAV = [
   { id: "ads", label: "Ads", icon: "ads" },
   { id: "sponsors", label: "Sponsors", icon: "sponsors" },
   { group: "Site" },
-  { id: "homepage", label: "Homepage hero", icon: "home" },
+  { id: "homepage", label: "Homepage & photos", icon: "home" },
   { id: "cams", label: "Live cams", icon: "cams" },
   { id: "pages", label: "Built pages", icon: "pages", count: "pages" },
   { group: "People" },

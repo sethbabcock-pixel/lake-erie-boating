@@ -47,11 +47,11 @@ export function colorDistance(a, b) {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 
-// The verdict palette (light + dark theme tokens in styles.css).
+// The verdict palette (tokens.css), plus the lighter dark-theme marks and text.
 export const VERDICT_COLORS = [
-  ["GO green", ["#1B936A", "#33CC99"]],
-  ["CAUTION gold", ["#A9831C", "#D4AF37", "#E3C04A"]],
-  ["NO-GO red", ["#C0392B", "#E2664E"]],
+  ["GO green", ["#0A6B49", "#1FA676", "#3FC795"]],
+  ["CAUTION yellow", ["#FFC629", "#8A6100"]],
+  ["NO-GO red", ["#B4231A", "#E5493D", "#FF7A6B"]],
 ];
 export const VERDICT_CLOSE = 18;
 

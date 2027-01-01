@@ -2,18 +2,8 @@ import React, { useEffect, useState } from "react";
 import { activeTakeover, GAM } from "./sponsor.js";
 import { loadSiteConfig } from "./siteConfig.js";
 import { pickCampaign } from "./sponsor-target.js";
-import { regionBySlug } from "./regions.js";
 import { readableOn } from "./contrast.js";
 import { spotPhoto } from "./spot-photos.js";
-
-// The hero photo for a page: the region's own upload, else the coastal
-// illustration for warm-water regions (the main photo is a Great Lakes scene),
-// else the main hero image.
-export function heroImageFor(hero, region) {
-  if (region === undefined) return ""; // spot page still resolving its region: no photo yet, never the wrong one
-  const r = region && regionBySlug(region);
-  return (r && hero.regions && hero.regions[r.slug]) || (r && r.warm ? "/hero-coast.svg" : hero.image);
-}
 
 // Sponsor reporting: one view per page shown, one click per click-through.
 // Cookieless; counts land in KV per campaign per day (admin → Sponsors).
@@ -36,7 +26,6 @@ const DEMO_SPONSOR = {
 };
 const isSponsorDemo = () => { try { return new URLSearchParams(window.location.search).get("sponsor") === "demo"; } catch (e) { return false; } };
 
-const vclass = (v) => (v === "NO-GO" ? "nogo" : v === "CAUTION" ? "caution" : v === "GO" ? "go" : "unknown");
 const DEFAULT_HERO = { image: "/hero-sunset.svg", video: "", headline: "Should I boat{spot} today?", sub: "", showVerdict: true };
 
 // ── Google Ad Manager (GPT) ───────────────────────────────────────────────────
@@ -119,101 +108,57 @@ function SponsorHero({ s, splash, children }) {
   );
 }
 
-// ── House hero (brand band over the hero photo or video) ─────────────────────
+// ── House lead (homepage, region and city pages) ─────────────────────────────
+// The headline + search on the left, the live launch map (aside) on the right.
 // title / subtitle replace the admin headline on pages with their own subject
 // (a /near/<city> page reads "Boating near Cleveland, OH").
-function HouseHero({ hero, spotName, verdict, adFree, splash, children, signedIn, onJoin, title, subtitle, region, authPending, spot }) {
+function HouseLead({ hero, children, title, subtitle, aside }) {
   const h = { ...DEFAULT_HERO, ...(hero || {}) };
-  // Spot pages get a compact title band: the verdict card right below is the
-  // headline, so no second verdict badge. With a photo of that launch (or its
-  // region) the band sits on it; without one it's a plain title, never a
-  // photo of somewhere else.
-  if (!splash) {
-    const parts = (h.headline || DEFAULT_HERO.headline).split("{spot}");
-    const pic = spotPhoto(h, spot, region || null);
-    return (
-      <section className={`hero hero-band${pic ? " has-photo" : ""}`}>
-        {pic && <img className="hero-band-img" src={pic.src} alt="" fetchpriority="high" decoding="async" referrerPolicy="no-referrer" />}
-        <div className="hero-inner">
-          <div className="hero-band-text">
-            <div className="hero-eyebrow">Live conditions · NOAA / NWS data</div>
-            {title ? <h1 className="hero-title">{title}</h1> : <h1 className="hero-title">
-              {parts[0]}
-              {parts.length > 1 && spotName ? <> at {spotName}</> : ""}
-              {parts[1] ?? ""}
-            </h1>}
-            {subtitle && <p className="hero-subtitle">{subtitle}</p>}
-          </div>
-          {authPending && <span className="hero-housecta hero-cta-pending" aria-hidden="true">&nbsp;</span>}
-          {!authPending && !signedIn && onJoin && (
-            <button className="hero-housecta linkbtn" onClick={onJoin}>Get this port's 6am verdict by email, free →</button>
-          )}
-          {!authPending && signedIn && !adFree && <a className="hero-housecta" href="/account#pro">Go Pro: no Google ads + GO alerts →</a>}
-        </div>
-        {pic && pic.credit && (
-          // Attribution (TASL): title + author linked to the file page, the
-          // license linked to its deed, and a note of our changes.
-          <p className="hero-band-credit">
-            Photo: <a href={pic.source} target="_blank" rel="noopener">{pic.title ? <>“{pic.title}”{pic.title.includes(pic.credit) ? "" : <> by {pic.credit}</>}</> : pic.credit}</a>
-            {pic.license ? <> · {pic.licenseUrl ? <a href={pic.licenseUrl} target="_blank" rel="noopener license">{pic.license}</a> : pic.license}</> : null}
-            {" · cropped, darkened"}
-          </p>
-        )}
-      </section>
-    );
-  }
-  const photo = heroImageFor(h, region);
-  // A hero video belongs to the main hero; a regional photo replaces it.
-  const pending = region === undefined; // keep the photo styling; image arrives once the region is known
-  const video = !pending && photo === h.image ? h.video : "";
-  const shade = "linear-gradient(90deg, rgba(7,24,43,0.94) 0%, rgba(7,24,43,0.66) 46%, rgba(7,24,43,0.14) 100%)";
-  const bgStyle = !video && photo ? { backgroundImage: `${shade}, url(${photo})` }
-    : pending ? { backgroundImage: `${shade}, linear-gradient(180deg, #0f2a4a, #0b3a5c)` } : undefined;
-  const parts = (h.headline || DEFAULT_HERO.headline).split("{spot}");
   return (
-    <section className={`hero hero-house${photo || video || pending ? " has-photo" : ""}${splash ? " hero-splash" : ""}`} style={bgStyle}>
-      {video && (
-        <>
-          <video className="hero-video" autoPlay muted loop playsInline poster={photo || undefined}>
-            <source src={video} />
-          </video>
-          <div className="hero-video-scrim" />
-        </>
-      )}
-      <div className="hero-inner">
-        <div className="hero-eyebrow">Live boating conditions from NOAA</div>
-        {title ? <h1 className="hero-title">{title}</h1> : <h1 className="hero-title">
-          {parts[0]}
-          {parts.length > 1 && spotName ? <> at <span className="hero-spot">{spotName}</span></> : ""}
-          {parts[1] ?? ""}
-        </h1>}
-        {subtitle ? <p className="hero-subtitle">{subtitle}</p> : h.showVerdict && verdict ? (
-          <div className="hero-verdict">
-            <span className={`hv-badge ${vclass(verdict)}`}>{verdict}</span>
-            <span className="hv-text">right now. Full breakdown below.</span>
-          </div>
-        ) : (
-          <p className="hero-subtitle">{h.sub || "A clear GO / CAUTION / NO-GO call from live NOAA wind, waves & weather."}</p>
-        )}
-        {children}
-        {/* One goal per audience: signed-out → sign up; signed-in free → Pro upsell.
-            Everything on the page is already free, so the signup pitch is what an
-            account adds: the morning email + alerts. While auth loads, hold the
-            line's space so the CTA doesn't pop in and shift the page. */}
-        {!splash && authPending && <span className="hero-housecta hero-cta-pending" aria-hidden="true">&nbsp;</span>}
-        {!splash && !authPending && !signedIn && onJoin && (
-          <button className="hero-housecta linkbtn" onClick={onJoin}>Get this port's verdict by email at 6am, free →</button>
-        )}
-        {!splash && !authPending && signedIn && !adFree && <a className="hero-housecta" href="/account#pro">Go Pro: no Google ads + GO alerts →</a>}
+    <section className="lead">
+      <div className="lead-inner">
+        <div className="lead-text">
+          <h1 className="lead-title">{title || (h.headline || DEFAULT_HERO.headline).replace("{spot}", "")}</h1>
+          <p className="lead-sub">{subtitle || h.sub || "One clear call for every launch, GO, CAUTION or NO-GO, from live NOAA wind, waves and warnings."}</p>
+          {children}
+        </div>
+        {aside && <div className="lead-aside">{aside}</div>}
       </div>
     </section>
+  );
+}
+
+// The launch's own photo (or its region's), shown in the page's About section
+// with attribution (TASL): title + author linked to the file page, the license
+// linked to its deed, and a note of our changes. Nothing when there isn't one:
+// never a photo of somewhere else.
+export function SpotPhoto({ spot, region, name }) {
+  const [hero, setHero] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    loadSiteConfig().then((d) => { if (alive) setHero(d.hero || {}); });
+    return () => { alive = false; };
+  }, []);
+  const pic = hero && spotPhoto(hero, spot, region || null);
+  if (!pic) return null;
+  return (
+    <figure className="spotphoto">
+      <img src={pic.src} alt={pic.title || name} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+      {pic.credit && (
+        <figcaption>
+          Photo: <a href={pic.source} target="_blank" rel="noopener">{pic.title ? <>“{pic.title}”{pic.title.includes(pic.credit) ? "" : <> by {pic.credit}</>}</> : pic.credit}</a>
+          {pic.license ? <> · {pic.licenseUrl ? <a href={pic.licenseUrl} target="_blank" rel="noopener license">{pic.license}</a> : pic.license}</> : null}
+          {" · cropped"}
+        </figcaption>
+      )}
+    </figure>
   );
 }
 
 // ── Public entry ──────────────────────────────────────────────────────────────
 // spot / region: where this hero sits (a launch id, a REGIONS slug), so a
 // targeted campaign shows on its own pages (see src/sponsor-target.js).
-export default function Takeover({ adFree, spotName, verdict, splash = false, children = null, signedIn = true, onJoin = null, spot = null, region = null, title = null, subtitle = null, authPending = false }) {
+export default function Takeover({ adFree, splash = false, children = null, spot = null, region = null, title = null, subtitle = null, aside = null }) {
   const [cfg, setCfg] = useState({ hero: DEFAULT_HERO, takeovers: [], gam: { networkCode: "" }, loaded: false });
   useEffect(() => {
     let alive = true;
@@ -240,6 +185,7 @@ export default function Takeover({ adFree, spotName, verdict, splash = false, ch
       <>
         <SponsorSkin s={sponsor} />
         <SponsorHero s={sponsor} splash={splash}>{splash ? children : null}</SponsorHero>
+        {splash && aside && <section className="lead lead-map"><div className="lead-inner"><div className="lead-aside">{aside}</div></div></section>}
       </>
     );
   }
@@ -251,6 +197,7 @@ export default function Takeover({ adFree, spotName, verdict, splash = false, ch
       </section>
     );
   }
-  return <HouseHero hero={cfg.hero} spot={spot} spotName={spotName} verdict={verdict} adFree={adFree} splash={splash} signedIn={signedIn} onJoin={onJoin}
-    title={title} subtitle={subtitle} region={region} authPending={authPending}>{splash ? children : null}</HouseHero>;
+  // Spot pages have no house hero: the verdict panel is the top of the page.
+  if (!splash) return null;
+  return <HouseLead hero={cfg.hero} title={title} subtitle={subtitle} aside={aside}>{children}</HouseLead>;
 }

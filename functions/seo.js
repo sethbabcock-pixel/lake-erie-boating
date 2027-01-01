@@ -82,12 +82,12 @@ const regionJsonld = (region, count) => ({
 // mount, so users still get the full live app — this is only the pre-hydration
 // view (a faithful summary, not cloaked/different content).
 function ssrBody({ h1, description, body, links, nearby }) {
-  const row = (arr) => (arr || []).map((x) => `<a href="${x.href}" style="color:#008BA8;text-decoration:none">${esc(x.text)}</a>`).join(" · ");
+  const row = (arr) => (arr || []).map((x) => `<a href="${x.href}" style="color:#005F85;text-decoration:none">${esc(x.text)}</a>`).join(" · ");
   const l = row(links);
   const n = nearby && (nearby.links || []).length
     ? `<p style="margin:8px 0 0"><strong>${esc(nearby.label)}:</strong> ${row(nearby.links)}</p>` : "";
-  return `<div style="max-width:680px;margin:0 auto;padding:40px 20px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#27323d">`
-    + `<h1 style="font-size:1.7rem;line-height:1.2;color:#004777;margin:0 0 10px">${esc(h1)}</h1>`
+  return `<div style="max-width:680px;margin:0 auto;padding:40px 20px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#22384A">`
+    + `<h1 style="font-size:1.7rem;line-height:1.2;color:#0A1C2B;margin:0 0 10px">${esc(h1)}</h1>`
     + `<p style="margin:0 0 12px">${esc(description)}</p>`
     + (body ? `<p style="margin:0 0 12px">${esc(body)}</p>` : "")
     + (l ? `<p style="margin:0;font-weight:600">${l}</p>` : "")
@@ -116,10 +116,10 @@ const tileLine = (t) => {
   return bits.join("; ");
 };
 const S = {
-  wrap: "max-width:720px;margin:0 auto;padding:40px 20px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#27323d",
-  h1: "font-size:1.7rem;line-height:1.2;color:#004777;margin:0 0 10px",
-  h2: "font-size:1.1rem;color:#004777;margin:22px 0 6px",
-  a: "color:#008BA8;text-decoration:none",
+  wrap: "max-width:720px;margin:0 auto;padding:40px 20px;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;line-height:1.6;color:#22384A",
+  h1: "font-size:1.7rem;line-height:1.2;color:#0A1C2B;margin:0 0 10px",
+  h2: "font-size:1.1rem;color:#0A1C2B;margin:22px 0 6px",
+  a: "color:#005F85;text-decoration:none",
 };
 const link = (href, text) => `<a href="${esc(href)}" style="${S.a}">${esc(text)}</a>`;
 function ssrPage({ h1, lede, sections, links }) {
@@ -137,7 +137,7 @@ function spotSections(id, s, lake, tile, updatedAt) {
   if (tile && tile.level) {
     out.push({ h2: "Conditions right now", html:
       `<p style="margin:0"><strong>${esc(tile.level)}</strong>${updatedAt ? ` as of ${esc(fmtET(updatedAt))}` : ""}${tileLine(tile) ? `: ${esc(tileLine(tile))}.` : "."} ${esc(LEVEL_MEANING[tile.level] || "")}</p>`
-      + `<p style="margin:6px 0 0;font-size:.9em;color:#50616f">From the NWS gridded forecast for this launch. The live page adds buoy observations, marine warnings and an hour-by-hour timeline.</p>` });
+      + `<p style="margin:6px 0 0;font-size:.9em;color:#45586A">From the NWS gridded forecast for this launch. The live page adds buoy observations, marine warnings and an hour-by-hour timeline.</p>` });
   }
   const facts = [`<li>Water: ${esc(lake)}</li>`, `<li>Location: ${esc(f.lat.toFixed(3))}, ${esc(f.lon.toFixed(3))}</li>`];
   if (f.zone) facts.push(`<li>NWS marine forecast zone: ${esc(f.zone)}</li>`);
