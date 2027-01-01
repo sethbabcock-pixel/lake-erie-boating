@@ -46,6 +46,9 @@ import { webLink } from "../src/links.js";
 // A boater's webcam field: `webcam` is always a real web address or "". Other
 // text is kept apart in `webcamText`, so the request isn't lost over a bad link.
 const webcamFields = (raw) => { const webcam = webLink(raw); return { webcam, ...(raw && !webcam ? { webcamText: raw } : {}) }; };
+// The same field in the admin's email. Mail apps link addresses on their own, so
+// text that failed the check is labelled and its "://", "@" and dots are broken up.
+const webcamLine = (raw) => !raw ? "(none)" : webLink(raw) || `Not a web link: ${raw.replace(/:\/\//g, "[://]").replace(/@/g, "[at]").replace(/\.(?=\S)/g, "[.]")}`;
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
@@ -859,7 +862,7 @@ export async function handleAuth(request, env, url, ctx) {
     try { await env.USERS.put(`locreq:${ts}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     // KV-log always (shows in the admin notifications feed) + email admins if configured.
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const rows = [["Location", location], ["From", email || "(not given)"], ["Webcam", webcam || "(none)"], ["Note", note || "(none)"]]
+    const rows = [["Location", location], ["From", email || "(not given)"], ["Webcam", webcamLine(webcam)], ["Note", note || "(none)"]]
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">New location request</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
@@ -966,7 +969,7 @@ export async function handleAuth(request, env, url, ctx) {
     const ts = Date.now();
     try { await env.USERS.put(`camreq:r${String(1e13 - ts).padStart(14, "0")}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const rows = [["Spot", spot], ...(camName ? [["Reported cam", `${camName} (${rec.reason})`]] : []), ["Suggested cam", webcam || "(none)"], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
+    const rows = [["Spot", spot], ...(camName ? [["Reported cam", `${camName} (${rec.reason})`]] : []), ["Suggested cam", webcamLine(webcam)], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">Webcam suggestion</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];

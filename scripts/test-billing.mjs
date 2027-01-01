@@ -3394,6 +3394,12 @@ async function run() {
     check("request-location: words instead of a link still save the request", words.status === 200 && words.rec?.location === "Port Clinton" && words.rec.webcam === "" && words.rec.webcamText === "the marina cam");
     check("request-location: www link stored as a full https link", www.status === 200 && www.rec?.webcam === "https://www.example.com/cam" && www.rec.webcamText === undefined);
     check("request-location: no link still ok", none.status === 200 && none.rec?.webcam === "" && none.rec.webcamText === undefined);
+    env.BREVO_API_KEY = "test"; emailCalls = [];
+    await loc("https://good.com@bad.com/"); await loc("www.example.com/cam"); await post({ spot: "Sandusky", webcam: "https://good.com@bad.com/" }, "203.0.113.7");
+    const mails = emailCalls.map((m) => JSON.stringify(m));
+    check("requests: admin email labels and breaks up text that isn't a link", mails.length === 3 && [mails[0], mails[2]].every((m) => m.includes("Not a web link: https[://]good[.]com[at]bad[.]com/") && !m.includes("@bad.com")), mails.join("\n").slice(0, 600));
+    check("requests: admin email shows a real link in full", !!mails[1]?.includes("https://www.example.com/cam") && !mails[1].includes("Not a web link"));
+    delete env.BREVO_API_KEY;
     check("requests: no stored notification carries a non-link as the link", [...env.USERS._map.entries()].filter(([k]) => k.startsWith("admin:notification:")).every(([, v]) => !JSON.parse(v).webcam || webLink(JSON.parse(v).webcam)));
     eq("request-cam: bad reason → 400", (await post({ spot: "Sandusky", cam: "Cam A", reason: "spam" })).status, 400);
     eq("request-cam: reason without cam → 400", (await post({ spot: "Sandusky", reason: "offline" })).status, 400);
