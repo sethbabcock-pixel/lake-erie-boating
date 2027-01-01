@@ -13,3 +13,12 @@ export function webLink(value) {
     return /^https?:$/.test(u.protocol) && !u.username && !u.password && u.hostname.includes(".") ? u.href : "";
   } catch { return ""; }
 }
+
+// The same, for text with a link somewhere in it, as phone share buttons paste:
+// "Marina cam: https://marina.com/cam" → the link. First http(s) address only.
+export function findWebLink(text) {
+  const whole = webLink(text);
+  if (whole) return whole;
+  const m = String(text ?? "").match(/https?:\/\/[^\s<>"']+/i);
+  return m ? webLink(m[0].replace(/[)\].,;:!?]+$/, "")) : "";
+}

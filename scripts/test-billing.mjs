@@ -3379,9 +3379,11 @@ async function run() {
     eq("request-cam: legacy suggestion still ok", (await post({ spot: "Sandusky", webcam: "https://example.com/cam" })).status, 200);
     check("request-cam: legacy record has no cam/reason", reports()[0] && reports()[0].cam === undefined && reports()[0].reason === undefined);
     // Submitted links: only real web addresses are kept or made clickable.
-    const { webLink } = await import("../src/links.js");
+    const { webLink, findWebLink } = await import("../src/links.js");
     for (const [v, want] of [["https://example.com/cam?x=1", "https://example.com/cam?x=1"], [" HTTP://Example.com ", "http://example.com/"], ["www.example.com/cam", "https://www.example.com/cam"], ["example.com:8080/a", "https://example.com:8080/a"],
       ["javascript:alert(1)", ""], ["JaVaScRiPt://example.com/%0aalert(1)", ""], ["java\tscript:alert(1)", ""], ["data:text/html,x", ""], ["vbscript:x", ""], ["//example.com", ""], ["/account", ""], ["https://good.com@bad.com/", ""], ["https://", ""], ["the marina cam", ""], ["marina", ""], ["", ""], [null, ""]]) eq(`webLink: ${JSON.stringify(v)}`, webLink(v), want);
+    for (const [v, want] of [["Marina cam: https://example.com/cam?x=1", "https://example.com/cam?x=1"], ["(https://example.com/cam).", "https://example.com/cam"], ["<https://example.com/cam>", "https://example.com/cam"], ["https://a.com/1 https://b.com/2", "https://a.com/1"], ["www.example.com", "https://www.example.com/"],
+      ["see https://good.com@bad.com/", ""], ["javascript:alert(1)", ""], ["try javascript:alert(1)", ""], ["the marina cam", ""], ["", ""], [null, ""]]) eq(`findWebLink: ${JSON.stringify(v)}`, findWebLink(v), want);
     eq("request-cam: text that isn't a link is still accepted", (await post({ spot: "Sandusky", webcam: "javascript:alert(1)" })).status, 200);
     const odd = reports().find((r) => r.webcamText);
     check("request-cam: … kept as text, never as the link", odd?.webcam === "" && odd.webcamText === "javascript:alert(1)");
@@ -3393,12 +3395,16 @@ async function run() {
     const words = await loc("the marina cam"), www = await loc("www.example.com/cam"), none = await loc("");
     check("request-location: words instead of a link still save the request", words.status === 200 && words.rec?.location === "Port Clinton" && words.rec.webcam === "" && words.rec.webcamText === "the marina cam");
     check("request-location: www link stored as a full https link", www.status === 200 && www.rec?.webcam === "https://www.example.com/cam" && www.rec.webcamText === undefined);
+    const share = await loc("Marina cam: https://example.com/cam");
+    check("request-location: a link inside other text is found, and the text kept", share.rec?.webcam === "https://example.com/cam" && share.rec.webcamText === "Marina cam: https://example.com/cam");
     check("request-location: no link still ok", none.status === 200 && none.rec?.webcam === "" && none.rec.webcamText === undefined);
     env.BREVO_API_KEY = "test"; emailCalls = [];
     await loc("https://good.com@bad.com/"); await loc("www.example.com/cam"); await post({ spot: "Sandusky", webcam: "https://good.com@bad.com/" }, "203.0.113.7");
     const mails = emailCalls.map((m) => JSON.stringify(m));
     check("requests: admin email labels and breaks up text that isn't a link", mails.length === 3 && [mails[0], mails[2]].every((m) => m.includes("Not a web link: https[://]good[.]com[at]bad[.]com/") && !m.includes("@bad.com")), mails.join("\n").slice(0, 600));
     check("requests: admin email shows a real link in full", !!mails[1]?.includes("https://www.example.com/cam") && !mails[1].includes("Not a web link"));
+    emailCalls = []; await loc("Marina cam: https://example.com/cam");
+    check("requests: admin email shows the link found inside other text", JSON.stringify(emailCalls).includes("https://example.com/cam (typed: Marina cam: https[://]example[.]com/cam)"), JSON.stringify(emailCalls).slice(0, 500));
     delete env.BREVO_API_KEY;
     check("requests: no stored notification carries a non-link as the link", [...env.USERS._map.entries()].filter(([k]) => k.startsWith("admin:notification:")).every(([, v]) => !JSON.parse(v).webcam || webLink(JSON.parse(v).webcam)));
     eq("request-cam: bad reason → 400", (await post({ spot: "Sandusky", cam: "Cam A", reason: "spam" })).status, 400);

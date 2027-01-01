@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { PageHead, Panel, Field, Switch, Badge, Check, Empty, ErrorLine, RefreshButton, Icon, fmtDate, postJSON, useAdminFetch } from "./ui.jsx";
-import { webLink } from "../links.js";
+import { webLink, findWebLink } from "../links.js";
 
 // ── Users ────────────────────────────────────────────────────────────────────
 function UserDetail({ email, onBack, onChanged }) {
@@ -164,9 +164,11 @@ function Feed({ f, render, empty }) {
 }
 // Boaters typed these, so only a real web address becomes clickable; the rest shows as text.
 const WebcamLine = ({ r }) => {
-  const url = webLink(r.webcam), text = r.webcamText || r.webcam;
-  if (!url && !text) return null;
-  return <div className="adm-row-sub">{url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a> : `Not a web link: ${text}`}</div>;
+  const typed = r.webcamText || r.webcam, url = findWebLink(r.webcam || typed);
+  if (!typed) return null;
+  return <div className="adm-row-sub">{url
+    ? <><a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a>{webLink(typed) ? "" : ` · typed: ${typed}`}</>
+    : `Not a web link: ${typed}`}</div>;
 };
 
 export function InboxPage({ onCount }) {

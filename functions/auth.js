@@ -41,14 +41,18 @@ import { REGIONS } from "../src/regions.js";
 import { handleTickets } from "./tickets.js";
 import { adminHealth } from "./heartbeat.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
-import { webLink } from "../src/links.js";
+import { webLink, findWebLink } from "../src/links.js";
 
 // A boater's webcam field: `webcam` is always a real web address or "". Other
 // text is kept apart in `webcamText`, so the request isn't lost over a bad link.
-const webcamFields = (raw) => { const webcam = webLink(raw); return { webcam, ...(raw && !webcam ? { webcamText: raw } : {}) }; };
+const webcamFields = (raw) => ({ webcam: findWebLink(raw), ...(raw && !webLink(raw) ? { webcamText: raw } : {}) });
 // The same field in the admin's email. Mail apps link addresses on their own, so
-// text that failed the check is labelled and its "://", "@" and dots are broken up.
-const webcamLine = (raw) => !raw ? "(none)" : webLink(raw) || `Not a web link: ${raw.replace(/:\/\//g, "[://]").replace(/@/g, "[at]").replace(/\.(?=\S)/g, "[.]")}`;
+// only the checked link stays whole: "://", "@" and dots in other text are broken up.
+const webcamLine = (raw) => {
+  if (!raw || webLink(raw)) return webLink(raw) || "(none)";
+  const typed = raw.replace(/:\/\//g, "[://]").replace(/@/g, "[at]").replace(/\.(?=\S)/g, "[.]");
+  return findWebLink(raw) ? `${findWebLink(raw)} (typed: ${typed})` : `Not a web link: ${typed}`;
+};
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
