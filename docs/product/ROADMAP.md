@@ -1,12 +1,28 @@
 # shouldiboat.com Roadmap
 
-Last updated: 2026-12-27. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys). Smaller leftovers from finished work: `docs/product/FOLLOW-UPS.md`.
+Last updated: 2026-12-31. Tickets: `/admin#tickets`, seeded from `docs/product/backlog-seed.json` (names in `code` are ticket keys). Smaller leftovers from finished work: `docs/product/FOLLOW-UPS.md`.
 
 ## Where we're going
 
 **By April 1, a boater can see the call, see what it's based on, and trust that we'd tell them if we didn't know.**
 
 A GO / CAUTION / NO-GO label no longer sets us apart: at least four other products advertise one, including a western Lake Erie local. What we can own is a call that is easy to check, honest about missing data, and local.
+
+## The big picture
+
+The clickable version, with live ticket progress, is at `/admin#roadmap`. Time runs right to left: start at the lane name and read left. This table is drawn from `FEATURES` in `src/product-map.js` by `node scripts/ontology.mjs --write`. To move a feature, change it there and in the sections below; `npm test` checks they agree.
+
+<!-- lanes:start -->
+| ← Later: Make the call mine (Season 2027) | ← Next: Make the call checkable (Jan 11 to Mar 15) | ← Now: Make the call safe (Dec 27 to Jan 10) | Lane |
+|---|---|---|---|
+|  | P1 Every feed fails safe<br>P1 Ready for spring water | P0 No GO without the data behind it<br>P0 NO-GO alerts proven to send | **Safety & forecast** |
+| P2 Alerts that fit the trip<br>P2 My boat, no account needed<br>P2 Last call offline | P1 The checkable call<br>P1 Old or missing data is obvious<br>P1 Honest times, calmer places | P1 Readable in sunlight | **Product & site** |
+| P2 Publish how often we're right | P1 Was this call right?<br>P2 Five sessions with real boaters | P1 Know our traffic and funnel | **Learning** |
+| P2 Pro price and plan tests | P1 Three founding sponsors<br>P3 Merch: go or no-go | P0 Paying for Pro works end to end<br>P1 Sponsor kit and outreach<br>P1 AdSense approval | **Revenue** |
+| P3 The call on marina sites | P2 "See the call, then check it" |  | **Growth** |
+| P3 React and Vite upgrades | P1 One verdict engine<br>P1 Account data is safe<br>P1 Current, repeatable builds<br>P2 One look everywhere<br>P2 Legal review closed out |  | **Tech debt** |
+| P3 Lock down embedded content | P2 Someone watches the watchers<br>P1 Agents can read the board | P1 The team runs on schedule<br>P1 Dead cams replaced | **Ops & security** |
+<!-- lanes:end -->
 
 ## What the team found
 
@@ -34,7 +50,7 @@ A GO / CAUTION / NO-GO label no longer sets us apart: at least four other produc
 | # | Pri | Outcome | Tickets | Lead |
 |---|---|---|---|---|
 | 1 | **P0** | A broken or misread feed can't produce a GO | `read-wave-heights-written-as-ft` (smallest, first), `verdict-no-go-without-rated-hour`, `verdict-no-go-without-marine-text`, `match-marine-text-periods-by-issue-time`, `missing-forecast-layers-are-unknown` (P1) | marine-data-scientist |
-| 2 | **P0** | NO-GO alerts are proven to send, and we hear about it when they can't | `prove-no-go-alert-emails-send-from-the-hourly-cron`, `heartbeat-flag-cron-runs-with-no-forecast-data` (raised from P2) | devops-sre |
+| 2 | **P0** | NO-GO alerts are proven to send, and we hear about it when they can't | `prove-no-go-alert-emails-send-from-the-hourly-cron`, `heartbeat-flag-cron-runs-with-no-forecast-data` (raised from P2), `nogo-alerts-check-buoy-readings` (P1) | devops-sre |
 | 3 | **P0** | The paid path works end to end | `prove-the-stripe-checkout-to-pro-path-in-production`, and PR #117 for the billing leftovers | backend-engineer, owner |
 | 4 | **P1** | The org runs on a schedule and its watchers are proven | `switch-on-the-org-loops`, `restore-the-weekly-guide-writer-and-confirm-cam-health-runs`, `replace-dead-cams-issue-39` | devops-sre, owner |
 | 5 | **P1** | The verdict is readable in sunlight | `readable-verdicts` | frontend-engineer |
@@ -50,6 +66,7 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 - **P1** `checkable-call`: reading, forecast, age and camera together. Our main answer to rivals and to the top complaint.
 - **P1** `honest-times-and-alternatives`: spot-local times, daylight windows, only calmer alternatives. Finishes `show-calmer-nearby-launches-under-caution-and-no-go`.
 - **P1** `spring-buoy-gap-state` and `spring-data-readiness-audit-for-all-spots`: ready before the buoys return.
+- **P1** `comfort-limits-say-when-data-is-missing`: my boat's limits never say "within" without the data.
 - **P1** `correct-wind-exposure-for-huron-and-ontario-launches`.
 - **P1** `surface-cold-water-and-offshore-wind-risk-in-spring`.
 - **P1** `keep-daily-wind-range-when-daily-forecast-fails`, `wave-floor-from-every-watched-zone`, `use-latest-buoy-wave-value`, `sheltered-spots-without-wave-data`, `dont-cache-failed-point-lookups`; **P2** `decide-policy-for-unknown-forecast-age`, `mark-stale-capped-hours-and-days-on-the-spot-page`, `weekend-email-explains-stale-forecast-caution`, `say-when-water-temperature-is-missing`.
@@ -57,17 +74,17 @@ AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with 
 ### Listen to customers
 - **P1** `store-in-app-wrong-call-reports-with-the-verdict-snapshot`: today it's an email link.
 - **P1** `was-this-call-right`: one tap, yes or no, so we can measure accuracy and not just complaints.
-- **P2** Five sessions with real boaters before April (kayak, angler, charter, new boater). Test the checkable call and boat limits with them before building further.
+- **P2** `run-five-boater-sessions`: five sessions with real boaters before April (kayak, angler, charter, new boater). Test the checkable call and boat limits with them before building further.
 - Monthly `/discovery` turns feedback, competitors and UX into at most three roadmap changes.
 
 ### Reliability
 - **P1** `agents-can-read-the-ticket-board`: without it the build loop can't see status or your comments.
-- **P2** `worker-watches-scheduled-jobs`, `external-uptime-monitor`, `enable-workers-logs-observability`, `email-alert-on-worker-5xx-spikes`.
+- **P2** `require-green-up-to-date-ci-before-merge` (owner setting), `worker-watches-scheduled-jobs`, `external-uptime-monitor`, `enable-workers-logs-observability`, `email-alert-on-worker-5xx-spikes`.
 
 ### Debt burn-down
 In this order, one build in four:
 1. **P1** `one-source-for-verdict-thresholds`
-2. **P1** `billing-and-prefs-write-race`
+2. **P1** `delete-account-removes-email-from-built-pages-and-requests` (privacy), `billing-and-prefs-write-race`
 3. **P1** `current-node-and-reproducible-deploys`, `move-contact-email-out-of-source` (owner picks the address)
 4. **P2** `one-verdict-test-suite-across-headline-hourly-tiles-and-emai`, `lint-and-coverage-gate`
 5. **P2** `one-shell-for-static-pages`, `one-token-source-and-dead-css`, `wet-hands-targets`
@@ -83,7 +100,7 @@ In this order, one build in four:
 | Dev dependency advisories | 8 | 0 |
 
 ### Revenue and growth
-- **P1** Founding sponsors: 3 signed before April 1.
+- **P1** `sign-three-founding-sponsors`: 3 signed before April 1.
 - **P2** `write-positioning-see-the-call`, then the community posts campaign. Don't promote NO-GO alerts until item 2 above is proven.
 - **P2** `resolve-remaining-legal-review-items`. Merch go/no-go on Feb 15, no spend before.
 
@@ -94,7 +111,7 @@ In this order, one build in four:
 - **P2** Monthly accuracy report from customer answers against observations, published once it's sound.
 - **P2** Pro conversion and yearly-plan experiments, once there's a baseline.
 - **P3** Marina widget, only if a marina asks during sponsor outreach.
-- **P3** Enforce CSP `frame-src`; React and Vite major versions; `delete-merged-branches`.
+- **P3** Enforce CSP `frame-src`; `react-and-vite-major-versions`; `delete-merged-branches`.
 
 ## RICE for the discretionary bets
 Estimates without traffic data; rescore after the January baseline. Score = reach (1-10) x impact (0.5-3) x confidence / effort (weeks). Safety and verification work isn't ranked; it goes first.

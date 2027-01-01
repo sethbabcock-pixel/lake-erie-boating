@@ -6,6 +6,7 @@ import AdsPage from "./admin/AdsPage.jsx";
 import SponsorsPage, { HomepagePage, campaignState } from "./admin/SponsorsPage.jsx";
 import CamsPage from "./admin/CamsPage.jsx";
 import TicketsPage from "./admin/TicketsPage.jsx";
+import RoadmapPage from "./admin/RoadmapPage.jsx";
 import { UsersPage, BuiltPagesPage, InboxPage, SystemPage } from "./admin/ManagePages.jsx";
 
 // Admin console. Sections are hash-routed (#ads, #users…) so a refresh or a
@@ -14,6 +15,7 @@ import { UsersPage, BuiltPagesPage, InboxPage, SystemPage } from "./admin/Manage
 // button; users/pages/inbox act immediately through their own endpoints.
 const NAV = [
   { id: "overview", label: "Overview", icon: "overview" },
+  { id: "roadmap", label: "Roadmap", icon: "roadmap" },
   { id: "tickets", label: "Tickets", icon: "check" },
   { group: "Revenue" },
   { id: "ads", label: "Ads", icon: "ads" },
@@ -89,6 +91,8 @@ export default function AdminPage() {
     return () => window.removeEventListener("hashchange", on);
   }, []);
   const go = (id) => { window.location.hash = id; };
+  // Set when the roadmap opens the board on one feature; cleared once used.
+  const [ticketRef, setTicketRef] = useState("");
 
   const dirty = cfg && JSON.stringify(cfg) !== saved;
   useEffect(() => {
@@ -139,7 +143,8 @@ export default function AdminPage() {
   const props = { cfg, setCfg, go, counts };
   const page = {
     overview: <OverviewPage {...props} />,
-    tickets: <TicketsPage />,
+    roadmap: <RoadmapPage onTickets={(ref) => { setTicketRef(ref); go("tickets"); }} />,
+    tickets: <TicketsPage startRef={ticketRef} onStarted={() => setTicketRef("")} />,
     ads: <AdsPage {...props} />,
     sponsors: <SponsorsPage {...props} />,
     homepage: <HomepagePage {...props} />,

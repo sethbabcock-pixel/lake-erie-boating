@@ -1006,5 +1006,186 @@
       "source:nws",
       "agent:marine-data-scientist"
     ]
+  },
+  {
+    "key": "run-five-boater-sessions",
+    "title": "Run five sessions with real boaters before April",
+    "type": "research",
+    "priority": "P2",
+    "status": "todo",
+    "track": "data",
+    "owner": "product-manager",
+    "summary": "From the roadmap (Next, Listen to customers). Kayaker, angler, charter captain, new boater and one more. Show each the checkable call and the boat limits, watch what they do, and write themes and counts only (the repo is public). Findings decide whether My boat without an account gets built. The owner recruits; product-manager writes the script and the summary.",
+    "links": [
+      "feature:boater-sessions",
+      "area:web-app",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "sign-three-founding-sponsors",
+    "title": "Sign three founding sponsors before April 1",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "sales-sponsorships",
+    "summary": "From the roadmap (Next, Revenue and growth). Starts once the sponsor kit (PR #116) is approved. Track each prospect in docs/sales/pipeline.md. The owner approves pricing and sends every email.",
+    "links": [
+      "feature:founding-sponsors",
+      "area:sponsors",
+      "pr:116",
+      "agent:sales-sponsorships"
+    ]
+  },
+  {
+    "key": "swim-lane-roadmap-and-full-product-ontology",
+    "title": "Swim-lane roadmap and full product ontology",
+    "type": "feature",
+    "priority": "P1",
+    "status": "review",
+    "track": "ops",
+    "owner": "product-manager",
+    "summary": "A visual roadmap at /admin#roadmap (lanes by track, features moving through Now, Next and Later) and a product map from outcomes to capabilities, areas, files, routes, stored records, feeds and teams. npm test fails when code, a route, a stored record or a ticket isn't mapped. Close when it's merged and the owner has used it.",
+    "links": [
+      "feature:org-on-schedule",
+      "area:org",
+      "area:admin",
+      "page:/admin",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "delete-account-removes-email-from-built-pages-and-requests",
+    "title": "Deleting an account removes the email from built pages and requests",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Found while mapping stored data (src/code-map.js). /api/delete-account removes the account, sessions and links, but a launch page the person built keeps their email in builtspot:<slug>.createdBy with no expiry. Launch requests and cam suggestions keep it for up to 180 days. The admin email log keeps it too: deleting an account writes a new entry that lasts 30 days. Alert markers (alerted:, goalerted:) have it in the key for 36 hours. Cleanup of sessions and links reads only the first 1,000 keys of each type. On delete, clear the email from all of these (keep the page). Test: after deletion no stored key or value contains the address. legal-compliance checks that the privacy page wording matches.",
+    "links": [
+      "store:builtspot",
+      "store:locreq",
+      "store:camreq",
+      "store:admin",
+      "route:/api/delete-account",
+      "area:accounts",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "nogo-alerts-check-buoy-readings",
+    "title": "NO-GO alerts check buoy readings",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Found in the release review of the roadmap PR. NO-GO alert emails use the forecast tiles, which don't read buoys. A launch page that goes NO-GO on a buoy reading can send no alert. The tiles also skip the NWS hourly forecast, which can make the page NO-GO by itself. Confirm both, raise to P0 if real, then check them before deciding nobody needs an alert, within the Worker's request budget. Say what alerts cover on the account page until then.",
+    "links": [
+      "feature:alerts-proven",
+      "capability:nogo-alerts",
+      "feed:ndbc-buoys",
+      "area:alerts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "comfort-limits-say-when-data-is-missing",
+    "title": "My boat limits say when wind or waves are missing",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "comfortCheck in src/App.jsx treats a missing wind or wave reading as fine, so it can say conditions are within the boater's limits with no wave data. It also ignores gusts. Say which reading is missing, never \"within your limits\", and decide whether gusts count. The verdict itself isn't affected.",
+    "links": [
+      "feature:every-feed-fails-safe",
+      "capability:my-boat",
+      "file:src/App.jsx",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "react-and-vite-major-versions",
+    "title": "Move to the current React and Vite major versions",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "After the toolchain is current. Upgrade one at a time, each with its own PR and a check of every screen.",
+    "links": [
+      "feature:major-upgrades",
+      "area:infra",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "tighten-the-ontology-checks",
+    "title": "Catch the routes and records the ontology scan can miss",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "From the release review. The scan in scripts/test-ontology.mjs only sees path === \"...\" and common KV calls. It misses routes matched by startsWith or a pattern (region pages, /near/*, the guides redirect), keys built in oddly named variables, and removed routes that a comment still mentions. It doesn't compare a route's access level with its handler.",
+    "links": [
+      "feature:current-toolchain",
+      "file:scripts/test-ontology.mjs",
+      "area:org",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "require-green-up-to-date-ci-before-merge",
+    "title": "Require green, up-to-date CI before a merge to main",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "owner",
+    "summary": "main has no required checks and Cloudflare deploys whatever lands there. Two PRs that each pass can break main together, more so now that tests compare files with each other. Owner: in GitHub branch settings, require build-test and an up-to-date branch.",
+    "links": [
+      "feature:watch-the-watchers",
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "roadmap-and-map-accessibility-follow-ups",
+    "title": "Roadmap and product map: design review follow-ups",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "ux-designer",
+    "summary": "Non-blocking items from the design review. Show where you are on the map when tracing a feature, file or route. Keep stage headings in view while scrolling. Put the readable list before the diagram on phones. Finish the tab pattern. Announce the number of search results. Bring admin badges to 4.5:1 contrast and small buttons to 44px. Show the whole owner column on a laptop. Make live capabilities look like buttons.",
+    "links": [
+      "feature:one-look",
+      "file:src/admin/ProductMap.jsx",
+      "file:src/admin/roadmap.css",
+      "area:admin",
+      "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "trim-stored-browser-reports",
+    "title": "Store less in browser security reports",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Keep only the page path in csp: records, not the full address. Test: a stored report has no query string.",
+    "links": [
+      "feature:safe-account-data",
+      "store:csp",
+      "route:/api/csp-report",
+      "agent:security-engineer"
+    ]
   }
 ]

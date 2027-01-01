@@ -13,7 +13,7 @@ Run in parallel, each comparing against its last report rather than starting ove
 
 Then **product-manager**:
 1. Merge the findings into `docs/product/insights/<yyyy-mm>.md`: insight, evidence, strength (own users > proxy > opinion), affected ontology refs.
-2. Rescore the discretionary bets and propose at most **three** roadmap changes, naming what drops out to make room.
+2. Rescore the discretionary bets and propose at most **three** roadmap changes, naming what drops out to make room. Make them in `src/product-map.js` and `ROADMAP.md` together, so the swim lanes stay true.
 3. Go through `docs/product/FOLLOW-UPS.md`: each item becomes a ticket, is folded into one, or is deleted with a reason.
 4. Seed tickets for accepted evidence. An idea with no evidence goes to Later, not Now.
 
