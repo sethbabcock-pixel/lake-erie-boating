@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { PageHead, Panel, Field, Switch, Badge, Check, Empty, ErrorLine, RefreshButton, Icon, fmtDate, postJSON, useAdminFetch } from "./ui.jsx";
+import { webLink } from "../links.js";
 
 // ── Users ────────────────────────────────────────────────────────────────────
 function UserDetail({ email, onBack, onChanged }) {
@@ -161,7 +162,12 @@ function Feed({ f, render, empty }) {
     </>
   );
 }
-const LinkLine = ({ href }) => href ? <div className="adm-row-sub"><a href={href} target="_blank" rel="noopener noreferrer nofollow">{href}</a></div> : null;
+// Boaters typed these, so only a real web address becomes clickable; the rest shows as text.
+const LinkLine = ({ href }) => {
+  const url = webLink(href);
+  if (!href) return null;
+  return <div className="adm-row-sub">{url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a> : `${href} (not a web link)`}</div>;
+};
 
 export function InboxPage({ onCount }) {
   const [tab, setTab] = useState("locations");

@@ -41,6 +41,9 @@ import { REGIONS } from "../src/regions.js";
 import { handleTickets } from "./tickets.js";
 import { adminHealth } from "./heartbeat.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
+import { webLink } from "../src/links.js";
+
+const BAD_LINK = "That webcam link isn't a web address. Paste the full link from your browser, or leave it blank and describe the cam in the box below.";
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
@@ -843,9 +846,10 @@ export async function handleAuth(request, env, url, ctx) {
     const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max);
     const location = clean(body.location, 120);
     if (location.length < 2) return json({ error: "Please enter a location." }, 400);
-    const webcam = clean(body.webcam, 300);
+    const webcam = webLink(clean(body.webcam, 300));
+    if (!webcam && clean(body.webcam, 300)) return json({ error: BAD_LINK }, 400);
     const note = clean(body.note, 500);
-    const u = await userFromRequest(env, request).catch(() => null);
+    const u =await userFromRequest(env, request).catch(() => null);
     let email = clean(body.email, 254);
     if (email && !validEmail(email)) email = ""; // keep the request, drop a bad address
     email = email || (u && u.email) || "";
@@ -935,7 +939,8 @@ export async function handleAuth(request, env, url, ctx) {
     const body = await request.json().catch(() => ({}));
     const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max);
     const spot = clean(body.spot, 120);
-    const webcam = clean(body.webcam, 300);
+    const webcam = webLink(clean(body.webcam, 300));
+    if (!webcam && clean(body.webcam, 300)) return json({ error: BAD_LINK }, 400);
     const note = clean(body.note, 500);
     // Optional per-cam report: { cam, reason }. reason must be one of
     // CAM_REPORT_REASONS; an unknown reason is a 400, not silently stored.
