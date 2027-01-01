@@ -287,9 +287,9 @@ export default function SponsorsPage({ cfg, setCfg }) {
   );
 }
 
-// Per-launch header photos: the bundled default (src/spot-photos.js) or an
+// Per-launch photos (the About section of a launch page): the bundled default (src/spot-photos.js) or an
 // upload that overrides it. A launch with neither shows its region's photo,
-// else a plain title band.
+// else no photo.
 function LaunchPhotos({ h, set }) {
   const launches = useLaunches();
   const [q, setQ] = useState("");
@@ -300,7 +300,7 @@ function LaunchPhotos({ h, set }) {
     .filter((l) => only === "all" || !(own[l.id] || SPOT_PHOTOS[l.id]));
   const missing = launches.filter((l) => !(own[l.id] || SPOT_PHOTOS[l.id])).length;
   return (
-    <Panel title="Photo by launch" sub={`The picture behind each launch page's title. Bundled photos are freely licensed (credited on the photo); upload to replace one. ${missing} of ${launches.length} launches have no photo and show a plain title.`}>
+    <Panel title="Photo by launch" sub={`Shown in the About section of each launch page. Bundled photos are freely licensed (credited under the photo); upload to replace one. ${missing} of ${launches.length} launches have no photo.`}>
       <div className="adm-launchphoto-bar">
         <input className="adm-input" placeholder="Filter launches…" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="adm-input" value={only} onChange={(e) => setOnly(e.target.value)}>

@@ -9,6 +9,7 @@ import { fmtWaves } from "./units.js";
 // directory lower on the page is the same data as text.
 const ORDER = ["unknown", "go", "caution", "nogo"]; // worst on top, so a GO never hides a NO-GO
 const HIT_PX = 26;
+const STALE_MS = 30 * 60000; // same limit as the spot page's own stale notice
 
 const SHAPES = {
   go: <circle r="5.5" />,
@@ -34,7 +35,9 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
   const [land, setLand] = useState("");
   const [width, setWidth] = useState(0);
   const [hit, setHit] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
   const box = useRef(null);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
     let alive = true;
     import("./us-outline.js").then((m) => { if (alive) setLand(m.LAND); }).catch(() => { /* dots still draw */ });
@@ -58,7 +61,15 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
     .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
     .sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k)), [summary, lakeKey]);
   const [vx, vy, vw, vh] = useMemo(() => viewFor(points, !!lakeKey), [points, lakeKey]);
-  useEffect(() => setHit(null), [lakeKey]);
+  useEffect(() => setHit(null), [lakeKey, summary]); // new calls: never leave an old one in the tip
+  // Escape or a press anywhere else closes the tip.
+  useEffect(() => {
+    if (!hit) return undefined;
+    const away = (e) => { if (e.type === "keydown" ? e.key === "Escape" : !box.current?.contains(e.target)) setHit(null); };
+    document.addEventListener("keydown", away);
+    document.addEventListener("pointerdown", away);
+    return () => { document.removeEventListener("keydown", away); document.removeEventListener("pointerdown", away); };
+  }, [!!hit]);
 
   const unit = width ? vw / width : 1; // SVG units per CSS pixel: markers stay one size at every zoom
   const mark = unit * (width && width < 480 && !lakeKey ? 0.72 : 1);
@@ -72,13 +83,17 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
   const tally = { go: 0, caution: 0, nogo: 0, unknown: 0 };
   points.forEach((p) => { tally[p.k] += 1; });
   const words = { go: "GO", caution: "CAUTION", nogo: "NO-GO", unknown: "No data" };
+  const failed = !!summary && !summary.length;
+  const at = summary && summary.madeAt;
+  const old = at && now - at > STALE_MS;
+  const time = at && new Date(at).toLocaleString([], { ...(now - at > 12 * 3600e3 ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit" });
   const shown = ["go", "caution", "nogo", "unknown"].filter((k) => k !== "unknown" || tally.unknown);
 
   return (
     <figure className="lm">
       <div className="lm-box" ref={box}>
         <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img"
-          aria-label={points.length ? `Map of ${points.length} launches in ${label}: ${shown.map((k) => `${tally[k]} ${words[k]}`).join(", ")}. Each launch is listed below.` : `Map of launches in ${label}, loading`}
+          aria-label={points.length ? `Map of ${points.length} launches in ${label}: ${shown.map((k) => `${tally[k]} ${words[k]}`).join(", ")}. Each launch is listed below.` : `Map of launches in ${label}, ${failed ? "calls unavailable" : "loading"}`}
           onPointerMove={(e) => { if (e.pointerType === "mouse") setHit(nearest(e)); }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setHit(null); }}
           onClick={(e) => {
@@ -106,7 +121,8 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
         )}
       </div>
       <figcaption className="lm-key">
-        {shown.map((k) => <span key={k}><Key k={k} /><b>{points.length ? tally[k] : "–"}</b> {words[k]}</span>)}
+        {failed ? <span>Couldn't load the current calls. Open a launch to check it.</span> : shown.map((k) => <span key={k}><Key k={k} /><b>{points.length ? tally[k] : "–"}</b> {words[k]}</span>)}
+        {time && <span className={`lm-at${old ? " old" : ""}`}>{old ? `Calls from ${time}, out of date. Open a launch for its current call.` : `Updated ${time}`}</span>}
       </figcaption>
     </figure>
   );

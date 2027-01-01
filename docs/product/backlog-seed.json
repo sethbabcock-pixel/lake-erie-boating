@@ -1006,5 +1006,20 @@
       "source:nws",
       "agent:marine-data-scientist"
     ]
+  },
+  {
+    "key": "limit-go-window-to-daylight-and-headline",
+    "title": "Limit the longest-GO-stretch label to daylight and to the headline call",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "The by-hour wind chart labels the longest GO run in the next 18 hours. It can start 'now' while the headline is NO-GO or CAUTION (live buoy above the hourly forecast, or 13 kt on a lake, where the headline cautions from 12 and the hourly from 15), and it can pick 9 PM to 7 AM over a shorter afternoon window. Found in the Jan 2027 redesign review; the logic predates it. Done when: the label never says 'now' unless the headline is GO, hours after sunset are excluded or marked (the digest email already does this), and tests cover both.",
+    "links": [
+      "area:verdicts",
+      "agent:marine-data-scientist",
+      "agent:frontend-engineer"
+    ]
   }
 ]

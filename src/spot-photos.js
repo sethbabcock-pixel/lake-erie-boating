@@ -151,7 +151,7 @@ export const SPOT_PHOTOS = {
 
 // The photo for a launch page: the admin's upload for that launch, else the
 // bundled photo, else the admin's photo for the launch's region. null = none
-// (the page shows a plain title band; never another place's photo).
+// (the page shows no photo; never another place's).
 export function spotPhoto(hero, spotId, regionSlug) {
   const up = hero && hero.spots && spotId && hero.spots[spotId];
   if (up) return { src: up, credit: "", license: "", source: "" };

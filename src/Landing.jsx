@@ -6,7 +6,7 @@ import VerdictMark from "./VerdictMark.jsx";
 import { scrollBehavior } from "./motion.js";
 import { fmtWaves } from "./units.js";
 import { AdSlot } from "./monetize.jsx";
-import { getSummary } from "./summary.js";
+import { watchSummary } from "./summary.js";
 import { REGION_INTROS } from "./region-intros.js";
 import { LAKE_ORDER, NEAR_METROS, seasonalRegions, seasonalLakeOrder, regionBySlug, regionGuides } from "./regions.js";
 
@@ -676,11 +676,7 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
   const deepLake = lakeParam();
   // A city page focuses the directory (and any regional sponsor) on its region.
   const dirRegion = region || (metro ? regionBySlug(metro.region) : null);
-  useEffect(() => {
-    let alive = true;
-    getSummary().then((list) => { if (alive) setSummary(list); });
-    return () => { alive = false; };
-  }, []);
+  useEffect(() => watchSummary(setSummary), []);
   // A region page (/greatlakes, /florida…) leads with its own subject and live
   // tally, then its ports directly under the hero: that's what a search for
   // "Great Lakes boating conditions" came for, and what a regional sponsor buys.

@@ -493,10 +493,10 @@ h1, h2, h3 { text-wrap: balance; }
 @media (max-width: 720px) {
   .wordmark, .hdr-nav { display: none; }
   .appheader-inner { min-height: 60px; gap: var(--s2); }
-  .brand .logo { height: 26px; }
+  .brand .logo { height: 24px; }
   .controls { flex: 1 1 auto; } .controls .locpick { flex: 1 1 0; min-width: 0; }
   .locpick-btn { width: 100%; max-width: none; padding: 0 10px; } .locpick-btn .chev { display: none; }
-  .theme-toggle { width: 40px; }
+  .theme-toggle { width: 36px; } .appheader .auth-ctas .signin-btn { padding: 0 11px; }
 }
 
 /* The call stays in the header once the panel scrolls away. */
@@ -647,7 +647,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .ln-facts { display: flex; flex-wrap: wrap; gap: 4px var(--s5); font-size: var(--fs-sm); color: var(--text-muted); margin-bottom: var(--s4); } .ln-facts b { color: var(--text); }
 .ln-exposure { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4) var(--s5); }
 .ln-k b { display: block; font-size: var(--fs-base); } .ln-k small { font-size: var(--fs-xs); color: var(--text-muted); } .ln-row { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 2px; }
-.ln-dirs { display: flex; gap: var(--s2); font-size: var(--fs-xl); font-weight: var(--fw-extrabold); font-stretch: 84%; }
+.ln-dirs { display: flex; flex-wrap: wrap; gap: 0 var(--s2); font-size: var(--fs-xl); font-weight: var(--fw-extrabold); font-stretch: 84%; }
 
 /* ---------- Gear (labelled affiliate links) ---------- */
 .gear-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 var(--s5); }
@@ -730,3 +730,10 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 .hx-l small, .hx-l span { font-size: 12px; }
 .campost-play { background: #006A93; color: #FFFFFF; }
 .mchip, .mchip.wind, .mchip.wave { padding: 0; margin-right: 12px; background: none; border: 0; color: var(--text); }
+
+/* ---------- Hazards keep their emphasis ---------- */
+.vp .opill.warn { padding: 5px 10px; background: #FFFFFF; color: #0A1C2B; border-radius: var(--r-sm); }
+.wt-bar.low b { bottom: calc(100% + 4px); color: var(--text); }
+.wd-storm { display: block; color: var(--danger-text); }
+.card.wr-bad { border-top: 6px solid var(--nogo); } .card.wr-caution { border-top: 6px solid var(--caution); }
+.lm-key .lm-at { flex-basis: 100%; justify-content: center; font-size: var(--fs-xs); color: var(--text-muted); } .lm-key .lm-at.old { color: var(--danger-text); font-weight: var(--fw-bold); }

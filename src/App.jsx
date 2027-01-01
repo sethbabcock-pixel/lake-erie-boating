@@ -6,10 +6,10 @@ import { useAdsense, useAnalytics, getConsent, updateConsentMode, AdSlot, GearBl
 import { useAuth, Account, AuthModal } from "./auth.jsx";
 import { UpgradeModal } from "./Pro.jsx";
 import VerdictMark, { VerdictIcon } from "./VerdictMark.jsx";
-import { scrollBehavior, pauseVideosIfReduced } from "./motion.js";
+import { scrollBehavior } from "./motion.js";
 import Takeover, { SpotPhoto } from "./Takeover.jsx";
 import Landing from "./Landing.jsx";
-import { getSummary, milesBetween } from "./summary.js";
+import { watchSummary, milesBetween } from "./summary.js";
 import { fmtWaves, waveFeel, compassToDeg } from "./units.js";
 import { regionBySlug, regionFromPath, regionForLake, nearMetroBySlug, nearMetroFromPath, LAKE_GUIDES } from "./regions.js";
 
@@ -350,13 +350,13 @@ function GlanceBand({ hours }) {
   }
   const best = runs.filter((r) => r.level === "GO").sort((a, b) => (b.to - b.from) - (a.to - a.from))[0] || null;
   const label = best
-    ? <>Best window: <b>{best.from === 0 ? "now" : fmtHour(win[best.from].time)} – {fmtHour(win[Math.min(best.to + 1, win.length - 1)].time)}</b> ({best.to - best.from + 1}h)</>
+    ? <>Longest GO stretch in the forecast: <b>{best.from === 0 ? "now" : fmtHour(win[best.from].time)} – {fmtHour(win[Math.min(best.to + 1, win.length - 1)].time)}</b> ({best.to - best.from + 1}h)</>
     : <>No clean GO window in the next 18h. Check the week ahead</>;
   // Tap an hour → jump the hour-by-hour strip to it (and pulse the tile).
   const jumpTo = (time) => {
     const tile = document.querySelector(`[data-t="${time}"]`);
     if (!tile) return;
-    tile.scrollIntoView({ behavior: scrollBehavior(), inline: "center", block: "nearest" });
+    tile.scrollIntoView({ behavior: scrollBehavior(), inline: "center", block: "center" });
     tile.classList.add("pulse");
     setTimeout(() => tile.classList.remove("pulse"), 1600);
   };
@@ -366,7 +366,7 @@ function GlanceBand({ hours }) {
   const pct = (v) => `${Math.max(3, (v / top) * 100)}%`;
   return (
     <section className="card glance">
-      <div className="card-head"><h2>When to go</h2><span className="glance-label">{label}</span></div>
+      <div className="card-head"><h2>Wind and call by hour</h2><span className="glance-label">{label}</span></div>
       <div className="wt" role="group" aria-label={`Wind for the next ${win.length} hours`}>
         {win.map((h, i) => (
           <button key={h.time} onClick={() => jumpTo(h.time)}
@@ -375,7 +375,7 @@ function GlanceBand({ hours }) {
             aria-label={`${fmtHour(h.time)}: ${h.level ?? "no data"}${h.windKt != null ? `, wind ${h.windKt} knots` : ""}${h.gustKt != null ? `, gusts ${h.gustKt}` : ""}. Jump to hour detail.`}>
             <span className="wt-plot" aria-hidden="true">
               {h.gustKt != null && h.gustKt > (h.windKt ?? 0) && <i className="wt-gust" style={{ height: pct(h.gustKt) }} />}
-              <i className="wt-bar" style={{ height: h.windKt != null ? pct(h.windKt) : "3%" }}>{h.windKt != null && <b>{h.windKt}</b>}</i>
+              <i className={`wt-bar${h.windKt / top < 0.17 ? " low" : ""}`} style={{ height: h.windKt != null ? pct(h.windKt) : "3%" }}>{h.windKt != null && <b>{h.windKt}</b>}</i>
             </span>
             <span className="wt-v"><VerdictIcon level={h.level} size="14px" /></span>
             <span className="wt-t">{fmtHour(h.time).replace(" ", "").toLowerCase()}</span>
@@ -686,7 +686,7 @@ function WeekStrip({ week, marineForecast }) {
               <div className="wd-m"><b>{d.windKt ?? "—"}</b><small>kt</small></div>
               <div className="wd-m wave"><b>{d.waveFt ?? "—"}</b><small>ft{d.periodSec ? ` @${d.periodSec}s` : ""}</small></div>
               <div className="wd-p">
-                {d.thunder ? "storms, " : ""}{d.precipPct != null && d.precipPct >= 30
+                {d.thunder && <b className="wd-storm">storms</b>}{d.precipPct != null && d.precipPct >= 30
                   ? `${d.precipPct}% rain`
                   : (d.gustKt != null && d.windKt != null && d.gustKt - d.windKt >= 5 ? `gusts ${d.gustKt}` : "")}
               </div>
@@ -965,7 +965,6 @@ function SignupNudge({ spotName, onSignup, onSignin }) {
 
 export default function App() {
   const { choice, setChoice, effective } = useTheme();
-  useEffect(() => pauseVideosIfReduced(), []);
   const auth = useAuth();
   const [consent, setConsent] = useState(getConsent());
   const chooseConsent = (c) => { try { if (c) localStorage.setItem("sib.consent", c); else localStorage.removeItem("sib.consent"); } catch (e) {} updateConsentMode(c); setConsent(c); };
@@ -1100,11 +1099,7 @@ export default function App() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    getSummary().then((list) => { if (alive) setSummary(list); });
-    return () => { alive = false; };
-  }, []);
+  useEffect(() => watchSummary(setSummary), []);
 
   useEffect(() => {
     fetch("/marine/conditions?spots")
@@ -1113,16 +1108,25 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  // One launch's call must never sit under another launch's name: a new launch
+  // clears the old data first (a refresh of the same one keeps it), and an
+  // answer that arrives after the visitor has moved on is dropped.
+  const loadSeq = useRef(0);
+  const shownFor = useRef(null);
   const loadSpot = (id) => {
+    const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
+    if (shownFor.current !== id) { setData(null); shownFor.current = null; }
     fetch(`/marine/conditions?spot=${encodeURIComponent(id)}`)
       .then((r) => { if (!r.ok) throw new Error(`Server returned ${r.status}`); return r.json(); })
-      .then((d) => { setData(d); setLoading(false); track("event", "spot_view", { spot: id, level: d?.recommendation?.level }); })
-      .catch((e) => { setError(e.message); setLoading(false); });
+      .then((d) => { if (seq !== loadSeq.current) return; shownFor.current = id; setData(d); setLoading(false); track("event", "spot_view", { spot: id, level: d?.recommendation?.level }); })
+      .catch((e) => { if (seq !== loadSeq.current) return; setError(e.message); setLoading(false); });
   };
   // Ad-hoc point: build a page from lat/lon. A 422 means it isn't marine water.
   const loadPoint = (pt) => {
+    const seq = ++loadSeq.current;
+    shownFor.current = null;
     setLoading(true);
     setError(null);
     setData(null);
@@ -1131,12 +1135,13 @@ export default function App() {
     fetch(`/marine/conditions?${qs}`)
       .then(async (r) => {
         const d = await r.json().catch(() => ({}));
+        if (seq !== loadSeq.current) return null;
         if (r.status === 422) { setData({ notMarine: true, name: pt.name }); setLoading(false); return null; }
         if (!r.ok) throw new Error(d.error || `Server returned ${r.status}`);
         return d;
       })
       .then((d) => { if (!d) return; setData(d); setLoading(false); track("event", "preview_view", { level: d?.recommendation?.level }); })
-      .catch((e) => { setError(e.message); setLoading(false); });
+      .catch((e) => { if (seq !== loadSeq.current) return; setError(e.message); setLoading(false); });
   };
 
   useEffect(() => {
@@ -1240,7 +1245,9 @@ export default function App() {
 
   // The page's one <h1>. It sits inside the verdict panel, so the question and
   // the answer read as one thing, and it's there before the data is.
-  const PageTitle = <h1 className="vp-q">Should I boat{activeName && activeName !== "Loading…" ? <> at <b>{activeName}</b></> : ""} today?</h1>;
+  // With data on screen it names the launch the data is for, not the one just picked.
+  const askName = (data && !data.notMarine && data.spot?.name) || activeName;
+  const PageTitle = <h1 className="vp-q">Should I boat{askName && askName !== "Loading…" ? <> at <b>{askName}</b></> : ""} today?</h1>;
 
   return (
     <>
@@ -1292,9 +1299,9 @@ export default function App() {
 
       <main className="app">
         {auth.user && <EmailNudge auth={auth} />}
-        {loading && !data && (
-          <section className="vp loading-vp" aria-busy="true">
-            <div className="vp-main"><div className="vp-head">{PageTitle}</div><p className="vp-sum" role="status">Checking the latest wind, waves and warnings…</p></div>
+        {!data && (loading || error) && (
+          <section className="vp loading-vp" aria-busy={loading || undefined}>
+            <div className="vp-main"><div className="vp-head">{PageTitle}</div><p className="vp-sum" role="status">{loading ? "Checking the latest wind, waves and warnings…" : "No call right now. Check the NWS marine forecast before you go."}</p></div>
           </section>
         )}
         {error && <div className="err">Couldn't load conditions: {error}. <button onClick={() => (preview ? loadPoint(preview) : loadSpot(active))}>Retry</button></div>}
@@ -1503,7 +1510,7 @@ export default function App() {
               Source: {buoyLive ? `Buoy ${buoy.station} · ${buoy.ageMinutes != null ? `${buoy.ageMinutes} min ago` : "latest"}` : "forecast only"}
               {" · NWS & NDBC (NOAA), Windy. Updated "}{new Date(data.updatedAt).toLocaleTimeString()}
               <span className="buildtag" title="Deployed version">{typeof __BUILD__ !== "undefined" ? ` · v ${__BUILD__}` : ""}</span>
-              <button onClick={() => loadSpot(active)}><IconRefresh /> Refresh</button>
+              <button onClick={() => (preview ? loadPoint(preview) : loadSpot(active))}><IconRefresh /> Refresh</button>
               <div className="footlinks">
                 <a href="/guides/" target="_blank" rel="noopener">Guides</a>
                 <a href="/about" target="_blank" rel="noopener">About</a>
