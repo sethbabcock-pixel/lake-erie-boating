@@ -163,10 +163,10 @@ function Feed({ f, render, empty }) {
   );
 }
 // Boaters typed these, so only a real web address becomes clickable; the rest shows as text.
-const LinkLine = ({ href }) => {
-  const url = webLink(href);
-  if (!href) return null;
-  return <div className="adm-row-sub">{url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a> : `${href} (not a web link)`}</div>;
+const WebcamLine = ({ r }) => {
+  const url = webLink(r.webcam), text = r.webcamText || r.webcam;
+  if (!url && !text) return null;
+  return <div className="adm-row-sub">{url ? <a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a> : `Not a web link: ${text}`}</div>;
 };
 
 export function InboxPage({ onCount }) {
@@ -190,7 +190,7 @@ export function InboxPage({ onCount }) {
                 <div className="adm-row-main">
                   <div className="adm-row-title">{r.location}</div>
                   <div className="adm-row-sub">{r.email || "anonymous"}{r.note ? ` · ${r.note}` : ""}</div>
-                  <LinkLine href={r.webcam} />
+                  <WebcamLine r={r} />
                 </div>
                 <span className="adm-muted">{fmtDate(r.at)}</span>
               </div>
@@ -203,7 +203,7 @@ export function InboxPage({ onCount }) {
                 <div className="adm-row-main">
                   <div className="adm-row-title">{r.spot}</div>
                   <div className="adm-row-sub">{r.email || "anonymous"}{r.note ? ` · ${r.note}` : ""}{r.current ? ` · was showing ${r.current}` : ""}</div>
-                  <LinkLine href={r.webcam} />
+                  <WebcamLine r={r} />
                 </div>
                 <span className="adm-muted">{fmtDate(r.at)}</span>
               </div>

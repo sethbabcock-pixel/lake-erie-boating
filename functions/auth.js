@@ -43,7 +43,9 @@ import { adminHealth } from "./heartbeat.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
 import { webLink } from "../src/links.js";
 
-const BAD_LINK = "That webcam link isn't a web address. Paste the full link from your browser, or leave it blank and describe the cam in the box below.";
+// A boater's webcam field: `webcam` is always a real web address or "". Other
+// text is kept apart in `webcamText`, so the request isn't lost over a bad link.
+const webcamFields = (raw) => { const webcam = webLink(raw); return { webcam, ...(raw && !webcam ? { webcamText: raw } : {}) }; };
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
@@ -846,14 +848,13 @@ export async function handleAuth(request, env, url, ctx) {
     const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max);
     const location = clean(body.location, 120);
     if (location.length < 2) return json({ error: "Please enter a location." }, 400);
-    const webcam = webLink(clean(body.webcam, 300));
-    if (!webcam && clean(body.webcam, 300)) return json({ error: BAD_LINK }, 400);
+    const webcam = clean(body.webcam, 300);
     const note = clean(body.note, 500);
-    const u =await userFromRequest(env, request).catch(() => null);
+    const u = await userFromRequest(env, request).catch(() => null);
     let email = clean(body.email, 254);
     if (email && !validEmail(email)) email = ""; // keep the request, drop a bad address
     email = email || (u && u.email) || "";
-    const rec = { location, email, webcam, note, from: (u && u.email) || null, at: new Date().toISOString() };
+    const rec = { location, email, ...webcamFields(webcam), note, from: (u && u.email) || null, at: new Date().toISOString() };
     const ts = Date.now();
     try { await env.USERS.put(`locreq:${ts}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     // KV-log always (shows in the admin notifications feed) + email admins if configured.
@@ -862,7 +863,7 @@ export async function handleAuth(request, env, url, ctx) {
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">New location request</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
-    runBg(ctx, notify(env, "location_request", { location, email, webcam }, to ? { to, subject: `Location request: ${location}`, html, ttlDays: 60 } : null));
+    runBg(ctx, notify(env, "location_request", { location, email, ...webcamFields(webcam) }, to ? { to, subject: `Location request: ${location}`, html, ttlDays: 60 } : null));
     return json({ ok: true });
   }
 
@@ -939,8 +940,7 @@ export async function handleAuth(request, env, url, ctx) {
     const body = await request.json().catch(() => ({}));
     const clean = (v, max) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max);
     const spot = clean(body.spot, 120);
-    const webcam = webLink(clean(body.webcam, 300));
-    if (!webcam && clean(body.webcam, 300)) return json({ error: BAD_LINK }, 400);
+    const webcam = clean(body.webcam, 300);
     const note = clean(body.note, 500);
     // Optional per-cam report: { cam, reason }. reason must be one of
     // CAM_REPORT_REASONS; an unknown reason is a 400, not silently stored.
@@ -962,7 +962,7 @@ export async function handleAuth(request, env, url, ctx) {
     // Hashed IP (never the raw address) so the admin can count unique reporters.
     const ipRaw = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
     const rh = camName ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`camreq:${ipRaw}`)))].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("") : "";
-    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, webcam, note, current: clean(body.current, 300), email, ...(camName ? { cam: camName, reason: reason || "other", rh } : {}), at: new Date().toISOString() };
+    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, ...webcamFields(webcam), note, current: clean(body.current, 300), email, ...(camName ? { cam: camName, reason: reason || "other", rh } : {}), at: new Date().toISOString() };
     const ts = Date.now();
     try { await env.USERS.put(`camreq:r${String(1e13 - ts).padStart(14, "0")}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -970,7 +970,7 @@ export async function handleAuth(request, env, url, ctx) {
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">Webcam suggestion</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
-    runBg(ctx, notify(env, "cam_request", { spot, webcam }, to ? { to, subject: `Webcam suggestion: ${spot}`, html, ttlDays: 60 } : null));
+    runBg(ctx, notify(env, "cam_request", { spot, ...webcamFields(webcam) }, to ? { to, subject: `Webcam suggestion: ${spot}`, html, ttlDays: 60 } : null));
     return json({ ok: true });
   }
   if (path === "/api/admin/cam-requests" && request.method === "GET") {

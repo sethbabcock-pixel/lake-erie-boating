@@ -3382,16 +3382,19 @@ async function run() {
     const { webLink } = await import("../src/links.js");
     for (const [v, want] of [["https://example.com/cam?x=1", "https://example.com/cam?x=1"], [" HTTP://Example.com ", "http://example.com/"], ["www.example.com/cam", "https://www.example.com/cam"], ["example.com:8080/a", "https://example.com:8080/a"],
       ["javascript:alert(1)", ""], ["JaVaScRiPt://example.com/%0aalert(1)", ""], ["java\tscript:alert(1)", ""], ["data:text/html,x", ""], ["vbscript:x", ""], ["//example.com", ""], ["/account", ""], ["https://good.com@bad.com/", ""], ["https://", ""], ["the marina cam", ""], ["marina", ""], ["", ""], [null, ""]]) eq(`webLink: ${JSON.stringify(v)}`, webLink(v), want);
-    const before = reports().length;
-    const bad = await post({ spot: "Sandusky", webcam: "javascript:alert(1)", note: "x" });
-    eq("request-cam: not a web address → 400", bad.status, 400);
-    check("request-cam: … says what to do", /web address/.test((await bad.json()).error));
-    eq("request-cam: … nothing stored", reports().length, before);
-    const loc = (webcam) => { const url = new URL(ORIGIN + "/api/request-location"); return handleAuth(new Request(url, { method: "POST", body: JSON.stringify({ location: "Port Clinton", webcam }) }), env, url); };
-    eq("request-location: not a web address → 400", (await loc("javascript:alert(1)")).status, 400);
-    eq("request-location: no link still ok", (await loc("")).status, 200);
-    eq("request-location: www link ok", (await loc("www.example.com/cam")).status, 200);
-    check("request-location: … stored as a full https link", [...env.USERS._map.entries()].some(([k, v]) => k.startsWith("locreq:") && JSON.parse(v).webcam === "https://www.example.com/cam"));
+    eq("request-cam: text that isn't a link is still accepted", (await post({ spot: "Sandusky", webcam: "javascript:alert(1)" })).status, 200);
+    const odd = reports().find((r) => r.webcamText);
+    check("request-cam: … kept as text, never as the link", odd?.webcam === "" && odd.webcamText === "javascript:alert(1)");
+    const loc = async (webcam) => {
+      const url = new URL(ORIGIN + "/api/request-location"), had = new Set(env.USERS._map.keys());
+      const r = await handleAuth(new Request(url, { method: "POST", body: JSON.stringify({ location: "Port Clinton", webcam }) }), env, url);
+      return { status: r.status, rec: [...env.USERS._map.entries()].filter(([k]) => k.startsWith("locreq:") && !had.has(k)).map(([, v]) => JSON.parse(v))[0] };
+    };
+    const words = await loc("the marina cam"), www = await loc("www.example.com/cam"), none = await loc("");
+    check("request-location: words instead of a link still save the request", words.status === 200 && words.rec?.location === "Port Clinton" && words.rec.webcam === "" && words.rec.webcamText === "the marina cam");
+    check("request-location: www link stored as a full https link", www.status === 200 && www.rec?.webcam === "https://www.example.com/cam" && www.rec.webcamText === undefined);
+    check("request-location: no link still ok", none.status === 200 && none.rec?.webcam === "" && none.rec.webcamText === undefined);
+    check("requests: no stored notification carries a non-link as the link", [...env.USERS._map.entries()].filter(([k]) => k.startsWith("admin:notification:")).every(([, v]) => !JSON.parse(v).webcam || webLink(JSON.parse(v).webcam)));
     eq("request-cam: bad reason → 400", (await post({ spot: "Sandusky", cam: "Cam A", reason: "spam" })).status, 400);
     eq("request-cam: reason without cam → 400", (await post({ spot: "Sandusky", reason: "offline" })).status, 400);
     eq("request-cam: spot only → 400", (await post({ spot: "Sandusky" })).status, 400);
