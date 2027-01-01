@@ -1021,5 +1021,77 @@
       "agent:marine-data-scientist",
       "agent:frontend-engineer"
     ]
+  },
+  {
+    "key": "open-the-launch-in-the-url-over-the-saved-one",
+    "title": "Open the launch in the URL, not the saved one, for signed-in visitors",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "App.jsx applies the account's saved spot after load even when the URL names a launch, so a signed-in visitor who opens a shared /spot/cleveland link sees their saved launch's call (named correctly) under the Cleveland URL. Predates the redesign. Done when: the saved spot applies only when the URL names no launch or preview, with a test.",
+    "links": [
+      "pr:139",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "browser-test-for-launch-switching",
+    "title": "Browser test: no call under another launch's name",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "qa-engineer",
+    "summary": "The repo has no browser tests. Cover switching launches with a slow answer, a 503 and out-of-order answers, and check the panel's name always matches its data. Checked by hand for PR 139.",
+    "links": [
+      "pr:139",
+      "area:verdicts",
+      "agent:qa-engineer"
+    ]
+  },
+  {
+    "key": "correct-privacy-policy-on-saved-preferences-and-fonts",
+    "title": "Correct the privacy policy on saved preferences and Google Fonts",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "legal-compliance",
+    "summary": "The policy says spot and theme preferences are never sent to us, but signed-in accounts save them. It also doesn't name Google Fonts, which every page loads (about and legal since PR 139). Draft the wording, have security-engineer confirm what is stored, and have an attorney look; or self-host Archivo to drop the fonts disclosure.",
+    "links": [
+      "pr:139",
+      "agent:legal-compliance",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "footer-links-on-error-pages",
+    "title": "Keep the footer links when a launch fails to load",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "The launch page footer, with Cookie settings, renders only when data loads. Show the links in the error and not-boatable states too.",
+    "links": [
+      "pr:139",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "quote-sponsor-background-urls",
+    "title": "Quote sponsor background URLs and validate sponsor colours",
+    "type": "bug",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "backend-engineer",
+    "summary": "bgImage goes unquoted into CSS url() in Takeover.jsx and SponsorsPage.jsx, and sponsor colours are only length-checked on the server. Admin-only and can't run script, but it can load a third-party image. Quote with JSON.stringify and accept hex colours only.",
+    "links": [
+      "pr:139",
+      "agent:backend-engineer"
+    ]
   }
 ]

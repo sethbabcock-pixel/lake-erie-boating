@@ -10,7 +10,7 @@ export function getSummary() {
     .then((d) => {
       const list = d && Array.isArray(d.spots) ? d.spots : null;
       if (!list) { cache = null; return []; }
-      list.madeAt = Date.parse(d.updatedAt) || Date.now(); // when these calls were made
+      list.madeAt = Date.parse(d.updatedAt) || 0; // when these calls were made; 0 = unknown, treated as expired
       return list;
     })
     .catch(() => { cache = null; return []; });
@@ -18,13 +18,31 @@ export function getSummary() {
   return p;
 }
 
+// Calls this old are dropped, not shown: with no refresh getting through, every
+// chip, dot and tally falls back to "No data" rather than an old GO.
+const EXPIRES = 2 * 3600e3;
+const current = (list) => {
+  if (!list.length || Date.now() - list.madeAt < EXPIRES) return list;
+  const blank = list.map((s) => ({ ...s, level: null, windKt: null, waveFt: null }));
+  blank.madeAt = list.madeAt;
+  return blank;
+};
+
 // Keeps a page's calls current: every 10 minutes while visible, and when the
 // tab comes back. A failed refresh keeps the last calls (the map dates them and
-// flags old ones). Returns the cleanup, so it can be an effect's whole body.
+// flags old ones) until they expire. Returns the cleanup, so it can be an effect's whole body.
 export function watchSummary(set) {
   let alive = true;
-  const load = () => getSummary().then((list) => { if (alive) set((old) => (list.length || !old ? list : old)); });
-  const again = () => { if (document.visibilityState === "visible") load(); };
+  const load = () => getSummary().then((list) => { if (alive) set((old) => {
+    // Keep what we have when a refresh fails, or answers late with older calls.
+    const keep = old && (!list.length || (old.length && list.madeAt < old.madeAt));
+    return current(keep ? old : list);
+  }); });
+  const again = () => {
+    if (document.visibilityState !== "visible") return;
+    set((old) => old && current(old)); // before the network answers, if it does
+    load();
+  };
   load();
   const t = setInterval(again, 10 * 60000);
   document.addEventListener("visibilitychange", again);

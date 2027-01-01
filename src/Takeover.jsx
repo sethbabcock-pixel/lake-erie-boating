@@ -22,7 +22,7 @@ function sponsorHit(id, k) {
 const DEMO_SPONSOR = {
   id: "", sponsor: "Sample sponsor", eyebrow: "Sample sponsor banner · preview",
   headline: "Your marina, front and center", sub: "Your logo, your headline and a button, on the page boaters check before they launch.",
-  cta: "Your button", href: "/advertise#book", bg: "#0b3a5c", fg: "#ffffff", accent: "#f9b612", accentFg: "#11151c",
+  cta: "Your button", href: "/advertise#book", bg: "#0b3a5c", fg: "#ffffff", accent: "#ffffff", accentFg: "#0b3a5c",
 };
 const isSponsorDemo = () => { try { return new URLSearchParams(window.location.search).get("sponsor") === "demo"; } catch (e) { return false; } };
 
@@ -184,6 +184,7 @@ export default function Takeover({ adFree, splash = false, children = null, spot
     return (
       <>
         <SponsorSkin s={sponsor} />
+        {splash && <h1 className="sr-only">{title || DEFAULT_HERO.headline.replace("{spot}", "")}</h1>}
         <SponsorHero s={sponsor} splash={splash}>{splash ? children : null}</SponsorHero>
         {splash && aside && <section className="lead lead-map"><div className="lead-inner"><div className="lead-aside">{aside}</div></div></section>}
       </>

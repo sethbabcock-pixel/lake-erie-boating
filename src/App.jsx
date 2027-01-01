@@ -350,7 +350,7 @@ function GlanceBand({ hours }) {
   }
   const best = runs.filter((r) => r.level === "GO").sort((a, b) => (b.to - b.from) - (a.to - a.from))[0] || null;
   const label = best
-    ? <>Longest GO stretch in the forecast: <b>{best.from === 0 ? "now" : fmtHour(win[best.from].time)} – {fmtHour(win[Math.min(best.to + 1, win.length - 1)].time)}</b> ({best.to - best.from + 1}h)</>
+    ? <>Longest GO stretch in the next 18 hours: <b>{best.from === 0 ? "now" : fmtHour(win[best.from].time)} – {fmtHour(win[Math.min(best.to + 1, win.length - 1)].time)}</b> ({best.to - best.from + 1}h)</>
     : <>No clean GO window in the next 18h. Check the week ahead</>;
   // Tap an hour → jump the hour-by-hour strip to it (and pulse the tile).
   const jumpTo = (time) => {
@@ -739,7 +739,9 @@ function OutlookPill({ outlook, level }) {
   // A known storm/NO-GO cutoff always shows, even alongside missing wind data.
   const cutoff = outlook.headInBy ? <> · be in by <b>{fmtHour(outlook.headInBy, true)}</b> · {outlook.headInReason || "weather turns"}</> : null;
   if (outlook.noData) return <span className={`opill${cutoff ? " warn" : ""}`}><IconClock /> no wind data this hour{cutoff}</span>;
-  if (outlook.goodHours === 0) return <span className="opill bad"><IconNoGo /> not right now</span>;
+  if (outlook.goodHours === 0) return level === "NO-GO"
+    ? <span className="opill bad"><IconNoGo /> not right now</span>
+    : <span className="opill"><IconClock /> no clear window right now</span>;
   if (outlook.dataEndsAt)
     return <span className="opill warn"><IconClock /> wind data runs out at <b>{fmtHour(outlook.dataEndsAt, true)}</b>{cutoff || " · check back"}</span>;
   if (outlook.headInBy)
@@ -1299,12 +1301,17 @@ export default function App() {
 
       <main className="app">
         {auth.user && <EmailNudge auth={auth} />}
+        {/* One live region that stays mounted from loading to loaded, so a screen
+            reader hears the call when the launch changes. */}
+        <div className="sr-only" role="status" aria-atomic="true">
+          {data && !data.notMarine ? `Verdict for ${spot.name}: ${recLabel(rec)}. ${rec.summary || ""}` : loading ? "Checking the latest wind, waves and warnings" : ""}
+        </div>
         {!data && (loading || error) && (
           <section className="vp loading-vp" aria-busy={loading || undefined}>
-            <div className="vp-main"><div className="vp-head">{PageTitle}</div><p className="vp-sum" role="status">{loading ? "Checking the latest wind, waves and warnings…" : "No call right now. Check the NWS marine forecast before you go."}</p></div>
+            <div className="vp-main"><div className="vp-head">{PageTitle}</div><p className="vp-sum">{loading ? "Checking the latest wind, waves and warnings…" : "No call right now. Check the NWS marine forecast before you go."}</p></div>
           </section>
         )}
-        {error && <div className="err">Couldn't load conditions: {error}. <button onClick={() => (preview ? loadPoint(preview) : loadSpot(active))}>Retry</button></div>}
+        {error && <div className="err" role="alert">Couldn't load conditions: {error}. <button onClick={() => (preview ? loadPoint(preview) : loadSpot(active))}>Retry</button></div>}
 
         {data?.notMarine && (
           <section className="notmarine">
@@ -1342,7 +1349,7 @@ export default function App() {
                     <ShareButton spot={spot} rec={rec} wind={wind} wv={wv} />
                   </div>
                 </div>
-                <div aria-live="polite" aria-atomic="true">
+                <div>
                   <h2 className="vp-word"><span className="sr-only">Verdict for {spot.name}: </span><VerdictMark level={rec.noData ? null : rec.level} label={recLabel(rec)} /></h2>
                 </div>
                 <p className="vp-sum">{rec.summary}</p>

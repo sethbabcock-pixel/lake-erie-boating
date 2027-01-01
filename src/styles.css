@@ -538,7 +538,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .vp.caution { --on: var(--caution-on); background: var(--caution); }
 .vp.nogo { --on: var(--nogo-on); background: var(--nogo); }
 /* No data: hatched as well as grey, so it never reads as a call. */
-.vp.unknown { background: repeating-linear-gradient(135deg, var(--nodata) 0 18px, #44515C 18px 36px); }
+.vp.unknown { background: var(--nodata) repeating-linear-gradient(135deg, var(--nodata) 0 18px, #44515C 18px 36px); }
 .loading-vp { background: var(--surface-sunk); --on: var(--text); min-height: 320px; align-content: center; }
 .vp-main { padding: clamp(20px, 3vw, 40px); min-width: 0; }
 .vp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s3); }
@@ -587,6 +587,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .reasons li { padding: 10px 0; border-top: 1px solid var(--border); font-size: var(--fs-base); line-height: 1.4; }
 .comfort { margin-top: var(--s3); padding: var(--s3); background: var(--surface-sunk); font-size: var(--fs-sm); }
 .comfort.ok b { color: var(--success-text); } .comfort.over b { color: var(--danger-text); }
+.why-side > .call-disclaimer { color: var(--text); }
 .why-side > * { margin: 0 0 var(--s2); font-size: var(--fs-sm); color: var(--text-muted); max-width: 56ch; }
 .call-feedback a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--fw-semibold); }
 .pro-line { font-size: var(--fs-sm); }
@@ -599,7 +600,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .wt-h:hover { background: var(--surface-sunk); } .wt-h:focus-visible { outline-offset: -2px; }
 .wt-plot { position: relative; display: block; height: 150px; border-bottom: 2px solid var(--text); }
 .wt-gust, .wt-bar { position: absolute; left: 2px; right: 2px; bottom: 0; border-radius: 4px 4px 0 0; }
-.wt-gust { border: 1.5px solid var(--border-strong); border-bottom: 0; }
+.wt-gust { border: 1.5px solid var(--text-muted); border-bottom: 0; }
 .wt-bar { background: var(--f); font-style: normal; }
 .wt-bar b { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: var(--fs-sm); font-weight: var(--fw-extrabold); line-height: 1; color: var(--o); }
 .wt-v { display: flex; align-items: center; justify-content: center; height: 20px; margin: 0 2px; border-radius: 2px; background: var(--f); color: var(--o); }
@@ -683,7 +684,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .lm-dot { stroke: var(--surface); stroke-width: 1.6; paint-order: stroke; stroke-linejoin: round; } .lm-dot.go { fill: var(--go); } .lm-dot.caution { fill: var(--caution); stroke: #1B1400; stroke-width: 1.2; } .lm-dot.nogo { fill: var(--nogo); } .lm-dot.unknown { fill: var(--surface); stroke: var(--text-muted); }
 [data-theme="dark"] .lm-dot.go { fill: #1FA676; } [data-theme="dark"] .lm-dot.nogo { fill: #E5493D; }
 .lm-tip { position: absolute; z-index: 5; transform: translate(-50%, calc(-100% - 14px)); display: grid; justify-items: start; gap: 2px; min-width: 150px; max-width: 220px; padding: 10px 12px; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--shadow-lg); font: inherit; font-size: var(--fs-sm); text-align: left; cursor: pointer; }
-.lm-tip[data-below] { transform: translate(-50%, 14px); } .lm-tip small { font-size: var(--fs-xs); color: var(--text-muted); } @media (hover: hover) { .lm-tip { pointer-events: none; } }
+.lm-tip[data-below] { transform: translate(-50%, 14px); } .lm-tip small { font-size: var(--fs-xs); color: var(--text-muted); } .lm-tip:not(.tap) { pointer-events: none; }
 .lm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px var(--s5); margin-top: var(--s2); font-size: var(--fs-sm); } .lm-key span { display: inline-flex; align-items: center; gap: 5px; } .lm-key b { font-size: var(--fs-lg); font-weight: var(--fw-extrabold); }
 
 /* ---------- Directory ---------- */
@@ -698,7 +699,7 @@ details.card > summary { text-transform: none; font-size: var(--fs-base); color:
 .region-tally em.go { color: var(--success-text); } .region-tally em.caution { color: var(--warning-text); } .region-tally em.nogo { color: var(--danger-text); }
 .region-bar { display: flex; gap: 2px; height: 10px; } .region-bar i { min-width: 4px; } .region-bar .go { background: var(--go); } .region-bar .caution { background: var(--caution); } .region-bar .nogo { background: var(--nogo); }
 .region .loc-grid { padding-bottom: var(--s4); } .region-intro p { max-width: 68ch; }
-@media (max-width: 480px) { .region-head { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; padding: 12px 0; } .region-side { max-width: none; flex: none; } .region-tally { justify-content: flex-start; } .loc-card-meta { max-width: 96px; } }
+@media (max-width: 480px) { .region-head { flex-direction: column; align-items: stretch; justify-content: center; gap: 6px; padding: 12px 0; } .region-side { max-width: none; flex: none; } .region-tally { justify-content: flex-start; } .loc-card-meta { max-width: 118px; } }
 
 /* ---------- Invitations, guides, cities, footer ---------- */
 .joinstrip, .signup-nudge { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s3) var(--s5); padding: var(--s5); background: var(--surface-sunk); border: 0; border-radius: var(--r-lg); } .joinstrip > span, .nudge-main { flex: 1 1 320px; max-width: 66ch; } .nudge-main { display: flex; gap: var(--s3); } .nudge-main .gate-ico { display: none; }
@@ -737,3 +738,14 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 .wd-storm { display: block; color: var(--danger-text); }
 .card.wr-bad { border-top: 6px solid var(--nogo); } .card.wr-caution { border-top: 6px solid var(--caution); }
 .lm-key .lm-at { flex-basis: 100%; justify-content: center; font-size: var(--fs-xs); color: var(--text-muted); } .lm-key .lm-at.old { color: var(--danger-text); font-weight: var(--fw-bold); }
+
+/* Near-me rows: name and distance on one line, the reading on the next. */
+.nearyou .loc-card-top { flex-basis: 100%; }
+.nearyou .loc-card .loc-card-meta { max-width: none; margin-left: auto; }
+.nearyou .near-dist, .nearyou .loc-card-meta { margin-top: 0; }
+
+.appheader .auth-ctas { flex-wrap: nowrap; flex: 0 0 auto; }
+@media (max-width: 860px) { .wordmark { display: none; } }
+
+/* High-contrast mode strips fills; these fills are the information. */
+@media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } }

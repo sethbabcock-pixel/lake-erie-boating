@@ -262,7 +262,7 @@ export function GearBlock({ waterTempF, airTempF, windKt, level }) {
     <section className="card gear">
       {noGo ? (
         <details className="gear-fold">
-          <summary><h2>{heading}</h2><span className="legend">Amazon links · tap to open</span></summary>
+          <summary><h2>{heading}</h2><span className="legend">Amazon links · we earn from qualifying purchases · tap to open</span></summary>
           {body}
         </details>
       ) : (

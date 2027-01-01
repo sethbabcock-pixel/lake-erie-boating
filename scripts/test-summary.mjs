@@ -1,0 +1,41 @@
+// watchSummary (src/summary.js): the homepage map, chips, picker and nearby
+// launches all show what this hands them, so an old GO must not survive here.
+import assert from "node:assert/strict";
+let now = 1e12, vis = "visible", timer = null, listener = null, passed = 0;
+const q = [], MIN = 60000;
+Date.now = () => now;
+globalThis.document = { get visibilityState() { return vis; }, addEventListener: (_, f) => { listener = f; }, removeEventListener: () => { listener = null; } };
+globalThis.setInterval = (f) => { timer = f; return 1; };
+globalThis.clearInterval = () => { timer = null; };
+globalThis.fetch = () => new Promise((res, rej) => q.push({ res, rej }));
+const ok = (r, level, at) => r.res({ ok: true, json: async () => ({ spots: [{ id: "a", level, windKt: 7, waveFt: 1 }], updatedAt: at && new Date(at).toISOString() }) });
+const tick = () => new Promise((r) => setImmediate(r));
+const t = (name, fn) => { fn(); passed += 1; console.log(`  ✓ ${name}`); };
+
+const { watchSummary } = await import("../src/summary.js");
+let state = null;
+const stop = watchSummary((f) => { state = f(state); });
+q.shift().rej(new Error("down")); await tick();
+t("first load fails: empty, not loading forever", () => assert.deepEqual([...state], []));
+now += 10 * MIN; timer(); ok(q.shift(), "GO", now); await tick();
+const first = now;
+t("recovers on the next refresh", () => assert.equal(state[0].level, "GO"));
+now += 10 * MIN; timer(); q.shift().res({ ok: false }); await tick();
+t("a failed refresh keeps the calls and their own date", () => { assert.equal(state[0].level, "GO"); assert.equal(state.madeAt, first); });
+vis = "hidden"; timer();
+t("a hidden tab doesn't fetch", () => assert.equal(q.length, 0));
+vis = "visible"; listener(); const slow = q.shift(), slowAt = now;
+now += 3 * MIN; listener(); ok(q.shift(), "NO-GO", now); await tick(); ok(slow, "GO", slowAt); await tick();
+t("an older answer arriving late never replaces a newer NO-GO", () => assert.equal(state[0].level, "NO-GO"));
+now += 10 * MIN; timer(); ok(q.shift(), "GO", now); await tick();
+now += 121 * MIN; listener();
+t("calls over 2 hours old lose their level and numbers at once", () => { assert.equal(state[0].level, null); assert.equal(state[0].windKt, null); });
+q.shift().res({ ok: false }); await tick();
+t("and stay that way while refreshes fail", () => assert.equal(state[0].level, null));
+now += 10 * MIN; timer(); ok(q.shift(), "GO", 0); await tick();
+t("calls with no date are treated as expired", () => assert.equal(state[0].level, null));
+now += 10 * MIN; timer(); ok(q.shift(), "CAUTION", now); await tick();
+t("a good refresh brings the calls back", () => assert.equal(state[0].level, "CAUTION"));
+stop();
+t("cleans up", () => { assert.equal(timer, null); assert.equal(listener, null); });
+console.log(`${passed} passed, 0 failed`);

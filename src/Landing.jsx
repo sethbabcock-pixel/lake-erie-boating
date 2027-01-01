@@ -733,7 +733,7 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         <RequestLocation userEmail={userEmail} openToken={reqToken} prefill={reqPrefill} />
         <NearbyCities onCity={onCity} summary={summary} current={metro ? metro.slug : null} />
         <footer className="meta">
-          Live data from NOAA/NWS &amp; NDBC buoys, maps by Windy. A planning aid, not an official forecast or a navigation tool.
+          Live data from NOAA/NWS &amp; NDBC buoys, maps by Windy. A planning aid, not an official forecast or a navigation tool. GO / CAUTION / NO-GO is not a guarantee of safety; the decision to go is yours.
           <div className="footlinks">
             <a href="/guides/" target="_blank" rel="noopener">Guides</a>
             <a href="/about" target="_blank" rel="noopener">About</a>

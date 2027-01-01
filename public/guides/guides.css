@@ -29,6 +29,7 @@ a { color: var(--link); text-underline-offset: 2px; }
 .site nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; color: var(--ink); text-decoration: none; font-size: .9375rem; font-weight: 600; white-space: nowrap; }
 .site nav a:hover { text-decoration: underline; }
 .site nav .site-go { padding: 0 16px; background: var(--brand); color: var(--brand-on); border-radius: 4px; font-weight: 700; }
+@media (max-width: 350px) { .site-brand img { height: 24px; } }
 @media (max-width: 560px) { .site-brand span { display: none; } .site-in { gap: 8px; } .site nav { gap: 0; } .site nav a { padding: 0 10px; } .site nav .site-go { padding: 0 12px; } }
 
 .wrap { max-width: 1000px; margin: 0 auto; padding: clamp(24px, 4vw, 48px) clamp(16px, 3.5vw, 40px) 80px; }

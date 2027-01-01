@@ -19,13 +19,18 @@ const SHAPES = {
 };
 const Key = ({ k }) => <svg className={`lm-dot ${k}`} width="16" height="16" viewBox="-9 -9 18 18" aria-hidden="true">{SHAPES[k]}</svg>;
 
+const WHOLE = [30, 12, 880, 541]; // the land, without the projection's empty margins
+
 // Region pages zoom to their launches; the homepage shows the whole country.
 function viewFor(points, zoom) {
-  if (!zoom || !points.length) return [30, 12, 880, 541]; // the land, without the projection's empty margins
+  if (!zoom || !points.length) return WHOLE;
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   let w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
   const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
   w = Math.max(w * 1.3, 70); h = Math.max(h * 1.3, 43);
+  // Launches in separate insets (Hawaii + Puerto Rico) have nothing but other
+  // states between them: show the whole map instead.
+  if (w > MAP_W / 2) return WHOLE;
   const r = MAP_W / MAP_H;
   if (w / h < r) w = h * r; else h = w / r;
   return [cx - w / 2, cy - h / 2, w, h];
@@ -37,6 +42,7 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
   const [hit, setHit] = useState(null);
   const [now, setNow] = useState(() => Date.now());
   const box = useRef(null);
+  const press = useRef("mouse"); // what made the last press: a laptop can have both
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
     let alive = true;
@@ -94,14 +100,14 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
       <div className="lm-box" ref={box}>
         <svg viewBox={`${vx} ${vy} ${vw} ${vh}`} role="img"
           aria-label={points.length ? `Map of ${points.length} launches in ${label}: ${shown.map((k) => `${tally[k]} ${words[k]}`).join(", ")}. Each launch is listed below.` : `Map of launches in ${label}, ${failed ? "calls unavailable" : "loading"}`}
-          onPointerMove={(e) => { if (e.pointerType === "mouse") setHit(nearest(e)); }}
+          onPointerDown={(e) => { press.current = e.pointerType; }}
+          onPointerMove={(e) => { if (e.pointerType === "mouse") { press.current = "mouse"; setHit(nearest(e)); } }}
           onPointerLeave={(e) => { if (e.pointerType === "mouse") setHit(null); }}
           onClick={(e) => {
             const p = nearest(e);
             // Mouse: the tip already names it, so a click opens it. Touch: the
             // first tap names it and the tip itself is the open button.
-            const mouse = window.matchMedia && window.matchMedia("(hover: hover)").matches;
-            if (p && mouse) onSelect(p.s.id); else setHit(p);
+            if (p && press.current === "mouse") onSelect(p.s.id); else setHit(p);
           }}
           style={{ cursor: hit ? "pointer" : "default" }}>
           <path className="lm-land" d={land} strokeWidth={unit} />
@@ -111,7 +117,7 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
           ))}
         </svg>
         {hit && (
-          <button type="button" className="lm-tip" onClick={() => onSelect(hit.s.id)}
+          <button type="button" className={`lm-tip${press.current === "mouse" ? "" : " tap"}`} onClick={() => onSelect(hit.s.id)}
             style={{ left: `${Math.min(80, Math.max(20, ((hit.x - vx) / vw) * 100))}%`, top: `${((hit.y - vy) / vh) * 100}%` }}
             data-below={(hit.y - vy) / vh < 0.3 || undefined}>
             <span className={`loc-status ${hit.k}`}><VerdictMark level={hit.s.level} /></span>
