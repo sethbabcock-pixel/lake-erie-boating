@@ -361,19 +361,22 @@ export async function seoForBuiltSpot(env, slug) {
 // stays robust to unrelated head edits. Adds a JSON-LD block before </head>.
 export function injectSeo(html, meta) {
   const t = esc(meta.title), d = esc(meta.description), u = esc(meta.url);
-  const ld = `<script type="application/ld+json">${JSON.stringify(meta.jsonld)}</script>`;
+  // "<" is escaped so no value can end the script block early.
+  const ld = `<script type="application/ld+json">${JSON.stringify(meta.jsonld).replace(/</g, "\\u003c")}</script>`;
+  // Replacers are functions, so "$" in a value is plain text and not a pattern.
+  const attr = (v) => (_, before, after) => `${before}${v}${after}`;
   return html
     // Seed #root with unique, crawlable content (React clears it on mount).
-    .replace(/<div id="root">\s*<\/div>/, `<div id="root">${meta.bodyHtml || ""}</div>`)
-    .replace(/<title>[\s\S]*?<\/title>/, `<title>${t}</title>`)
-    .replace(/(<meta name="description" content=")[^"]*(")/, `$1${d}$2`)
-    .replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${u}$2`)
-    .replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${t}$2`)
-    .replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${d}$2`)
-    .replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${u}$2`)
-    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${t}$2`)
-    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${d}$2`)
-    .replace("</head>", `${meta.noindex ? '<meta name="robots" content="noindex,follow">' : ""}${ld}</head>`);
+    .replace(/<div id="root">\s*<\/div>/, () => `<div id="root">${meta.bodyHtml || ""}</div>`)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${t}</title>`)
+    .replace(/(<meta name="description" content=")[^"]*(")/, attr(d))
+    .replace(/(<link rel="canonical" href=")[^"]*(")/, attr(u))
+    .replace(/(<meta property="og:title" content=")[^"]*(")/, attr(t))
+    .replace(/(<meta property="og:description" content=")[^"]*(")/, attr(d))
+    .replace(/(<meta property="og:url" content=")[^"]*(")/, attr(u))
+    .replace(/(<meta name="twitter:title" content=")[^"]*(")/, attr(t))
+    .replace(/(<meta name="twitter:description" content=")[^"]*(")/, attr(d))
+    .replace("</head>", () => `${meta.noindex ? '<meta name="robots" content="noindex,follow">' : ""}${ld}</head>`);
 }
 
 export function robotsTxt() {

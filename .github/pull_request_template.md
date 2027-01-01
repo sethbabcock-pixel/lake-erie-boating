@@ -1,6 +1,9 @@
 ## What and why
 <!-- Ticket(s): SIB-n. One or two sentences on the change. -->
 
+## What it touches
+<!-- Paste the output of: node scripts/ontology.mjs --impact -->
+
 ## How it was verified
 <!-- npm test / npm run build results, manual checks. -->
 

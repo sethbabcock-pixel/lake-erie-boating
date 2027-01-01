@@ -1008,6 +1008,187 @@
     ]
   },
   {
+    "key": "run-five-boater-sessions",
+    "title": "Run five sessions with real boaters before April",
+    "type": "research",
+    "priority": "P2",
+    "status": "todo",
+    "track": "data",
+    "owner": "product-manager",
+    "summary": "From the roadmap (Next, Listen to customers). Kayaker, angler, charter captain, new boater and one more. Show each the checkable call and the boat limits, watch what they do, and write themes and counts only (the repo is public). Findings decide whether My boat without an account gets built. The owner recruits; product-manager writes the script and the summary.",
+    "links": [
+      "feature:boater-sessions",
+      "area:web-app",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "sign-three-founding-sponsors",
+    "title": "Sign three founding sponsors before April 1",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "revenue",
+    "owner": "sales-sponsorships",
+    "summary": "From the roadmap (Next, Revenue and growth). Starts once the sponsor kit (PR #116) is approved. Track each prospect in docs/sales/pipeline.md. The owner approves pricing and sends every email.",
+    "links": [
+      "feature:founding-sponsors",
+      "area:sponsors",
+      "pr:116",
+      "agent:sales-sponsorships"
+    ]
+  },
+  {
+    "key": "swim-lane-roadmap-and-full-product-ontology",
+    "title": "Swim-lane roadmap and full product ontology",
+    "type": "feature",
+    "priority": "P1",
+    "status": "review",
+    "track": "ops",
+    "owner": "product-manager",
+    "summary": "A visual roadmap at /admin#roadmap (lanes by track, features moving through Now, Next and Later) and a product map from outcomes to capabilities, areas, files, routes, stored records, feeds and teams. npm test fails when code, a route, a stored record or a ticket isn't mapped. Close when it's merged and the owner has used it.",
+    "links": [
+      "feature:org-on-schedule",
+      "area:org",
+      "area:admin",
+      "page:/admin",
+      "agent:product-manager"
+    ]
+  },
+  {
+    "key": "delete-account-removes-email-from-built-pages-and-requests",
+    "title": "Deleting an account removes the email from built pages and requests",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Found while mapping stored data (src/code-map.js). /api/delete-account removes the account, sessions and links, but a launch page the person built keeps their email in builtspot:<slug>.createdBy with no expiry. Launch requests and cam suggestions keep it for up to 180 days. The admin email log keeps it too: deleting an account writes a new entry that lasts 30 days. Alert markers (alerted:, goalerted:) have it in the key for 36 hours. Cleanup of sessions and links reads only the first 1,000 keys of each type. On delete, clear the email from all of these (keep the page). Test: after deletion no stored key or value contains the address. legal-compliance checks that the privacy page wording matches.",
+    "links": [
+      "store:builtspot",
+      "store:locreq",
+      "store:camreq",
+      "store:admin",
+      "route:/api/delete-account",
+      "area:accounts",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "key": "nogo-alerts-check-buoy-readings",
+    "title": "NO-GO alerts check buoy readings",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Found in the release review of the roadmap PR. NO-GO alert emails use the forecast tiles, which don't read buoys. A launch page that goes NO-GO on a buoy reading can send no alert. The tiles also skip the NWS hourly forecast, which can make the page NO-GO by itself. Confirm both, raise to P0 if real, then check them before deciding nobody needs an alert, within the Worker's request budget. Say what alerts cover on the account page until then.",
+    "links": [
+      "feature:alerts-proven",
+      "capability:nogo-alerts",
+      "feed:ndbc-buoys",
+      "area:alerts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "comfort-limits-say-when-data-is-missing",
+    "title": "My boat limits say when wind or waves are missing",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "comfortCheck in src/App.jsx treats a missing wind or wave reading as fine, so it can say conditions are within the boater's limits with no wave data. It also ignores gusts. Say which reading is missing, never \"within your limits\", and decide whether gusts count. The verdict itself isn't affected.",
+    "links": [
+      "feature:every-feed-fails-safe",
+      "capability:my-boat",
+      "file:src/App.jsx",
+      "area:verdicts",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "react-and-vite-major-versions",
+    "title": "Move to the current React and Vite major versions",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "After the toolchain is current. Upgrade one at a time, each with its own PR and a check of every screen.",
+    "links": [
+      "feature:major-upgrades",
+      "area:infra",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "tighten-the-ontology-checks",
+    "title": "Catch the routes and records the ontology scan can miss",
+    "type": "debt",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "From the release review. The scan in scripts/test-ontology.mjs only sees path === \"...\" and common KV calls. It misses routes matched by startsWith or a pattern (region pages, /near/*, the guides redirect), keys built in oddly named variables, and removed routes that a comment still mentions. It doesn't compare a route's access level with its handler.",
+    "links": [
+      "feature:current-toolchain",
+      "file:scripts/test-ontology.mjs",
+      "area:org",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "require-green-up-to-date-ci-before-merge",
+    "title": "Require green, up-to-date CI before a merge to main",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "owner",
+    "summary": "main has no required checks and Cloudflare deploys whatever lands there. Two PRs that each pass can break main together, more so now that tests compare files with each other. Owner: in GitHub branch settings, require build-test and an up-to-date branch.",
+    "links": [
+      "feature:watch-the-watchers",
+      "area:infra",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "roadmap-and-map-accessibility-follow-ups",
+    "title": "Roadmap and product map: design review follow-ups",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "ux-designer",
+    "summary": "Non-blocking items from the design review. Show where you are on the map when tracing a feature, file or route. Keep stage headings in view while scrolling. Put the readable list before the diagram on phones. Finish the tab pattern. Announce the number of search results. Bring admin badges to 4.5:1 contrast and small buttons to 44px. Show the whole owner column on a laptop. Make live capabilities look like buttons.",
+    "links": [
+      "feature:one-look",
+      "file:src/admin/ProductMap.jsx",
+      "file:src/admin/roadmap.css",
+      "area:admin",
+      "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "trim-stored-browser-reports",
+    "title": "Store less in browser security reports",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "backend-engineer",
+    "summary": "Keep only the page path in csp: records, not the full address. Test: a stored report has no query string.",
+    "links": [
+      "feature:safe-account-data",
+      "store:csp",
+      "route:/api/csp-report",
+      "agent:security-engineer"
+    ]
+  },
+  {
     "key": "limit-go-window-to-daylight-and-headline",
     "title": "Limit the longest-GO-stretch label to daylight and to the headline call",
     "type": "bug",
@@ -1017,6 +1198,7 @@
     "owner": "marine-data-scientist",
     "summary": "The by-hour wind chart labels the longest GO run in the next 18 hours. It can start 'now' while the headline is NO-GO or CAUTION (live buoy above the hourly forecast, or 13 kt on a lake, where the headline cautions from 12 and the hourly from 15), and it can pick 9 PM to 7 AM over a shorter afternoon window. Found in the Jan 2027 redesign review; the logic predates it. Done when: the label never says 'now' unless the headline is GO, hours after sunset are excluded or marked (the digest email already does this), and tests cover both.",
     "links": [
+      "feature:better-options",
       "area:verdicts",
       "agent:marine-data-scientist",
       "agent:frontend-engineer"
@@ -1032,6 +1214,7 @@
     "owner": "frontend-engineer",
     "summary": "App.jsx applies the account's saved spot after load even when the URL names a launch, so a signed-in visitor who opens a shared /spot/cleveland link sees their saved launch's call (named correctly) under the Cleveland URL. Predates the redesign. Done when: the saved spot applies only when the URL names no launch or preview, with a test.",
     "links": [
+      "feature:honest-states",
       "pr:139",
       "agent:frontend-engineer"
     ]
@@ -1046,6 +1229,7 @@
     "owner": "qa-engineer",
     "summary": "The repo has no browser tests. Cover switching launches with a slow answer, a 503 and out-of-order answers, and check the panel's name always matches its data. Checked by hand for PR 139.",
     "links": [
+      "feature:honest-states",
       "pr:139",
       "area:verdicts",
       "agent:qa-engineer"
@@ -1061,6 +1245,7 @@
     "owner": "legal-compliance",
     "summary": "The policy says spot and theme preferences are never sent to us, but signed-in accounts save them. It also doesn't name Google Fonts, which every page loads (about and legal since PR 139). Draft the wording, have security-engineer confirm what is stored, and have an attorney look; or self-host Archivo to drop the fonts disclosure.",
     "links": [
+      "feature:terms-review",
       "pr:139",
       "agent:legal-compliance",
       "agent:security-engineer"
@@ -1076,6 +1261,7 @@
     "owner": "frontend-engineer",
     "summary": "The launch page footer, with Cookie settings, renders only when data loads. Show the links in the error and not-boatable states too.",
     "links": [
+      "feature:honest-states",
       "pr:139",
       "agent:frontend-engineer"
     ]
@@ -1090,8 +1276,25 @@
     "owner": "backend-engineer",
     "summary": "bgImage goes unquoted into CSS url() in Takeover.jsx and SponsorsPage.jsx, and sponsor colours are only length-checked on the server. Admin-only and can't run script, but it can load a third-party image. Quote with JSON.stringify and accept hex colours only.",
     "links": [
+      "feature:strict-embeds",
       "pr:139",
       "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "date-old-calls-in-lists",
+    "title": "Say how old the calls are in nearby, picker and homepage lists",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "When refreshes keep failing, the map says its calls are out of date after 30 minutes, but the nearby, picker and homepage lists show the same calls without an age until they expire to No data at 2 hours. Done when: those lists carry the same out-of-date note as the map.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "agent:frontend-engineer",
+      "agent:marine-data-scientist"
     ]
   }
 ]

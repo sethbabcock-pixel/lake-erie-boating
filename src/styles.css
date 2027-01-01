@@ -726,6 +726,8 @@ body.has-takeover .app { position: relative; z-index: 1; background: var(--bg); 
 .camlink:hover, .camnav button:hover { border-color: var(--text); background: none; }
 .camlink.primary, .camlink.primary:hover { color: var(--text); background: none; border-color: var(--text); }
 .cam-kind { padding: 0; border-radius: 0; } .cam-kind, .cam-kind.video, .cam-kind.replay, .cam-kind.photo { background: none; color: var(--text-muted); } .cam-kind.warn { background: none; color: var(--warning-text); }
+/* Search results open over the map below the banner. */
+body.has-takeover .hero-sponsor.hero-splash { z-index: 2; }
 body.has-takeover .lead { position: relative; z-index: 1; }
 .hero-splash-slot .splash-home-nums { color: inherit; }
 .hx-l small, .hx-l span { font-size: 12px; }
@@ -747,5 +749,9 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 .appheader .auth-ctas { flex-wrap: nowrap; flex: 0 0 auto; }
 @media (max-width: 860px) { .wordmark { display: none; } }
 
+/* The launch name gives way before the sign-up button does. */
+.appheader .controls { min-width: 0; flex: 1 1 auto; }
+.appheader .controls .locpick, .appheader .locpick-btn { min-width: 0; flex: 0 1 auto; }
+
 /* High-contrast mode strips fills; these fills are the information. */
-@media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } }
+@media (forced-colors: active) { .vp, .loc-status, .wd-level, .wt-bar, .wt-v, .hx-vi, .lg, .region-bar i, .lm-dot, .hdr-verdict { forced-color-adjust: none; } .wt-bar.low b { forced-color-adjust: auto; } }

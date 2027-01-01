@@ -90,7 +90,7 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
   points.forEach((p) => { tally[p.k] += 1; });
   const words = { go: "GO", caution: "CAUTION", nogo: "NO-GO", unknown: "No data" };
   const failed = !!summary && !summary.length;
-  const at = summary && summary.madeAt;
+  const at = (summary && summary.madeAt) || null;
   const old = at && now - at > STALE_MS;
   const time = at && new Date(at).toLocaleString([], { ...(now - at > 12 * 3600e3 ? { month: "short", day: "numeric" } : {}), hour: "numeric", minute: "2-digit" });
   const shown = ["go", "caution", "nogo", "unknown"].filter((k) => k !== "unknown" || tally.unknown);
@@ -127,8 +127,8 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
         )}
       </div>
       <figcaption className="lm-key">
-        {failed ? <span>Couldn't load the current calls. Open a launch to check it.</span> : shown.map((k) => <span key={k}><Key k={k} /><b>{points.length ? tally[k] : "–"}</b> {words[k]}</span>)}
-        {time && <span className={`lm-at${old ? " old" : ""}`}>{old ? `Calls from ${time}, out of date. Open a launch for its current call.` : `Updated ${time}`}</span>}
+        {failed || (points.length && !at) ? <span>Couldn't load the current calls. Open a launch to check it.</span> : shown.map((k) => <span key={k}><Key k={k} /><b>{points.length ? tally[k] : "–"}</b> {words[k]}</span>)}
+        {time && !failed && <span className={`lm-at${old ? " old" : ""}`}>{old ? `Calls from ${time}, out of date. Open a launch for its current call.` : `Updated ${time}`}</span>}
       </figcaption>
     </figure>
   );

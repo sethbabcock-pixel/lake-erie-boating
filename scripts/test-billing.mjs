@@ -2828,6 +2828,29 @@ async function run() {
     check("seo: Toledo labels 45005 but not THLO1", /NDBC 45005<\/a> \(seasonal/.test(JSON.stringify(seoForPath("/spot/toledo"))) && !/NDBC THLO1<\/a> \(seasonal/.test(JSON.stringify(seoForPath("/spot/toledo"))));
   }
 
+  // ── Page text from outside is data, never markup ──
+  {
+    const { seoForBuiltSpot, seoForPath, injectSeo } = await import("../functions/seo.js");
+    const { readFileSync } = await import("node:fs");
+    const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+    const count = (h, re) => (h.match(re) || []).length;
+    const name = `A</script><i>b</i>"' $' $& $1 & Co`;
+    const env = { USERS: makeKV({ "builtspot:odd": JSON.stringify({ slug: "odd", name, lat: 41.5, lon: -82.7, lake: "Lake Erie" }), "builtspot:plain": JSON.stringify({ slug: "plain", name: "Plain", lat: 41.5, lon: -82.7, lake: "Lake Erie" }) }) };
+    const odd = injectSeo(shell, await seoForBuiltSpot(env, "odd")), plain = injectSeo(shell, await seoForBuiltSpot(env, "plain"));
+    for (const [what, re] of [["script", /<\/?script/gi], ["head", /<\/?head/gi], ["i", /<i>/gi], ["meta", /<meta/gi]]) eq(`page text: a name adds no ${what} tags`, count(odd, re), count(plain, re));
+    const ld = JSON.parse(odd.split('<script type="application/ld+json">').pop().split("</script>")[0]);
+    check("page text: structured data still holds the exact name", JSON.stringify(ld).includes(JSON.stringify(name).slice(1, -1)));
+    check("page text: the title shows the name as typed", odd.includes("<title>Should I boat at A&lt;/script&gt;&lt;i&gt;b&lt;/i&gt;&quot;' $' $&amp; $1 &amp; Co today?"));
+    const kvEnv = { USERS: makeKV() };
+    const realFetch = globalThis.fetch; // this stub only adds the marine-zone lookup
+    globalThis.fetch = async (u, o) => (/api\.weather\.gov\/zones\?/.test(String(u?.url || u)) ? Response.json({ features: [{ properties: { id: "LEZ144", name: "Lake Erie nearshore waters" } }] }) : realFetch(u, o));
+    const made = await (await call(req("POST", "/api/build-page", { cookie: await seedUser(kvEnv, "builder@example.com"), body: { lat: 41.5, lon: -82.7, name: "Bob's <b>Dock</b> & Ramp" } }), kvEnv)).json();
+    eq("build page: angle brackets are dropped from a name, the rest is kept", (await kvEnv.USERS.get(`builtspot:${made.slug}`, "json"))?.name ?? JSON.stringify(made), "Bob's  b Dock /b  & Ramp");
+    globalThis.fetch = realFetch;
+    const known = injectSeo(shell, seoForPath("/spot/marquette"));
+    check("page text: curated pages keep title, canonical and structured data", /<title>Should I boat at Marquette/.test(known) && /<link rel="canonical" href="https:\/\/shouldiboat\.com\/spot\/marquette"/.test(known) && known.includes('"@context":"https://schema.org"'));
+  }
+
   // 58. Buoy fallback: a fresh temps-only station (no wind, no waves) must not
   //     stand in for the live buoy. The walk continues to a later station that
   //     reports wind/waves, and when none does the verdict says it is running

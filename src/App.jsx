@@ -10,6 +10,7 @@ import { scrollBehavior } from "./motion.js";
 import Takeover, { SpotPhoto } from "./Takeover.jsx";
 import Landing from "./Landing.jsx";
 import { watchSummary, milesBetween } from "./summary.js";
+import { checkComfort } from "./comfort.js";
 import { fmtWaves, waveFeel, compassToDeg } from "./units.js";
 import { regionBySlug, regionFromPath, regionForLake, nearMetroBySlug, nearMetroFromPath, LAKE_GUIDES } from "./regions.js";
 
@@ -34,12 +35,13 @@ function comfortCheck(prefs, windKt, waveFt) {
   if (!prefs) return null;
   const maxW = prefs.maxWaveFt, maxK = prefs.maxWindKt;
   if (maxW == null && maxK == null) return null;
+  const c = checkComfort(prefs, windKt, waveFt);
   const over = [];
-  if (maxW != null && waveFt != null && waveFt > maxW) over.push(`waves ${waveFt} ft over your ${maxW} ft`);
+  if (c.over.includes("waves")) over.push(`waves ${waveFt} ft over your ${maxW} ft`);
   // Whole knots, but keep the decimal if rounding would hide the overage (20.4 over 20).
-  if (maxK != null && windKt != null && windKt > maxK) over.push(`wind ${kt(windKt) > maxK ? kt(windKt) : windKt} kt over your ${maxK} kt`);
+  if (c.over.includes("wind")) over.push(`wind ${kt(windKt) > maxK ? kt(windKt) : windKt} kt over your ${maxK} kt`);
   const limits = [maxW != null ? `≤${maxW} ft` : null, maxK != null ? `≤${maxK} kt` : null].filter(Boolean).join(" · ");
-  return { ok: over.length === 0, over, limits };
+  return { state: c.state, over, missing: c.missing, limits };
 }
 
 function windyUrl(lat, lon, overlay = "wind") {
@@ -414,7 +416,7 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
   const better = order[level] != null && near.some((s) => (order[s.level] ?? 3) < order[level]);
   return (
     <section className={`card nearby${promoted ? " nearby-promoted" : ""}`}>
-      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? "none calmer right now" : "calmer launch? tap to switch"}</span></div>
+      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (near.some((s) => s.level) ? "none calmer right now" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
       <div className="nearby-row">
         {near.map((s) => (
           <button key={s.id} className="nearby-chip" onClick={() => onSelect(s.id)}>
@@ -1416,9 +1418,9 @@ export default function App() {
                 <h2>Why this call</h2>
                 <ul className="reasons">{rec.reasons.map((x, i) => <li key={i}>{x}</li>)}</ul>
                 {comfort && (
-                  <div className={`comfort ${comfort.ok ? "ok" : "over"}`}>
+                  <div className={`comfort ${comfort.state}`}>
                     <b>Your comfort ({comfort.limits}):</b>{" "}
-                    {comfort.ok ? "today's conditions are within your limits." : `above your limit: ${comfort.over.join("; ")}.`}
+                    {comfort.state === "within" ? "today's conditions are within your limits." : comfort.state === "unknown" ? `can't check, no ${comfort.missing.join(" or ")} reading right now.` : `above your limit: ${comfort.over.join("; ")}.`}
                   </div>
                 )}
               </div>

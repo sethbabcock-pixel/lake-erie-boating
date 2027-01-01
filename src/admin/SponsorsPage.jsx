@@ -9,7 +9,7 @@ const blankCampaign = () => ({
   id: "", sponsor: "", start: todayISO(), end: todayISO(),
   eyebrow: "Today's forecast brought to you by", headline: "", sub: "",
   cta: "Learn more", href: "", logo: "", bgImage: "",
-  bg: "#304CB2", fg: "#ffffff", accent: "#f9b612", accentFg: "#11151c", hideForAdFree: false,
+  bg: "#304CB2", fg: "#ffffff", accent: "#ffffff", accentFg: "#11151c", hideForAdFree: false,
   regions: [], spots: [],
 });
 

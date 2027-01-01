@@ -7,6 +7,7 @@ import { scrollBehavior } from "./motion.js";
 import { fmtWaves } from "./units.js";
 import { AdSlot } from "./monetize.jsx";
 import { watchSummary } from "./summary.js";
+import { checkComfort } from "./comfort.js";
 import { REGION_INTROS } from "./region-intros.js";
 import { LAKE_ORDER, NEAR_METROS, seasonalRegions, seasonalLakeOrder, regionBySlug, regionGuides } from "./regions.js";
 
@@ -59,11 +60,10 @@ const byVerdictThenDistance = (a, b) =>
 
 // Compare a spot's live numbers against a signed-in boater's comfort limits.
 const comfortFlag = (prefs, s) => {
-  if (!prefs || (prefs.maxWaveFt == null && prefs.maxWindKt == null)) return null;
-  const over = [];
-  if (prefs.maxWaveFt != null && s.waveFt != null && s.waveFt > prefs.maxWaveFt) over.push("waves");
-  if (prefs.maxWindKt != null && s.windKt != null && s.windKt > prefs.maxWindKt) over.push("wind");
-  return over.length ? { ok: false, text: `Over your ${over.join(" & ")} limit` } : { ok: true, text: "Within your limits" };
+  const c = checkComfort(prefs, s.windKt, s.waveFt);
+  if (!c) return null;
+  if (c.state === "unknown") return { state: "unknown", text: `Can't check your limits: no ${c.missing.join(" or ")} reading` };
+  return c.state === "over" ? { state: "over", text: `Over your ${c.over.join(" & ")} limit` } : { state: "ok", text: "Within your limits" };
 };
 
 // The boater's "home" port: first starred port, else the last spot they opened.
@@ -499,7 +499,7 @@ function NearCard({ s, mi, prefs, onSelect }) {
         {s.windKt != null ? <>{s.windKt} kt{s.dir ? ` ${s.dir}` : ""}</> : "—"}
         {s.waveFt != null ? <> · {fmtWaves(s.waveFt, s.periodSec)}</> : null}
       </div>
-      {flag && <div className={`nearflag ${flag.ok ? "ok" : "over"}`}>{flag.ok ? <IconCheck /> : <IconAlert />} {flag.text}</div>}
+      {flag && <div className={`nearflag ${flag.state}`}>{flag.state === "ok" ? <IconCheck /> : flag.state === "over" ? <IconAlert /> : null} {flag.text}</div>}
     </button>
   );
 }
@@ -550,7 +550,7 @@ function NearbyCities({ onCity, summary, current }) {
     if (!summary || !summary.length) return null;
     const near = rankSpots(summary, m, 8, METRO_MI); // exactly the city page's list
     if (!near.length) return null;
-    return { go: near.filter((r) => r.s.level === "GO").length, n: near.length, closest: near[0].mi };
+    return { go: near.filter((r) => r.s.level === "GO").length, n: near.filter((r) => r.s.level).length, closest: near[0].mi };
   };
   const groups = seasonalRegions().map((r) => ({ r, cities: NEAR_METROS.filter((m) => m.region === r.slug) })).filter((g) => g.cities.length);
   return (
@@ -569,7 +569,7 @@ function NearbyCities({ onCity, summary, current }) {
                   onClick={(e) => { if (onCity) { e.preventDefault(); onCity(m.slug); } }}>
                   <span className="nearcity-name">{m.name}</span>
                   <span className="nearcity-meta">
-                    {sn ? <><b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b> · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
+                    {sn ? <>{sn.n ? <b className={sn.go ? "go" : ""}>{sn.go} of {sn.n} GO</b> : "no current calls"} · closest {Math.round(sn.closest)} mi</> : summary == null ? "\u00a0" : "no launch within 160 mi"}
                   </span>
                 </a>
               );
@@ -684,7 +684,9 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
   const regionTally = regionPage && summary ? (() => {
     const mine = summary.filter((s) => (regionPage.lakes || []).includes(s.lake || "Lake Erie"));
     const go = mine.filter((s) => s.level === "GO").length;
-    return mine.length ? `${go} of ${mine.length} ${mine.length === 1 ? "launch is" : "launches are"} GO right now. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
+    const known = mine.filter((s) => s.level).length; // never count a launch we have no call for
+    if (mine.length && !known) return "No current calls for these launches. Open one to check it.";
+    return mine.length ? `${go} of ${known} ${known === 1 ? "launch is" : "launches are"} GO right now. Live GO / CAUTION / NO-GO calls from NOAA wind, waves and weather.` : null;
   })() : null;
   const directory = <RegionDirectory summary={summary} q="" onSelect={onSelect} deepLake={dirRegion ? null : deepLake} region={dirRegion} onRegion={onRegion} />;
   return (

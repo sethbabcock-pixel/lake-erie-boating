@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { PageHead, Panel, Badge, Empty, ErrorLine, Field, Icon, RefreshButton, postJSON, fmtDate } from "./ui.jsx";
 import {
-  TYPES, TRACKS, AGENTS, PRIORITIES, STATUSES, TICKET_TYPES, parseRef, refHref,
+  TYPES, TRACKS, AGENTS, PRIORITIES, STATUSES, TICKET_TYPES, parseRef, refHref, featureOf,
 } from "../ontology.js";
 
 // Tickets: a small Jira for the owner and the agent org, where every ticket
@@ -14,6 +14,8 @@ const STATUS_TONE = { blocked: "bad", in_progress: "info", review: "info", done:
 const statusLabel = (id) => STATUSES.find((s) => s.id === id)?.label || id;
 const trackLabel = (id) => TRACKS.find((t) => t.id === id)?.label || id;
 const OPEN = (t) => t.status !== "done";
+// What a ticket touches: its links, plus the roadmap feature it delivers (which may only know its key).
+const refsOf = (t) => { const f = featureOf(t); return f ? [...new Set([...t.links, `feature:${f.id}`])] : t.links; };
 const byPriority = (a, b) => a.priority.localeCompare(b.priority) || (b.updated || "").localeCompare(a.updated || "");
 
 async function send(url, method, body) {
@@ -50,7 +52,7 @@ function LinkPicker({ entities, value, onAdd }) {
   const add = (r) => { onAdd(r); setQ(""); };
   return (
     <div className="tk-picker">
-      <input className="adm-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Link a region, spot, buoy, guide, team, source… or pr:69 / page:/admin"
+      <input className="adm-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Link a roadmap feature, area, spot, feed, file… or pr:69 / page:/admin"
         aria-label="Link an entity" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (typed) add(typed); else if (matches[0]) add(matches[0].ref); } }} />
       {(matches.length > 0 || typed) && (
         <div className="tk-picker-list" role="listbox">
@@ -154,7 +156,7 @@ function OntologyView({ entities, tickets, onPickRef }) {
   const [onlyLinked, setOnlyLinked] = useState(true);
   const counts = useMemo(() => {
     const m = new Map();
-    for (const t of tickets) for (const r of t.links) { const c = m.get(r) || { open: 0, all: 0 }; c.all++; if (OPEN(t)) c.open++; m.set(r, c); }
+    for (const t of tickets) for (const r of refsOf(t)) { const c = m.get(r) || { open: 0, all: 0 }; c.all++; if (OPEN(t)) c.open++; m.set(r, c); }
     // Tracks and owners are ticket fields, not links: count them too.
     for (const t of tickets) for (const r of [`track:${t.track}`, `agent:${t.owner}`]) { const c = m.get(r) || { open: 0, all: 0 }; c.all++; if (OPEN(t)) c.open++; m.set(r, c); }
     return m;
@@ -197,14 +199,14 @@ function OntologyView({ entities, tickets, onPickRef }) {
   );
 }
 
-export default function TicketsPage() {
+export default function TicketsPage({ startRef = "", onStarted }) {
   const [tickets, setTickets] = useState(null);
   const [entities, setEntities] = useState([]);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState("board"); // board | list | ontology
   const [open, setOpen] = useState(null);
-  const [f, setF] = useState({ q: "", track: "", owner: "", priority: "", ref: "", done: false });
+  const [f, setF] = useState({ q: "", track: "", owner: "", priority: "", ref: startRef, done: !!startRef });
 
   const load = async () => {
     setLoading(true); setErr("");
@@ -214,7 +216,7 @@ export default function TicketsPage() {
       if (b) setEntities(b.entities);
     } catch (e) { setErr(e.message); } finally { setLoading(false); }
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); if (startRef) onStarted?.(); }, []);
   const ents = useMemo(() => new Map(entities.map((e) => [e.ref, e])), [entities]);
 
   const pickRef = (r) => {
@@ -229,7 +231,7 @@ export default function TicketsPage() {
     if (!tickets) return [];
     const q = f.q.trim().toLowerCase();
     return tickets.filter((t) => (!f.track || t.track === f.track) && (!f.owner || t.owner === f.owner) && (!f.priority || t.priority === f.priority)
-      && (!f.ref || t.links.includes(f.ref)) && (!q || `${t.id} ${t.title} ${t.summary}`.toLowerCase().includes(q))).sort(byPriority);
+      && (!f.ref || refsOf(t).includes(f.ref)) && (!q || `${t.id} ${t.title} ${t.summary}`.toLowerCase().includes(q))).sort(byPriority);
   }, [tickets, f]);
 
   const onSaved = (t, isNew, keepOpen) => {

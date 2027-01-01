@@ -154,6 +154,7 @@ export function Bars({ data, label, tone = "brand", height = 120 }) {
 // Minimal monochrome icon set for the admin (currentColor strokes).
 const PATHS = {
   overview: "M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z",
+  roadmap: "M3 6h9M8 12h9M12 18h9",
   ads: "M3 5h18v14H3zM7 15l2.5-6L12 15M8 13h3M15 9v6m0-6h1.5a1.5 1.5 0 010 3H15",
   sponsors: "M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7L12 2z",
   home: "M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5",

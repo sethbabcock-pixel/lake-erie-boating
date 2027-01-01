@@ -38,4 +38,12 @@ now += 10 * MIN; timer(); ok(q.shift(), "CAUTION", now); await tick();
 t("a good refresh brings the calls back", () => assert.equal(state[0].level, "CAUTION"));
 stop();
 t("cleans up", () => { assert.equal(timer, null); assert.equal(listener, null); });
+
+const { checkComfort } = await import("../src/comfort.js");
+const L = { maxWaveFt: 2, maxWindKt: 15 }, state2 = (...a) => checkComfort(...a)?.state ?? null;
+t("comfort: no readings is unknown, never within", () => assert.equal(state2(L, null, null), "unknown"));
+t("comfort: one limit unread is unknown", () => { assert.equal(state2(L, null, 1), "unknown"); assert.equal(state2(L, 5, null), "unknown"); });
+t("comfort: over still shows when the other is missing", () => { assert.equal(state2(L, null, 5), "over"); assert.equal(state2(L, 25, null), "over"); });
+t("comfort: within needs every limit read", () => { assert.equal(state2(L, 15, 2), "within"); assert.equal(state2({ maxWaveFt: 2 }, null, 1), "within"); });
+t("comfort: no limits, no flag", () => { assert.equal(state2({}, 5, 1), null); assert.equal(state2(null, 5, 1), null); });
 console.log(`${passed} passed, 0 failed`);
