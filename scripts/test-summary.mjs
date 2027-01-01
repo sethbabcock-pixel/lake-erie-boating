@@ -8,7 +8,7 @@ globalThis.document = { get visibilityState() { return vis; }, addEventListener:
 globalThis.setInterval = (f) => { timer = f; return 1; };
 globalThis.clearInterval = () => { timer = null; };
 globalThis.fetch = () => new Promise((res, rej) => q.push({ res, rej }));
-const ok = (r, level, at) => r.res({ ok: true, json: async () => ({ spots: [{ id: "a", level, windKt: 7, waveFt: 1 }], updatedAt: at && new Date(at).toISOString() }) });
+const ok = (r, level, at, skew = 0) => r.res({ ok: true, headers: new Headers({ date: new Date(now - skew).toUTCString() }), json: async () => ({ spots: [{ id: "a", level, windKt: 7, waveFt: 1 }], updatedAt: at && new Date(at).toISOString() }) });
 const tick = () => new Promise((r) => setImmediate(r));
 const t = (name, fn) => { fn(); passed += 1; console.log(`  ✓ ${name}`); };
 
@@ -36,6 +36,18 @@ now += 10 * MIN; timer(); ok(q.shift(), "GO", 0); await tick();
 t("calls with no date are treated as expired", () => assert.equal(state[0].level, null));
 now += 10 * MIN; timer(); ok(q.shift(), "CAUTION", now); await tick();
 t("a good refresh brings the calls back", () => assert.equal(state[0].level, "CAUTION"));
+// The device's clock is wrong: the server's headers say how old the calls are.
+for (const [name, skew] of [["3 hours fast", 180 * MIN], ["3 hours slow", -180 * MIN]]) {
+  state = null; // a new visit
+  now += 10 * MIN; timer(); ok(q.shift(), "GO", now - skew, skew); await tick();
+  t(`clock ${name}: fresh calls show`, () => assert.equal(state[0].level, "GO"));
+  now += 121 * MIN; listener();
+  t(`clock ${name}: they still expire at 2 hours`, () => assert.equal(state[0].level, null));
+  q.shift().res({ ok: false }); await tick();
+  state = null;
+  now += 10 * MIN; timer(); ok(q.shift(), "GO", now - skew - 125 * MIN, skew); await tick();
+  t(`clock ${name}: calls already old on arrival don't show`, () => assert.equal(state[0].level, null));
+}
 stop();
 t("cleans up", () => { assert.equal(timer, null); assert.equal(listener, null); });
 

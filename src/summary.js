@@ -5,12 +5,20 @@ let cache = null; // { t, p }
 const TTL = 120000;
 export function getSummary() {
   if (cache && Date.now() - cache.t < TTL) return cache.p;
+  const asked = Date.now();
   const p = fetch("/marine/conditions?summary")
-    .then((r) => (r.ok ? r.json() : null))
-    .then((d) => {
+    .then(async (r) => [r.ok ? await r.json() : null, r.headers])
+    .then(([d, head]) => {
       const list = d && Array.isArray(d.spots) ? d.spots : null;
       if (!list) { cache = null; return []; }
-      list.madeAt = Date.parse(d.updatedAt) || 0; // when these calls were made; 0 = unknown, treated as expired
+      // stamp: the server's time for these calls, for telling older from newer.
+      // madeAt: the same moment on this device's clock, which can be hours off, so
+      // the age comes from the server's own headers and counts from when we asked.
+      // Undated calls get 0 for both and are treated as expired.
+      list.stamp = Date.parse(d.updatedAt) || 0;
+      const served = Date.parse(head?.get("date"));
+      const age = served ? Math.max(0, served - list.stamp, (Number(head.get("age")) || 0) * 1000) : asked - list.stamp;
+      list.madeAt = list.stamp ? asked - age : 0;
       return list;
     })
     .catch(() => { cache = null; return []; });
@@ -24,7 +32,7 @@ const EXPIRES = 2 * 3600e3;
 const current = (list) => {
   if (!list.length || Date.now() - list.madeAt < EXPIRES) return list;
   const blank = list.map((s) => ({ ...s, level: null, windKt: null, waveFt: null }));
-  blank.madeAt = list.madeAt;
+  blank.madeAt = list.madeAt; blank.stamp = list.stamp;
   return blank;
 };
 
@@ -35,7 +43,7 @@ export function watchSummary(set) {
   let alive = true;
   const load = () => getSummary().then((list) => { if (alive) set((old) => {
     // Keep what we have when a refresh fails, or answers late with older calls.
-    const keep = old && (!list.length || (old.length && list.madeAt < old.madeAt));
+    const keep = old && (!list.length || (old.length && list.stamp < old.stamp));
     return current(keep ? old : list);
   }); });
   const again = () => {

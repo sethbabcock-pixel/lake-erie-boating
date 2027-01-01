@@ -1328,5 +1328,38 @@
       "agent:backend-engineer",
       "agent:security-engineer"
     ]
+  },
+  {
+    "key": "launch-page-call-refreshes-and-expires",
+    "title": "Refresh and expire the call on an open launch page",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "frontend-engineer",
+    "summary": "A launch page loads its call once. A tab left open for hours still shows a full GO panel with an out-of-date note, and the sticky header and Share text carry no age. Predates the redesign. Done when: the page refetches on tab return and on a timer, a call over 2 hours old stops showing as GO in the panel, header and Share, age is measured without trusting the device clock (as src/summary.js does), and forecast review signs off.",
+    "links": [
+      "feature:honest-states",
+      "pr:139",
+      "area:verdicts",
+      "agent:frontend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "larger-small-touch-targets",
+    "title": "Bring the last small touch targets up to 44px",
+    "type": "debt",
+    "priority": "P3",
+    "status": "todo",
+    "track": "debt",
+    "owner": "frontend-engineer",
+    "summary": "Under the 44px house rule but over the WCAG 24px minimum: theme toggle width on phones (36px), Sign up (40px tall), brand link (24px tall) and admin buttons (32px). Found by ux-designer on PR 139.",
+    "links": [
+      "feature:one-look",
+      "pr:139",
+      "agent:ux-designer",
+      "agent:frontend-engineer"
+    ]
   }
 ]
