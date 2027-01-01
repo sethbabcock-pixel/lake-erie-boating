@@ -1361,5 +1361,47 @@
       "agent:ux-designer",
       "agent:frontend-engineer"
     ]
+  },
+  {
+    "key": "add-26-florida-and-gulf-launches",
+    "title": "Add 26 Florida and Gulf launches",
+    "type": "feature",
+    "priority": "P1",
+    "status": "in_progress",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "Fills gaps from Fernandina Beach to Port Mansfield in regions we already cover. Asked for by the owner on Jan 1, 2027. Zones, counties and stations checked against live NWS and NDBC data. Left out: Cocodrie, LA (no wind station within 35 nm) and Venice, LA (no clean marine zone off the ramp).",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "cams-and-photos-for-the-new-gulf-launches",
+    "title": "Water cams and photos for the 26 new launches",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "webcam-curator",
+    "summary": "The new Florida and Gulf launches have no curated cam or header photo yet. Find water views only, and licensed photos with credit.",
+    "links": [
+      "feature:more-coast",
+      "agent:webcam-curator"
+    ]
+  },
+  {
+    "key": "fill-the-next-coast",
+    "title": "Fill gaps on the next coast",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "After Florida and the Gulf: Georgia and the Carolinas, then Chesapeake Bay, which has one launch. Same checks as the first batch. New regions still wait for the spring data audit.",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist"
+    ]
   }
 ]
