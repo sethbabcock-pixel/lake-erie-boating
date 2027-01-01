@@ -467,7 +467,7 @@ h1, h2, h3 { text-wrap: balance; }
 .loc-status.go, .wd-level.go { background: var(--go); color: var(--go-on); }
 .loc-status.caution, .wd-level.caution { background: var(--caution); color: var(--caution-on); }
 .loc-status.nogo, .wd-level.nogo { background: var(--nogo); color: var(--nogo-on); }
-.loc-status.unknown, .wd-level.unknown { background: transparent; color: var(--text-muted); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
+.loc-status.unknown, .wd-level.unknown { background: var(--surface); color: var(--text-muted); box-shadow: inset 0 0 0 1.5px var(--border-strong); }
 
 /* ---------- Header ---------- */
 .appheader { position: sticky; top: 0; z-index: 50; background: var(--surface); border-bottom: 1px solid var(--border); }
