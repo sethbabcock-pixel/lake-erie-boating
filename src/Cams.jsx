@@ -112,7 +112,7 @@ function CamSuggest({ spotName, lat, lon, current }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Something went wrong.");
       setState("done");
-    } catch (e2) { setErr(e2.message); }
+    } catch (e2) { setState("idle"); setErr(e2.message); }
   };
   if (state === "done") return <div className="camsuggest-done">Thanks — we'll take a look and get the right cam in.</div>;
   return (
@@ -124,7 +124,7 @@ function CamSuggest({ spotName, lat, lon, current }) {
           <input className="field" value={webcam} onChange={(e) => setWebcam(e.target.value)} placeholder="Link to a better webcam (harbor, marina, beach cam)" maxLength={300} />
           <textarea className="field" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} placeholder="Or tell us what's wrong (e.g. these show the highway, not the water)" />
           <input className="field" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email (optional)" maxLength={254} />
-          {err && <div className="modal-err">{err}</div>}
+          {err && <div className="modal-err" role="alert">{err}</div>}
           <button className="cbtn" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send suggestion"}</button>
         </form>
       )}

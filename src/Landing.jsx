@@ -435,7 +435,7 @@ function RequestLocation({ userEmail, openToken, prefill }) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "Something went wrong. Try again.");
       setState("done");
-    } catch (e2) { setErr(e2.message); }
+    } catch (e2) { setState("idle"); setErr(e2.message); }
   };
   // Collapsed by default: a one-line invitation, not a second feature card —
   // the finder above is the primary path and its no-coverage flow force-opens
@@ -469,7 +469,7 @@ function RequestLocation({ userEmail, openToken, prefill }) {
                 <input className="field" value={webcam} onChange={(e) => setWebcam(e.target.value)} placeholder="Link to a public harbor or marina cam" maxLength={300} /></label>
               <label className="acct-field"><span>Anything else <span className="opt">(optional)</span></span>
                 <textarea className="field" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500} placeholder="Launch ramp, nearest buoy, whatever helps" /></label>
-              {err && <div className="modal-err">{err}</div>}
+              {err && <div className="modal-err" role="alert">{err}</div>}
               <div className="reqloc-actions">
                 <button className="cbtn" type="submit" disabled={state === "sending"}>{state === "sending" ? "Sending…" : "Send request"}</button>
               </div>

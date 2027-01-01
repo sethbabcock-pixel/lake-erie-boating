@@ -41,6 +41,18 @@ import { REGIONS } from "../src/regions.js";
 import { handleTickets } from "./tickets.js";
 import { adminHealth } from "./heartbeat.js";
 import { CAMS, applyCamConfig } from "../src/cams.js";
+import { webLink, findWebLink } from "../src/links.js";
+
+// A boater's webcam field: `webcam` is always a real web address or "". Other
+// text is kept apart in `webcamText`, so the request isn't lost over a bad link.
+const webcamFields = (raw) => ({ webcam: findWebLink(raw), ...(raw && !webLink(raw) ? { webcamText: raw } : {}) });
+// The same field in the admin's email. Mail apps link addresses on their own, so
+// only the checked link stays whole: "://", "@" and dots in other text are broken up.
+const webcamLine = (raw) => {
+  if (!raw || webLink(raw)) return webLink(raw) || "(none)";
+  const typed = raw.replace(/:\/\//g, "[://]").replace(/@/g, "[at]").replace(/\.(?=\S)/g, "[.]");
+  return findWebLink(raw) ? `${findWebLink(raw)} (typed: ${typed})` : `Not a web link: ${typed}`;
+};
 
 const SESSION_DAYS = 30;
 const enc = new TextEncoder();
@@ -849,16 +861,16 @@ export async function handleAuth(request, env, url, ctx) {
     let email = clean(body.email, 254);
     if (email && !validEmail(email)) email = ""; // keep the request, drop a bad address
     email = email || (u && u.email) || "";
-    const rec = { location, email, webcam, note, from: (u && u.email) || null, at: new Date().toISOString() };
+    const rec = { location, email, ...webcamFields(webcam), note, from: (u && u.email) || null, at: new Date().toISOString() };
     const ts = Date.now();
     try { await env.USERS.put(`locreq:${ts}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     // KV-log always (shows in the admin notifications feed) + email admins if configured.
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const rows = [["Location", location], ["From", email || "(not given)"], ["Webcam", webcam || "(none)"], ["Note", note || "(none)"]]
+    const rows = [["Location", location], ["From", email || "(not given)"], ["Webcam", webcamLine(webcam)], ["Note", note || "(none)"]]
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">New location request</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
-    runBg(ctx, notify(env, "location_request", { location, email, webcam }, to ? { to, subject: `Location request: ${location}`, html, ttlDays: 60 } : null));
+    runBg(ctx, notify(env, "location_request", { location, email, ...webcamFields(webcam) }, to ? { to, subject: `Location request: ${location}`, html, ttlDays: 60 } : null));
     return json({ ok: true });
   }
 
@@ -957,15 +969,15 @@ export async function handleAuth(request, env, url, ctx) {
     // Hashed IP (never the raw address) so the admin can count unique reporters.
     const ipRaw = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
     const rh = camName ? [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`camreq:${ipRaw}`)))].slice(0, 8).map((b) => b.toString(16).padStart(2, "0")).join("") : "";
-    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, webcam, note, current: clean(body.current, 300), email, ...(camName ? { cam: camName, reason: reason || "other", rh } : {}), at: new Date().toISOString() };
+    const rec = { spot, lat: Number.isFinite(lat) ? lat : null, lon: Number.isFinite(lon) ? lon : null, ...webcamFields(webcam), note, current: clean(body.current, 300), email, ...(camName ? { cam: camName, reason: reason || "other", rh } : {}), at: new Date().toISOString() };
     const ts = Date.now();
     try { await env.USERS.put(`camreq:r${String(1e13 - ts).padStart(14, "0")}:${randHex(3)}`, JSON.stringify(rec), { expirationTtl: 180 * 86400 }); } catch (e) { /* ignore */ }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const rows = [["Spot", spot], ...(camName ? [["Reported cam", `${camName} (${rec.reason})`]] : []), ["Suggested cam", webcam || "(none)"], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
+    const rows = [["Spot", spot], ...(camName ? [["Reported cam", `${camName} (${rec.reason})`]] : []), ["Suggested cam", webcamLine(webcam)], ["Note", note || "(none)"], ["Currently showing", rec.current || "(unknown)"], ["From", email || "(not given)"]]
       .map(([k, v]) => `<tr><td style="padding:2px 12px 2px 0;color:#5b6b78">${k}</td><td><b>${esc(v)}</b></td></tr>`).join("");
     const html = `<div style="font-family:system-ui,sans-serif;color:#1a2b38"><h2 style="margin:0 0 8px">Webcam suggestion</h2><table style="border-collapse:collapse;font-size:14px">${rows}</table></div>`;
     const to = (await adminEmails(env))[0];
-    runBg(ctx, notify(env, "cam_request", { spot, webcam }, to ? { to, subject: `Webcam suggestion: ${spot}`, html, ttlDays: 60 } : null));
+    runBg(ctx, notify(env, "cam_request", { spot, ...webcamFields(webcam) }, to ? { to, subject: `Webcam suggestion: ${spot}`, html, ttlDays: 60 } : null));
     return json({ ok: true });
   }
   if (path === "/api/admin/cam-requests" && request.method === "GET") {

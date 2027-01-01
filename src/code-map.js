@@ -36,6 +36,7 @@ export const FILES = [
   ["src/icons.jsx", ["design-system", "verdicts"], "Icon set"],
   ["src/styles.css", ["design-system", "verdicts"], "Site styles"],
   ["src/tokens.css", ["design-system", "verdicts"], "Colors, type and spacing"],
+  ["src/links.js", ["support", "admin"], "Checks web addresses people submit"],
   ["src/contrast.js", ["design-system", "sponsors"], "Contrast checks"],
   ["src/motion.js", ["design-system"], "Reduced-motion helpers"],
   ["src/units.js", ["web-app", "verdicts"], "Wave height wording"],

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { PageHead, Panel, Field, Switch, Badge, Check, Empty, ErrorLine, RefreshButton, Icon, fmtDate, postJSON, useAdminFetch } from "./ui.jsx";
+import { webLink, findWebLink } from "../links.js";
 
 // ── Users ────────────────────────────────────────────────────────────────────
 function UserDetail({ email, onBack, onChanged }) {
@@ -161,7 +162,14 @@ function Feed({ f, render, empty }) {
     </>
   );
 }
-const LinkLine = ({ href }) => href ? <div className="adm-row-sub"><a href={href} target="_blank" rel="noopener noreferrer nofollow">{href}</a></div> : null;
+// Boaters typed these, so only a real web address becomes clickable; the rest shows as text.
+const WebcamLine = ({ r }) => {
+  const typed = r.webcamText || r.webcam, url = findWebLink(r.webcam || typed);
+  if (!typed) return null;
+  return <div className="adm-row-sub">{url
+    ? <><a href={url} target="_blank" rel="noopener noreferrer nofollow">{url}</a>{webLink(typed) ? "" : ` · typed: ${typed}`}</>
+    : `Not a web link: ${typed}`}</div>;
+};
 
 export function InboxPage({ onCount }) {
   const [tab, setTab] = useState("locations");
@@ -184,7 +192,7 @@ export function InboxPage({ onCount }) {
                 <div className="adm-row-main">
                   <div className="adm-row-title">{r.location}</div>
                   <div className="adm-row-sub">{r.email || "anonymous"}{r.note ? ` · ${r.note}` : ""}</div>
-                  <LinkLine href={r.webcam} />
+                  <WebcamLine r={r} />
                 </div>
                 <span className="adm-muted">{fmtDate(r.at)}</span>
               </div>
@@ -197,7 +205,7 @@ export function InboxPage({ onCount }) {
                 <div className="adm-row-main">
                   <div className="adm-row-title">{r.spot}</div>
                   <div className="adm-row-sub">{r.email || "anonymous"}{r.note ? ` · ${r.note}` : ""}{r.current ? ` · was showing ${r.current}` : ""}</div>
-                  <LinkLine href={r.webcam} />
+                  <WebcamLine r={r} />
                 </div>
                 <span className="adm-muted">{fmtDate(r.at)}</span>
               </div>

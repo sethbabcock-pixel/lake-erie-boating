@@ -26,7 +26,7 @@ flowchart LR
   loop -->|watches| area
 ```
 
-**900 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 116 files and folders, 56 API routes and 30 kinds of stored record.
+**902 connections** between 9 outcomes, 29 capabilities, 34 roadmap features, 19 areas, 23 feeds, 117 files and folders, 56 API routes and 30 kinds of stored record.
 
 ## Outcomes: why we exist
 
@@ -238,6 +238,7 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `src/icons.jsx` | Icon set | Design system, Verdicts |
 | `src/styles.css` | Site styles | Design system, Verdicts |
 | `src/tokens.css` | Colors, type and spacing | Design system, Verdicts |
+| `src/links.js` | Checks web addresses people submit | Boater requests, Admin console |
 | `src/contrast.js` | Contrast checks | Design system, Sponsors |
 | `src/motion.js` | Reduced-motion helpers | Design system |
 | `src/units.js` | Wave height wording | Site and launch pages, Verdicts |
