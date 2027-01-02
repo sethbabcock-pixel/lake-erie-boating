@@ -24,7 +24,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone` while their grid cells sit in an `alertZones` zone, so rougher official seas can be missed. Use the higher of zone and alertZones; also covers Houghton's Keweenaw Bay side (LSZ246). List before/after verdicts. From FOLLOW-UPS.md, spot geometry. Do after read-wave-heights-written-as-ft.",
+    "summary": "Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone` while their grid cells sit in an `alertZones` zone, so rougher official seas can be missed. Use the higher of zone and alertZones; also covers Houghton's Keweenaw Bay side (LSZ246). List before/after verdicts. From FOLLOW-UPS.md, spot geometry. Do after read-wave-heights-written-as-ft. Jan 2, 2027: also affects Tarpon Springs, Cameron, Freeport, Apalachicola and Fernandina. Don't use every alertZones entry (at Port O'Connor and Port Mansfield that puts Gulf seas on bay water); add a field naming only the adjoining open-water zones. Check whether Port Aransas and Tybee have the right primary zone.",
     "links": [
       "area:verdicts",
       "source:nws",
@@ -1363,8 +1363,8 @@
     ]
   },
   {
-    "key": "add-23-florida-and-gulf-launches",
-    "title": "Add 23 Florida and Gulf launches",
+    "key": "add-22-florida-and-gulf-launches",
+    "title": "Add 22 Florida and Gulf launches",
     "type": "feature",
     "priority": "P1",
     "status": "in_progress",
@@ -1378,7 +1378,7 @@
   },
   {
     "key": "cams-and-photos-for-the-new-gulf-launches",
-    "title": "Water cams and photos for the 23 new launches",
+    "title": "Water cams and photos for the 22 new launches",
     "type": "feature",
     "priority": "P2",
     "status": "todo",
@@ -1464,14 +1464,14 @@
     ]
   },
   {
-    "key": "add-crystal-river-cedar-key-and-port-st-joe",
-    "title": "Add Crystal River, Cedar Key and Port St. Joe",
+    "key": "add-the-big-bend-and-port-st-joe",
+    "title": "Add Crystal River, Cedar Key, Steinhatchee and Port St. Joe",
     "type": "feature",
     "priority": "P1",
     "status": "todo",
     "track": "product",
     "owner": "marine-data-scientist",
-    "summary": "Held back from PR #141. The forecast point near shore reads calmer than the open Gulf, so each needs rating on the worse of a near and an outer point. A first version is at commit 70e029b. Before it ships: compare height and period together on ocean water, keep a near reading only if it is CAUTION or worse on that launch's own limits, and never let the text forecast replace a higher near reading.",
+    "summary": "Held back from PR #141. The forecast point near shore reads calmer than the open Gulf, so each but Steinhatchee needs rating on the worse of a near and an outer point. A first version is at commit 70e029b. Before it ships: compare height and period together on ocean water, keep a near reading only if it is CAUTION or worse on that launch's own limits, and never let the text forecast replace a higher near reading. Bay-rated launches that face open water, Steinhatchee included, must also need wave data for a GO. Consider Carrabelle for the two-point rule too.",
     "links": [
       "feature:more-coast",
       "agent:marine-data-scientist",
