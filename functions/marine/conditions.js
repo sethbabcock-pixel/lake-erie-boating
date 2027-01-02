@@ -2497,13 +2497,19 @@ export async function fetchTodayWindows({ landBudget } = {}) {
 // minutes (worker.js) and visitors read the stored copy. Only the cron writes
 // it: preview deploys share this KV and must never publish their own calls.
 const SUMMARY_KEY = "summary:all";
-// Two runs missed: stop using the copy and build one on request.
-const SUMMARY_MAX_AGE_MS = 20 * 60000;
+// A run missed: stop using the copy and build one on request.
+const SUMMARY_MAX_AGE_MS = 15 * 60000;
+// The running version (wrangler.jsonc version_metadata). Calls made by other
+// code, such as production's seen from a preview, are never used.
+const codeVersion = (env) => env?.CF_VERSION?.id || "";
 export async function refreshSummary(env) {
   const startedAt = new Date().toISOString();
+  const { spots } = await fetchSummary(env);
+  const blank = spots.filter((s) => s.level == null).length;
+  // Mostly "no data" is an NWS outage: keep the last copy until it ages out.
+  if (blank > spots.length / 2) throw new Error(`launch summary not stored: ${blank} of ${spots.length} launches have no call`);
   // Dated from before the forecasts were read, so its age is never understated.
-  const body = JSON.stringify({ ...(await fetchSummary(env)), updatedAt: startedAt });
-  await env.USERS.put(SUMMARY_KEY, body, { expirationTtl: 3600 });
+  await env.USERS.put(SUMMARY_KEY, JSON.stringify({ spots, updatedAt: startedAt, version: codeVersion(env) }), { expirationTtl: 3600 });
 }
 // The stored copy's text while it's fresh enough to use, else null.
 async function storedSummary(env) {
@@ -2511,8 +2517,8 @@ async function storedSummary(env) {
   if (!body) return null;
   try {
     const d = JSON.parse(body);
-    const age = Date.now() - Date.parse(d.updatedAt);
-    return d.spots?.length && age < SUMMARY_MAX_AGE_MS ? body : null; // no date → NaN → null
+    const age = Math.abs(Date.now() - Date.parse(d.updatedAt)); // no date → NaN → not used
+    return d.spots?.length && d.version === codeVersion(env) && age < SUMMARY_MAX_AGE_MS ? body : null;
   } catch (e) { return null; }
 }
 

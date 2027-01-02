@@ -1893,7 +1893,8 @@ async function run() {
     const env = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
     const { readFileSync } = await import("node:fs");
     const crons = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").match(/"crons":\s*(\[[^\]]*\])/)[1]);
-    check("summary cron: config keeps the hourly email run and one refresh", crons.length === 2 && crons[0] === "0 * * * *", JSON.stringify(crons));
+    eq("summary cron: the config's email schedule is the one the Worker matches", crons[0], "0 * * * *");
+    const REFRESH = "5,15,25,35,45,55 * * * *";
     const run = async (cron, iso) => { const p = []; await worker.scheduled({ scheduledTime: Date.parse(iso), cron }, env, { waitUntil: (x) => p.push(x) }); await Promise.all(p); };
     await seedUser(env, "skipper@example.com", { favorites: ["sandusky"], prefs: { dailyEmail: true, alertEmails: true } });
     const edge = new Map(); let heldFor = null;
@@ -1906,7 +1907,7 @@ async function run() {
     const stored = () => env.USERS.get("summary:all", "json");
     try {
       stormMode = true; emailCalls = [];
-      for (const m of ["05", "15"]) await run(crons[1], `2026-07-11T10:${m}:00Z`);
+      for (const m of ["05", "15"]) await run(REFRESH, `2026-07-11T10:${m}:00Z`);
       eq("summary cron: sends no email in a storm at digest hour", emailCalls.length, 0);
       check("summary cron: doesn't pass for the hourly heartbeat", (await env.USERS.get("ops:cron")) == null);
       const built = await stored();
@@ -1915,19 +1916,25 @@ async function run() {
       eq("summary: visitors get the stored copy, with its own date", JSON.stringify(await ask()), JSON.stringify(built));
       eq("summary: a stored copy is held at the edge for a minute only", heldFor, "public, max-age=60");
       const age = async (min) => env.USERS.put("summary:all", JSON.stringify({ ...built, updatedAt: new Date(Date.now() - min * 60000).toISOString() }));
-      await age(19);
-      eq("summary: 19 minutes old is still used", (await ask()).spots.find((x) => x.id === "sandusky")?.level, "NO-GO");
+      await age(14);
+      eq("summary: 14 minutes old is still used", (await ask()).spots.find((x) => x.id === "sandusky")?.level, "NO-GO");
       const live = async (name) => { const d = await ask(); check(`summary: ${name} → built on request`, Date.now() - Date.parse(d.updatedAt) < 60000 && d.spots.find((x) => x.id === "sandusky")?.level !== "NO-GO", d.updatedAt); };
-      await age(21); await live("21 minutes old");
-      check("summary: a build on request never writes the shared copy", Date.now() - Date.parse((await stored()).updatedAt) > 20 * 60000);
-      await env.USERS.put("summary:all", JSON.stringify({ spots: built.spots })); await live("no date");
+      await age(16); await live("16 minutes old");
+      check("summary: a build on request never writes the shared copy", Date.now() - Date.parse((await stored()).updatedAt) > 15 * 60000);
+      await age(0); env.CF_VERSION = { id: "other" }; await live("made by another version"); delete env.CF_VERSION;
+      await age(-60); await live("dated in the future");
+      await env.USERS.put("summary:all", JSON.stringify({ spots: built.spots, version: "" })); await live("no date");
       await env.USERS.put("summary:all", "{oops"); await live("unreadable");
-      await env.USERS.put("summary:all", JSON.stringify({ spots: [], updatedAt: new Date().toISOString() })); await live("empty");
+      await env.USERS.put("summary:all", JSON.stringify({ spots: [], updatedAt: new Date().toISOString(), version: "" })); await live("empty");
       const get = env.USERS.get; env.USERS.get = async (k, ...a) => { if (k === "summary:all") throw new Error("KV down"); return get.call(env.USERS, k, ...a); };
       await live("KV down"); env.USERS.get = get;
       const put = env.USERS.put; env.USERS.put = async (k, ...a) => { if (k === "summary:all") throw new Error("KV down"); return put.call(env.USERS, k, ...a); };
-      await run(crons[1], "2026-07-11T10:25:00Z"); // must not throw
+      await run(REFRESH, "2026-07-11T10:25:00Z"); // must not throw
       env.USERS.put = put;
+      await age(5); edge.clear(); const before = await env.USERS.get("summary:all");
+      gridWavesAt = () => { throw new Error("NWS down"); };
+      await run(REFRESH, "2026-07-11T10:35:00Z"); gridWavesAt = null;
+      eq("summary cron: an NWS outage never replaces the last good copy", await env.USERS.get("summary:all"), before);
     } finally { delete globalThis.caches; stormMode = false; emailCalls = []; }
   }
 

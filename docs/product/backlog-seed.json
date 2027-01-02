@@ -1521,5 +1521,82 @@
       "feature:more-coast",
       "agent:backend-engineer"
     ]
+  },
+  {
+    "status": "todo",
+    "track": "product",
+    "key": "turn-on-the-launch-summary-refresh",
+    "title": "Turn on the 10-minute launch summary refresh",
+    "type": "task",
+    "priority": "P1",
+    "owner": "devops-sre",
+    "summary": "Second step of build-the-launch-summary-on-the-cron, merged on its own so a rollback lands on code that can't send email from an extra cron. Add `5,15,25,35,45,55 * * * *` to the crons in wrangler.jsonc.",
+    "links": [
+      "feature:more-coast",
+      "agent:devops-sre"
+    ]
+  },
+  {
+    "status": "todo",
+    "track": "safety",
+    "key": "no-go-call-without-the-marine-text",
+    "title": "Never show GO on a tile when the zone's official text failed to load",
+    "type": "bug",
+    "priority": "P1",
+    "owner": "marine-data-scientist",
+    "summary": "From the launch summary review. If the marine text request fails, tiles, weeks and windows lose the wave minimum and can read GO on grid waves alone. Hold those launches at CAUTION at best.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "feed:nws-marine-text",
+      "feature:more-coast",
+      "agent:marine-data-scientist",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "status": "todo",
+    "track": "product",
+    "key": "watch-the-launch-summary-refresh",
+    "title": "Alert when the launch summary refresh stops",
+    "type": "task",
+    "priority": "P2",
+    "owner": "devops-sre",
+    "summary": "Pages quietly build their own when the refresh stops, so nobody is told. Record its last success and error under its own key, show it in /admin, and check the age of the summary from the feed-health workflow.",
+    "links": [
+      "feature:more-coast",
+      "agent:devops-sre",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "status": "todo",
+    "track": "product",
+    "key": "list-featured-pages-from-one-record",
+    "title": "List featured built pages from one record",
+    "type": "task",
+    "priority": "P3",
+    "owner": "backend-engineer",
+    "summary": "From the launch summary security review. Every summary reads up to 1,000 built pages one by one, which could pass Cloudflare's limit. Keep one list, updated when an admin features or disables a page, and clear the stored summary then too.",
+    "links": [
+      "feature:more-coast",
+      "agent:backend-engineer",
+      "agent:security-engineer"
+    ]
+  },
+  {
+    "status": "todo",
+    "track": "product",
+    "key": "separate-storage-for-previews",
+    "title": "Give preview deploys their own storage",
+    "type": "task",
+    "priority": "P2",
+    "owner": "security-engineer",
+    "summary": "From the launch summary security review. Preview versions share the production KV store, so a bad branch could write real accounts and sessions. Use a separate KV namespace for previews.",
+    "links": [
+      "feature:more-coast",
+      "agent:security-engineer",
+      "agent:devops-sre"
+    ]
   }
 ]
