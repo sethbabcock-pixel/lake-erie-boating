@@ -153,7 +153,8 @@ function loadYT() {
 
 // `src` (a channel's live_stream embed) is used instead of a video id for cams
 // that restart under new ids: the API attaches to that iframe, so an offline
-// channel fails the same way a dead video does.
+// channel that errors or ends fails the way a dead video does; one that just
+// never starts gets the card's "can't confirm" timer.
 function YouTubeCam({ videoId, src, title, onLoaded, onFail }) {
   const holder = useRef(null);
   useEffect(() => {
@@ -197,7 +198,9 @@ function YouTubeCam({ videoId, src, title, onLoaded, onFail }) {
             }, 9000);
           },
           onStateChange: (e) => {
-            if (e.data === 1) playing(); // buffering (3) proves nothing yet: never "Live" on it
+            if (e.data === 1) playing();
+            // Buffering: not dead, not proven live. The card's "can't confirm" timer decides.
+            else if (e.data === 3) clearTimeout(watchdog);
             else if (e.data === 0) { clearTimeout(watchdog); onFail(); } // ended
           },
           onError: () => { clearTimeout(watchdog); onFail(); },
@@ -336,7 +339,8 @@ export default function Cams({ lat, lon, spotName, lake }) {
     // We only know when OUR browser fetched the file, not when the camera took
     // it: a frozen upstream frame re-fetches fine forever. Never call it "updated".
     chip = { cls: "photo", text: loaded ? "Photo · time taken unknown" : "Photo · loading…" };
-  } else if (loaded && (cam.yt || cam.ytChannel)) chip = { cls: "video", text: "Live" }; // only the YouTube player reports real playback of a live stream
+  } else if (loaded && cam.yt) chip = { cls: "video", text: "Live" }; // only the YouTube player reports real playback of a live stream
+  // A channel embed plays whatever that channel has on air, maybe not this cam, so it never earns "Live".
   else if (loaded) chip = { cls: "photo", text: "Video · live not confirmed" };
   else chip = { cls: "photo", text: needsTap ? "Tap to play" : "Loading…" };
 
