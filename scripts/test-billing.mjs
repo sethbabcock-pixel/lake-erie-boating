@@ -3328,6 +3328,32 @@ async function run() {
       check("ocean all-filler: no wave data → no call (\u2014), never GO; a real 1 ft sea → GO", jf && jf.level == null && j1?.level === "GO" && j1?.waveFt === 1, JSON.stringify({ filler: jf?.level, oneFt: j1?.level, ft: j1?.waveFt }));
     }
 
+    // 2b. outerStep (Cedar Key): rated on the worse of its near and outer
+    // cells, hour by hour; without the outer cell's waves it is never a calm GO.
+    {
+      const { worseOfCells } = await import("../functions/marine/conditions.js");
+      const cp = [...gridSamplePoints(SPOTS["cedar-key"])];
+      const cAt = (lat, lon) => cp.findIndex((p) => Math.abs(p.lat - lat) < 1e-6 && Math.abs(p.lon - lon) < 1e-6);
+      const cTile = async () => (await fetchSummary(env)).spots.find((x) => x.id === "cedar-key");
+      gridWavesAt = (lat, lon) => ({ 0: 0.3048, 1: 1.2192 })[cAt(lat, lon)];
+      const rough = await cTile();
+      check("outer cell: calm near, 4 ft outside → tile reads 4 ft, not GO", rough?.waveFt === 4 && !!rough.level && rough.level !== "GO", JSON.stringify(rough));
+      gridWavesAt = (lat, lon) => ({ 0: 0.3048, 1: "filler" })[cAt(lat, lon)];
+      const blind = await cTile();
+      check("outer cell: no waves there → no wave data, never GO", blind?.waveFt == null && blind?.level !== "GO", JSON.stringify(blind));
+      const cw = (await fetchWeeks(env, ["cedar-key"]))["cedar-key"] || [];
+      check("outer cell: … no GO day in the week either", cw.length > 0 && cw.every((d) => d.level !== "GO"), JSON.stringify(cw.map((d) => d.level)));
+      const cp2 = await (await onRequest({ request: new Request("https://shouldiboat.com/marine/conditions?spot=cedar-key"), env })).json();
+      check("outer cell: … no GO headline or hour on the spot page", !!cp2.recommendation?.level && cp2.recommendation.level !== "GO" && cp2.hourly.length > 0 && cp2.hourly.every((h) => h.level !== "GO"), JSON.stringify([cp2.recommendation, cp2.hourly?.[0]]));
+      gridWavesAt = (lat, lon) => (cAt(lat, lon) >= 0 ? 0.3048 : undefined);
+      eq("outer cell: calm in both → GO", (await cTile())?.level, "GO");
+      const cell = (w, o = {}) => ({ waveFt: new Map(w), periodSec: new Map([[1, 9], [2, 9]]), windKt: new Map([[1, 10]]), windDirDeg: new Map([[1, 90]]), gustKt: new Map([[1, 12]]), precipPct: new Map(), thunder: new Map([[1, true]]), ...o });
+      const m = worseOfCells(cell([[1, 1], [2, 3], [3, 1]]), cell([[1, 2], [2, 1]], { periodSec: new Map([[1, 4]]), windKt: new Map([[1, 8]]), gustKt: new Map([[1, 20]]), thunder: new Map([[1, false]]) }));
+      eq("outer cell: higher sea per hour, with its own period; hours the outer cell lacks are dropped", JSON.stringify([[...m.waveFt], m.periodSec.get(1), m.periodSec.get(2)]), JSON.stringify([[[1, 2], [2, 3]], 4, 9]));
+      eq("outer cell: higher wind and gust win, and the near storm is kept", JSON.stringify([m.windKt.get(1), m.windDirDeg.get(1), m.gustKt.get(1), m.thunder.get(1)]), JSON.stringify([10, 90, 20, true]));
+      check("outer cell: a failed request drops the near waves", worseOfCells(cell([[1, 1]]), null).waveFt.size === 0);
+    }
+
     // 3. A genuine calm 0–1 ft forecast is kept (and stops the walk).
     gridWavesAt = (lat, lon) => (stepAt(lat, lon) === 0 ? "calm" : stepAt(lat, lon) > 0 ? 1.2 : undefined);
     gridCalls = [];
