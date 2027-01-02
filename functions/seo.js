@@ -300,7 +300,7 @@ export function seoForPath(pathname, live = null) {
   if (m && SPOTS[m[1]]) {
     const s = SPOTS[m[1]];
     const lake = lakeOf(s);
-    const description = `Live GO / CAUTION / NO-GO boating conditions for ${s.name} on ${onWater(lake)}, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and live webcams.`;
+    const description = `Live GO / CAUTION / NO-GO boating conditions for ${s.name} on ${onWater(lake)}, from NOAA wind, waves, gusts, an hour-by-hour risk timeline, marine warnings and webcams where there are any.`;
     const nearby = sameLakeSpots(m[1], lake);
     const byId = Object.fromEntries(tiles.map((t) => [t.id, t]));
     const { out } = spotSections(m[1], s, lake, byId[m[1]], live && live.updatedAt);
@@ -424,7 +424,7 @@ export const GUIDES = [
 // but only trusts it when it's accurate — so BUMP THIS when you ship a change
 // that alters what's on the pages (new content, layout, copy), not on every
 // deploy. W3C date format (YYYY-MM-DD).
-const CONTENT_UPDATED = "2026-11-08";
+const CONTENT_UPDATED = "2027-01-02";
 
 // Launch pages (/spot/*) are noindex and deliberately left out (see seoForPath).
 const sitemapUrls = () => [

@@ -44,6 +44,7 @@ export const FILES = [
   ["src/siteConfig.js", ["web-app"], "Loads site settings"],
   ["src/comfort.js", ["web-app", "verdicts"], "Checks readings against a boater's own limits"],
   ["src/LaunchMap.jsx", ["web-app", "verdicts"], "US map of launches and their calls"],
+  ["src/RegionMaps.jsx", ["web-app", "verdicts"], "Homepage cards: each region as a small live map"],
   ["src/us-map.js", ["web-app"], "Places coordinates on the US map"],
   ["src/us-outline.js", ["web-app"], "Generated US outline for the map"],
   ["src/regions.js", ["spots"], "Regions and their waters"],

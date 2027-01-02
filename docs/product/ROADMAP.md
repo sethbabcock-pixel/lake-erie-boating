@@ -16,7 +16,7 @@ The clickable version, with live ticket progress, is at `/admin#roadmap`. Time r
 | ← Later: Make the call mine (Season 2027) | ← Next: Make the call checkable (Jan 11 to Mar 15) | ← Now: Make the call safe (Dec 27 to Jan 10) | Lane |
 |---|---|---|---|
 |  | P1 Every feed fails safe<br>P1 Ready for spring water | P0 No GO without the data behind it<br>P0 NO-GO alerts proven to send | **Safety & forecast** |
-| P2 Alerts that fit the trip<br>P2 My boat, no account needed<br>P2 Last call offline | P1 The checkable call<br>P1 Old or missing data is obvious<br>P1 Honest times, calmer places | P1 Readable in sunlight | **Product & site** |
+| P2 Alerts that fit the trip<br>P2 My boat, no account needed<br>P2 Last call offline | P1 The checkable call<br>P1 Old or missing data is obvious<br>P1 Honest times, calmer places | P1 Readable in sunlight<br>P1 More launches on coasts we cover | **Product & site** |
 | P2 Publish how often we're right | P1 Was this call right?<br>P2 Five sessions with real boaters | P1 Know our traffic and funnel | **Learning** |
 | P2 Pro price and plan tests | P1 Three founding sponsors<br>P3 Merch: go or no-go | P0 Paying for Pro works end to end<br>P1 Sponsor kit and outreach<br>P1 AdSense approval | **Revenue** |
 | P3 The call on marina sites | P2 "See the call, then check it" |  | **Growth** |
@@ -56,6 +56,7 @@ The clickable version, with live ticket progress, is at `/admin#roadmap`. Time r
 | 5 | **P1** | The verdict is readable in sunlight | `readable-verdicts` | frontend-engineer |
 | 6 | **P1** | We know our traffic and funnel | `baseline-the-ga4-funnel-and-revenue-kpis` (needs owner exports) | revenue-analyst |
 | 7 | **P1** | Sponsor outreach can start while marinas set budgets | PR #116 | sales-sponsorships, owner |
+| 8 | **P1** | Boaters find a call close to where they launch (owner's ask, Jan 1; only coasts we already cover) | `add-22-florida-and-gulf-launches`, then `cams-and-photos-for-the-new-gulf-launches` and `fill-the-next-coast` | marine-data-scientist |
 
 AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with the owner and doesn't use build time.
 
