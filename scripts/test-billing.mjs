@@ -3347,11 +3347,23 @@ async function run() {
       check("outer cell: … no GO headline or hour on the spot page", !!cp2.recommendation?.level && cp2.recommendation.level !== "GO" && cp2.hourly.length > 0 && cp2.hourly.every((h) => h.level !== "GO"), JSON.stringify([cp2.recommendation, cp2.hourly?.[0]]));
       gridWavesAt = (lat, lon) => (cAt(lat, lon) >= 0 ? 0.3048 : undefined);
       eq("outer cell: calm in both → GO", (await cTile())?.level, "GO");
-      const cell = (w, o = {}) => ({ waveFt: new Map(w), periodSec: new Map([[1, 9], [2, 9]]), windKt: new Map([[1, 10]]), windDirDeg: new Map([[1, 90]]), gustKt: new Map([[1, 12]]), precipPct: new Map(), thunder: new Map([[1, true]]), ...o });
+      const cell = (w, o = {}) => ({ waveFt: new Map(w), periodSec: new Map([[1, 9], [2, 9]]), windKt: new Map([[1, 10]]), windDirDeg: new Map([[1, 90]]), gustKt: new Map([[1, 12]]), precipPct: new Map([[1, 20]]), thunder: new Map([[1, true]]), updateTime: "2026-06-02T12:00:00.000Z", ...o });
       const m = worseOfCells(cell([[1, 1], [2, 3], [3, 1]]), cell([[1, 2], [2, 1]], { periodSec: new Map([[1, 4]]), windKt: new Map([[1, 8]]), gustKt: new Map([[1, 20]]), thunder: new Map([[1, false]]) }));
       eq("outer cell: higher sea per hour, with its own period; hours the outer cell lacks are dropped", JSON.stringify([[...m.waveFt], m.periodSec.get(1), m.periodSec.get(2)]), JSON.stringify([[[1, 2], [2, 3]], 4, 9]));
       eq("outer cell: higher wind and gust win, and the near storm is kept", JSON.stringify([m.windKt.get(1), m.windDirDeg.get(1), m.gustKt.get(1), m.thunder.get(1)]), JSON.stringify([10, 90, 20, true]));
-      check("outer cell: a failed request drops the near waves", worseOfCells(cell([[1, 1]]), null).waveFt.size === 0);
+      const lost = worseOfCells(cell([[1, 1], [2, 4.2]]), null);
+      eq("outer cell: a failed request drops calm near waves and keeps rough ones", JSON.stringify([[...lost.waveFt], [...lost.periodSec]]), JSON.stringify([[[2, 4.2]], [[2, 9]]]));
+      const still = worseOfCells(cell([[1, 1]], { windKt: new Map([[1, 8], [2, 18]]) }), cell([[1, 1]], { windKt: new Map() }));
+      eq("outer cell: without its wind, a calm near wind is no data and a strong one is kept", JSON.stringify([...still.windKt]), JSON.stringify([[2, 18]]));
+      const late = worseOfCells(cell([[1, 1]], { thunder: new Map([[1, false]]) }), cell([[1, 1]], { precipPct: new Map([[1, 60]]), updateTime: "2026-06-01T06:00:00.000Z" }));
+      eq("outer cell: its storm, rain chance and older issue time count", JSON.stringify([late.thunder.get(1), late.precipPct.get(1), late.updateTime]), JSON.stringify([true, 60, "2026-06-01T06:00:00.000Z"]));
+      eq("outer cell: near cell failing → the outer forecast alone", worseOfCells(null, late), late);
+      const { hourlyProfile } = await import("../functions/marine/conditions.js");
+      eq("outer cell: bays that face open water need wave data; ocean spots stay on ocean limits", [SPOTS["cedar-key"], SPOTS["crystal-river"], SPOTS["port-st-joe"], SPOTS["punta-gorda"]].map(hourlyProfile).join(), "lake,lake,ocean,sheltered");
+      const pj = gridSamplePoints(SPOTS["port-st-joe"]);
+      gridWavesAt = (lat, lon) => ({ 0: 0.3048, 1: 2.4384 })[pj.findIndex((p) => Math.abs(p.lat - lat) < 1e-6 && Math.abs(p.lon - lon) < 1e-6)];
+      const pjt = (await fetchSummary(env)).spots.find((x) => x.id === "port-st-joe");
+      check("outer cell: Port St. Joe reads the Gulf's 8 ft, not the bay's 1 ft", pjt?.waveFt === 8 && pjt.level === "NO-GO", JSON.stringify(pjt));
     }
 
     // 3. A genuine calm 0–1 ft forecast is kept (and stops the walk).
@@ -3384,6 +3396,9 @@ async function run() {
       gridWavesAt = (lat, lon) => (stepAt(lat, lon) >= 0 ? "filler" : undefined);
       await tileOf(); // seed nothing: an all-filler walk memoizes no step
       check("memo: an all-filler walk remembers no step", memoKeys().length === 0);
+      gridWavesAt = (lat, lon) => { const i = stepAt(lat, lon); if (i === 0) throw new Error("grid down"); return i > 0 ? 0.6096 : undefined; };
+      const t5 = await tileOf();
+      check("memo: a failed nearer cell uses the next one, but never remembers it", t5?.waveFt === 2 && memoKeys().length === 0, JSON.stringify([t5?.waveFt, memoKeys().map((k) => store.get(k))]));
     } finally {
       delete globalThis.caches;
     }

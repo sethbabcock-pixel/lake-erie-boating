@@ -159,7 +159,7 @@ export const SPOTS = {
   steinhatchee: { name: "Steinhatchee, FL", lat: 29.67, lon: -83.4, zone: "GMZ765", land: ["FLZ128", "FLC123", "FLZ134", "FLC029"] /* the river is the Taylor/Dixie county line: watch both */, office: "TAE", product: "CWF", buoys: ["KTNF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 245, openWater: "the Gulf", gridSteps: [0.1, 0.22] /* the first cell reads calmer than the water outside */ },
   carrabelle: { name: "Carrabelle, FL", lat: 29.85, lon: -84.665, zone: "GMZ755", land: ["FLZ115", "FLC037"], office: "TAE", product: "CWF", buoys: ["APXF1", "APCF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 170, openWater: "the Gulf", waterBuoys: ["APCF1"], gridSteps: [0.1, 0.22] /* the first cell is in the lee of Dog Island */ },
   apalachicola: { name: "Apalachicola, FL", lat: 29.72, lon: -84.98, zone: "GMZ755", alertZones: ["GMZ752"] /* Apalachicola is the GMZ755/752 line */, land: ["FLZ115", "FLC037"], office: "TAE", product: "CWF", buoys: ["APCF1", "APXF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 150, openWater: "Apalachicola Bay" },
-  "port-st-joe": { name: "Port St. Joe / Mexico Beach, FL", lat: 29.82, lon: -85.31, zone: "GMZ752", alertZones: ["GMZ751"] /* Mexico Beach is the GMZ752/751 line */, land: ["FLZ114", "FLC045", "FLZ112", "FLC005"] /* Mexico Beach is in Bay County */, office: "TAE", product: "CWF", buoys: ["PACF1", "APCF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 250, openWater: "the Gulf", gridSteps: [0.22] /* the nearer cells are inside St. Joseph Bay and read far calmer than the Gulf */ },
+  "port-st-joe": { name: "Port St. Joe / Mexico Beach, FL", lat: 29.82, lon: -85.31, zone: "GMZ752", alertZones: ["GMZ751"] /* Mexico Beach is the GMZ752/751 line */, land: ["FLZ114", "FLC045", "FLZ112", "FLC005"] /* Mexico Beach is in Bay County */, office: "TAE", product: "CWF", buoys: ["PACF1", "APCF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 250, openWater: "the Gulf", gridSteps: [0.06, 0.22], outerStep: 0.22 /* the near cell is inside St. Joseph Bay and reads far calmer than the Gulf */ },
   "panama-city": { name: "Panama City Beach, FL", lat: 30.16, lon: -85.8, zone: "GMZ751", land: ["FLZ112", "FLC005"], office: "TAE", product: "CWF", buoys: ["PCBF1", "PACF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 202, openWater: "the Gulf" },
   destin: { name: "Destin, FL", lat: 30.39, lon: -86.51, zone: "GMZ655", land: ["FLZ206", "FLC091"], office: "MOB", product: "CWF", buoys: [], lake: "Florida Gulf Coast", water: "ocean", sea: 180, openWater: "the Gulf", waterBuoys: ["PCBF1"] },
   pensacola: { name: "Pensacola Beach, FL", lat: 30.33, lon: -87.14, zone: "GMZ655", land: ["FLZ202", "FLC033"], office: "MOB", product: "CWF", buoys: ["PCLF1", "PPTA1"], lake: "Florida Gulf Coast", water: "ocean", sea: 135, openWater: "the Gulf" },
@@ -665,12 +665,20 @@ export function gridStepsFor(spot) {
 export const gridSamplePoints = (spot) => gridStepsFor(spot).map((step) => ({ step, ...seawardPoint(spot, step) }));
 // A spot with an `outerStep` is also rated on that cell, hour by hour, on
 // whichever of the two reads worse: its near cell is known to read calmer than
-// the water outside, but still sees near-shore storms first. Without the outer
-// cell's waves the near ones are dropped, so a failed request reads "no wave
-// data", never a calm GO. Changes `near`. Exported for tests.
+// the water outside, but still sees near-shore storms first. An hour the outer
+// cell has no waves or wind for loses the near cell's calm value too, so it
+// reads "no data" and can't be GO (the zone's official text forecast may still
+// supply waves); a near value that is already rough is kept. Changes `near`.
+// Exported for tests.
+const NEAR_ROUGH = { waveFt: 2.5, windKt: 15 }; // the hourly CAUTION limits (hourRisk)
 export function worseOfCells(near, outer) {
   if (!near) return outer;
-  if (!outer || !outer.waveFt.size) { near.waveFt = new Map(); near.periodSec = new Map(); return near; }
+  for (const [key, from] of [["waveFt", "periodSec"], ["windKt", "windDirDeg"]]) {
+    for (const [h, v] of [...near[key]]) {
+      if (outer?.[key].get(h) == null && !(v >= NEAR_ROUGH[key])) { near[key].delete(h); near[from].delete(h); }
+    }
+  }
+  if (!outer) return near;
   const raise = (key, from) => {
     for (const [h, v] of outer[key]) {
       if (v == null || v <= (near[key].get(h) ?? -1)) continue;
@@ -679,10 +687,13 @@ export function worseOfCells(near, outer) {
       if (from) { if (outer[from].has(h)) near[from].set(h, outer[from].get(h)); else near[from].delete(h); }
     }
   };
-  for (const h of [...near.waveFt.keys()]) if (!outer.waveFt.has(h)) near.waveFt.delete(h);
   raise("waveFt", "periodSec");
   raise("windKt", "windDirDeg");
   raise("gustKt");
+  raise("precipPct");
+  for (const [h, v] of outer.thunder) if (v) near.thunder.set(h, true);
+  // As old as the older of the two.
+  if (outer.updateTime && (!near.updateTime || Date.parse(outer.updateTime) < Date.parse(near.updateTime))) near.updateTime = outer.updateTime;
   return near;
 }
 async function fetchSpotGrid(spot) {
@@ -714,16 +725,18 @@ async function walkSpotGrid(spot) {
     // placeholder layer — fetchGridAt drops those): forget it and walk again.
     if (g) await caches.default.delete(memoKey).catch(() => {});
   }
-  let base = null;
+  let base = null, missed = false;
   for (const step of steps) {
     const p = seawardPoint(spot, step);
     const g = await fetchGridAt(p.lat, p.lon);
-    if (!g) continue;
+    if (!g) { missed = true; continue; }
     if (!base) base = g;
     if (g.waveFt.size) {
       if (g !== base) { base.waveFt = g.waveFt; base.periodSec = g.periodSec; }
-      // Only memo a step that is itself the base (no grafting needed).
-      if (memoKey && g === base) await caches.default.put(memoKey, new Response(String(step), { headers: { "Cache-Control": "public, max-age=604800" } })).catch(() => {});
+      // Only memo a step that is itself the base (no grafting needed), and
+      // never because a nearer cell's request failed: that would skip the
+      // nearer cell for a week.
+      if (memoKey && g === base && !missed) await caches.default.put(memoKey, new Response(String(step), { headers: { "Cache-Control": "public, max-age=604800" } })).catch(() => {});
       return base;
     }
   }
@@ -1808,7 +1821,7 @@ export function waterProfile(spot) {
 // The profile for hours, days, tiles and windows. A bay-rated launch that faces
 // open water (`outerStep`) takes the lake rule there: the same wind and wave
 // limits as a bay, but no wave data means no GO.
-export const hourlyProfile = (spot) => (spot.outerStep != null ? "lake" : waterProfile(spot));
+export const hourlyProfile = (spot) => (spot.outerStep != null && waterProfile(spot) === "sheltered" ? "lake" : waterProfile(spot));
 // Ocean seas → "NO-GO" | "CAUTION" | null. Steep (short-period) seas count
 // for more: 5 ft every 7 s is a beating, 5 ft every 12 s is a long swell.
 function oceanSeaRisk(ft, periodSec) {
