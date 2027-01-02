@@ -2493,13 +2493,38 @@ export async function fetchTodayWindows({ landBudget } = {}) {
   return out;
 }
 
+// The directory summary takes ~10 s to build, so the cron builds it every 10
+// minutes (worker.js) and visitors read the stored copy. Only the cron writes
+// it: preview deploys share this KV and must never publish their own calls.
+const SUMMARY_KEY = "summary:all";
+// Two runs missed: stop using the copy and build one on request.
+const SUMMARY_MAX_AGE_MS = 20 * 60000;
+export async function refreshSummary(env) {
+  const startedAt = new Date().toISOString();
+  // Dated from before the forecasts were read, so its age is never understated.
+  const body = JSON.stringify({ ...(await fetchSummary(env)), updatedAt: startedAt });
+  await env.USERS.put(SUMMARY_KEY, body, { expirationTtl: 3600 });
+}
+// The stored copy's text while it's fresh enough to use, else null.
+async function storedSummary(env) {
+  const body = env?.USERS ? await env.USERS.get(SUMMARY_KEY).catch(() => null) : null;
+  if (!body) return null;
+  try {
+    const d = JSON.parse(body);
+    const age = Date.now() - Date.parse(d.updatedAt);
+    return d.spots?.length && age < SUMMARY_MAX_AGE_MS ? body : null; // no date → NaN → null
+  } catch (e) { return null; }
+}
+
 async function handleSummary(env) {
   const cacheKey = new Request("https://sib-summary.local/all");
   const cache = caches.default;
   const hit = await cache.match(cacheKey);
   if (hit) return hit;
-  const resp = new Response(JSON.stringify(await fetchSummary(env)), {
-    headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" },
+  const stored = await storedSummary(env);
+  const resp = new Response(stored || JSON.stringify(await fetchSummary(env)), {
+    // A stored copy has already aged, so it's held only briefly here.
+    headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${stored ? 60 : 600}` },
   });
   await cache.put(cacheKey, resp.clone());
   return resp;

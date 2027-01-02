@@ -26,7 +26,7 @@ flowchart LR
   loop -->|watches| area
 ```
 
-**908 connections** between 9 outcomes, 29 capabilities, 35 roadmap features, 19 areas, 23 feeds, 118 files and folders, 56 API routes and 30 kinds of stored record.
+**909 connections** between 9 outcomes, 29 capabilities, 35 roadmap features, 19 areas, 23 feeds, 118 files and folders, 56 API routes and 31 kinds of stored record.
 
 ## Outcomes: why we exist
 
@@ -88,7 +88,7 @@ flowchart LR
 | **The checkable call**<br>`checkable-call` | Next | Product & site | Reading, forecast, age and camera sit together under the verdict. | Why this call, Live water cams | none | ux-designer | `checkable-call` |
 | **Old or missing data is obvious**<br>`honest-states` | Next | Product & site | A failed refresh or stale forecast shows where people are looking. | Why this call, Hour by hour and the week | none | frontend-engineer | `trust-states-stale-offline-failed`<br>`mark-stale-capped-hours-and-days-on-the-spot-page` |
 | **Honest times, calmer places**<br>`better-options` | Next | Product & site | Local times, daylight hours, and only alternatives that are calmer. | Hour by hour and the week, Calmer launches nearby | none | frontend-engineer | `honest-times-and-alternatives`<br>`show-calmer-nearby-launches-under-caution-and-no-go` |
-| **More launches on coasts we cover**<br>`more-coast` | Now | Product & site | Boaters find a call close to where they actually launch. | Find a launch, Pages search engines can read | none | marine-data-scientist | `add-22-florida-and-gulf-launches`<br>`add-the-big-bend-and-port-st-joe`<br>`region-maps-on-the-homepage`<br>`cams-and-photos-for-the-new-gulf-launches`<br>`fill-the-next-coast`<br>`build-the-launch-summary-on-the-cron`<br>`say-when-city-list-calls-are-old`<br>`link-regions-from-the-server-rendered-homepage` |
+| **More launches on coasts we cover**<br>`more-coast` | Now | Product & site | Boaters find a call close to where they actually launch. | Find a launch, Pages search engines can read | none | marine-data-scientist | `add-22-florida-and-gulf-launches`<br>`add-the-big-bend-and-port-st-joe`<br>`region-maps-on-the-homepage`<br>`cams-and-photos-for-the-new-gulf-launches`<br>`fill-the-next-coast`<br>`build-the-launch-summary-on-the-cron`<br>`share-forecasts-on-the-digest-run`<br>`say-when-city-list-calls-are-old`<br>`link-regions-from-the-server-rendered-homepage` |
 | **Alerts that fit the trip**<br>`trip-alerts` | Later | Product & site | Boaters choose days, times and window length. | NO-GO alerts, Pro | NO-GO alerts proven to send | product-manager | `alerts-that-fit-the-trip` |
 | **My boat, no account needed**<br>`my-boat-for-everyone` | Later | Product & site | Limits for my boat can add caution, never relax a verdict. | My boat's limits | Five sessions with real boaters | product-manager | `my-boat-without-an-account` |
 | **Last call offline**<br>`offline-verdict` | Later | Product & site | The last verdict shows without a signal, clearly marked as old. | Last call when offline | Old or missing data is obvious | frontend-engineer | none yet |
@@ -313,7 +313,7 @@ QA, DevOps and code review sign off on every PR in addition to these.
 | `public/advertise.html` | Advertise page | Sponsors |
 | `public/ads.txt` | Who may sell our ads | Ads |
 | `public/adtest.html` | Ad test page | Ads |
-| `wrangler.jsonc` | Cloudflare config and cron schedule | Infrastructure, Alerts & digest |
+| `wrangler.jsonc` | Cloudflare config and cron schedules | Infrastructure, Alerts & digest |
 | `package.json` | Dependencies and commands | Infrastructure, Verdicts |
 | `package-lock.json` | Locked dependencies | Infrastructure |
 | `vite.config.js` | Build config | Infrastructure |
@@ -416,6 +416,7 @@ One KV store, by key prefix. Personal data means it holds, or is keyed by, somet
 | `unsub:` | Unsubscribe links | yes | Alerts & digest |
 | `alerted:` | NO-GO alert already sent today | yes | Alerts & digest |
 | `goalerted:` | GO alert already sent today | yes | Alerts & digest |
+| `summary:` | Every launch's call, rebuilt every 10 minutes | no | Verdicts |
 | `lvl:` | Last verdict per launch | no | Alerts & digest |
 | `stripecust:` | Stripe customer to account | yes | Billing |
 | `stripeevt:` | Stripe events already handled | no | Billing |

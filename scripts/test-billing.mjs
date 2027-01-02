@@ -1886,6 +1886,51 @@ async function run() {
     eq("worker error: throttled inside 10 min", (await envE.USERS.get("ops:worker-error", "json")).message, "assets down");
   }
 
+  // 48d. The launch summary: built on its own cron, stored in KV, and never
+  //      served once it's too old. That cron must never send email.
+  {
+    const worker = (await import("../worker.js")).default;
+    const env = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
+    const { readFileSync } = await import("node:fs");
+    const crons = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").match(/"crons":\s*(\[[^\]]*\])/)[1]);
+    check("summary cron: config keeps the hourly email run and one refresh", crons.length === 2 && crons[0] === "0 * * * *", JSON.stringify(crons));
+    const run = async (cron, iso) => { const p = []; await worker.scheduled({ scheduledTime: Date.parse(iso), cron }, env, { waitUntil: (x) => p.push(x) }); await Promise.all(p); };
+    await seedUser(env, "skipper@example.com", { favorites: ["sandusky"], prefs: { dailyEmail: true, alertEmails: true } });
+    const edge = new Map(); let heldFor = null;
+    globalThis.caches = { default: {
+      async match(req) { const v = edge.get(req.url); return v == null ? undefined : new Response(v); },
+      async put(req, resp) { if (/sib-summary/.test(req.url)) heldFor = resp.headers.get("Cache-Control"); edge.set(req.url, await resp.text()); },
+      async delete(req) { return edge.delete(req.url); },
+    } };
+    const ask = async () => { edge.delete("https://sib-summary.local/all"); return (await worker.fetch(new Request(ORIGIN + "/marine/conditions?summary"), env, {})).json(); };
+    const stored = () => env.USERS.get("summary:all", "json");
+    try {
+      stormMode = true; emailCalls = [];
+      for (const m of ["05", "15"]) await run(crons[1], `2026-07-11T10:${m}:00Z`);
+      eq("summary cron: sends no email in a storm at digest hour", emailCalls.length, 0);
+      check("summary cron: doesn't pass for the hourly heartbeat", (await env.USERS.get("ops:cron")) == null);
+      const built = await stored();
+      check("summary cron: stores every launch's call", built?.spots.length > 100 && built.spots.find((x) => x.id === "sandusky")?.level === "NO-GO", JSON.stringify(built?.spots?.[0]));
+      stormMode = false;
+      eq("summary: visitors get the stored copy, with its own date", JSON.stringify(await ask()), JSON.stringify(built));
+      eq("summary: a stored copy is held at the edge for a minute only", heldFor, "public, max-age=60");
+      const age = async (min) => env.USERS.put("summary:all", JSON.stringify({ ...built, updatedAt: new Date(Date.now() - min * 60000).toISOString() }));
+      await age(19);
+      eq("summary: 19 minutes old is still used", (await ask()).spots.find((x) => x.id === "sandusky")?.level, "NO-GO");
+      const live = async (name) => { const d = await ask(); check(`summary: ${name} → built on request`, Date.now() - Date.parse(d.updatedAt) < 60000 && d.spots.find((x) => x.id === "sandusky")?.level !== "NO-GO", d.updatedAt); };
+      await age(21); await live("21 minutes old");
+      check("summary: a build on request never writes the shared copy", Date.now() - Date.parse((await stored()).updatedAt) > 20 * 60000);
+      await env.USERS.put("summary:all", JSON.stringify({ spots: built.spots })); await live("no date");
+      await env.USERS.put("summary:all", "{oops"); await live("unreadable");
+      await env.USERS.put("summary:all", JSON.stringify({ spots: [], updatedAt: new Date().toISOString() })); await live("empty");
+      const get = env.USERS.get; env.USERS.get = async (k, ...a) => { if (k === "summary:all") throw new Error("KV down"); return get.call(env.USERS, k, ...a); };
+      await live("KV down"); env.USERS.get = get;
+      const put = env.USERS.put; env.USERS.put = async (k, ...a) => { if (k === "summary:all") throw new Error("KV down"); return put.call(env.USERS, k, ...a); };
+      await run(crons[1], "2026-07-11T10:25:00Z"); // must not throw
+      env.USERS.put = put;
+    } finally { delete globalThis.caches; stormMode = false; emailCalls = []; }
+  }
+
   // 49. Pro: free plan caps starred ports; Pro is unlimited; existing ports are kept
   {
     const env = { USERS: makeKV() };

@@ -1424,7 +1424,7 @@
     "title": "Build the all-launch summary on the cron, before the next big batch",
     "type": "task",
     "priority": "P1",
-    "status": "todo",
+    "status": "in_progress",
     "track": "product",
     "owner": "backend-engineer",
     "summary": "From the PR #141 release gate. A cold summary makes over 450 requests and a page load that starts one may be cut off after 30 seconds. Build it on a schedule and serve the stored copy with its real age; share forecasts between the two passes of the 10:00 UTC run; cache marine text for 10 minutes. Old data must still never read GO.",
@@ -1506,6 +1506,20 @@
       "agent:frontend-engineer",
       "agent:backend-engineer",
       "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "share-forecasts-on-the-digest-run",
+    "title": "Share forecasts between the two passes of the 10:00 UTC run",
+    "type": "task",
+    "priority": "P3",
+    "status": "todo",
+    "track": "product",
+    "owner": "backend-engineer",
+    "summary": "Split from build-the-launch-summary-on-the-cron. The digest run reads every launch's forecast twice, once for calls and once for best windows. Read it once, and cache the marine text for 10 minutes.",
+    "links": [
+      "feature:more-coast",
+      "agent:backend-engineer"
     ]
   }
 ]

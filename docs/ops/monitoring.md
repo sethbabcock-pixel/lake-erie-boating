@@ -9,6 +9,7 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 | **Cron heartbeat** | Every hourly run (sent mail, skipped, or threw) writes KV `ops:cron`: last run, ok/error, counts (alerts, digests, failures), last error, last failed send | `/admin` → Settings → **Cron heartbeat**; `/admin` Overview "Needs attention" when stale or errored | Uptime workflow opens an issue when `/api/health` is 503 |
 | **Cron exception** | `withHeartbeat()` in `functions/heartbeat.js` catches the throw | Same panel, "Last cron error" | Email to the admin notice recipients (Settings → Admin notifications), at most once per 6 h |
 | **Worker request errors** | `worker.js` catches uncaught errors: answers a plain 500 and writes KV `ops:worker-error` (path + message, at most one write per 10 min per isolate, 7-day TTL) | Settings → Cron heartbeat → "Last Worker error"; full stack in Workers Logs | None yet (see "Not covered") |
+| **Launch summary refresh** | A second cron, at :05, :15 … :55, builds every launch's call and stores it in KV `summary:all`. A failure writes `ops:worker-error` with path `cron: launch summary`. Once the copy is over 20 min old, pages build their own (about 10 s) | `updatedAt` in `/marine/conditions?summary`; "Last Worker error" | None: the site keeps working, only slower |
 | **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when the set of failing checks or their HTTP codes changes, closes itself on recovery |
 | **Feed health** | `.github/workflows/feed-health.yml` runs `scripts/check-feeds.mjs` every 3 h: NWS, NDBC, Windy and the freshness of our own verdicts. Failures are tried again after 10 min | Actions → Feed health | One open issue labeled `feed-health`, closes itself on recovery. Owners per feed: `docs/ONTOLOGY.md` |
 
@@ -38,9 +39,11 @@ warning, because it's expected for up to an hour after the first deploy.
 |---|---|
 | Home page | Cloudflare status page; Workers → lake-erie-boating → Deployments (roll back the last deploy if it lines up); Workers Logs |
 | Conditions API | Usually NWS (api.weather.gov) being slow or down; check Workers Logs for upstream errors. The site should already show "data unavailable", never GO, on missing data |
-| Cron heartbeat stale | Settings → Triggers lists `0 * * * *`? A deploy that dropped `triggers` in `wrangler.jsonc`? Cloudflare → Worker → Logs filtered to *scheduled* events |
+| Cron heartbeat stale | Settings → Triggers lists `0 * * * *`? (That exact text is what the Worker matches to send email.) A deploy that dropped `triggers` in `wrangler.jsonc`? Cloudflare → Worker → Logs filtered to *scheduled* events |
 | Cron heartbeat error | Read "Last cron error" on `/admin` Settings, fix, and watch the next hourly run clear it |
 | Cron heartbeat `email_failing` | Brevo: `BREVO_API_KEY` set and valid (Settings → Integrations), account not over quota or suspended; `/admin` email log shows the `emailError` |
+
+**Rolling back to a version without the summary cron (before January 2, 2027):** `wrangler rollback` restores the code but not the cron list, and the old code runs the email job on every cron. Remove the `5,15,25,35,45,55 * * * *` trigger first (Worker → Settings → Triggers), or members can get the morning digest seven times. Reverting the PR on `main` resets both.
 
 Note the incident in `docs/ops/incidents/` if users were affected (missed NO-GO alerts count).
 

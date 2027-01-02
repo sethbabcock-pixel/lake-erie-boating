@@ -120,7 +120,7 @@ export const FILES = [
   ["public/adtest.html", ["ads"], "Ad test page"],
 
   // Build, deploy and automation
-  ["wrangler.jsonc", ["infra", "alerts"], "Cloudflare config and cron schedule"],
+  ["wrangler.jsonc", ["infra", "alerts"], "Cloudflare config and cron schedules"],
   ["package.json", ["infra", "verdicts"], "Dependencies and commands"],
   ["package-lock.json", ["infra"], "Locked dependencies"],
   ["vite.config.js", ["infra"], "Build config"],
@@ -229,6 +229,7 @@ export const STORES = [
   ["unsub", "alerts", true, "Unsubscribe links"],
   ["alerted", "alerts", true, "NO-GO alert already sent today"],
   ["goalerted", "alerts", true, "GO alert already sent today"],
+  ["summary", "verdicts", false, "Every launch's call, rebuilt every 10 minutes"],
   ["lvl", "alerts", false, "Last verdict per launch"],
   ["stripecust", "billing", true, "Stripe customer to account"],
   ["stripeevt", "billing", false, "Stripe events already handled"],

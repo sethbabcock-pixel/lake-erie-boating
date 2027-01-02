@@ -13,5 +13,8 @@
   ],
   // Hourly: NO-GO alert emails each run (daytime ET only); the 10:00 UTC run
   // (6am ET) also sends the daily "your ports" verdict digest.
-  "triggers": { "crons": ["0 * * * *"] }
+  // At :05, :15 … :55: rebuild the launch summary the homepage reads (KV
+  // summary:all). Rolling back a version doesn't roll back this list: see
+  // docs/ops/monitoring.md before rolling back past it.
+  "triggers": { "crons": ["0 * * * *", "5,15,25,35,45,55 * * * *"] }
 }

@@ -4,7 +4,7 @@
 // so the canonical-host redirect and security headers cover page loads too;
 // static assets are served through the ASSETS binding in route(). Keeping
 // conditions.js as a module means the same code also works as a Pages Function.
-import { onRequest, cachedSummary } from "./functions/marine/conditions.js";
+import { onRequest, cachedSummary, refreshSummary } from "./functions/marine/conditions.js";
 import { handleAuth, alertAdmins } from "./functions/auth.js";
 import { withHeartbeat, recordWorkerError, publicHealth } from "./functions/heartbeat.js";
 import { runScheduled } from "./functions/digest.js";
@@ -44,6 +44,9 @@ async function liveSummary(env, ctx) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(p);
   return Promise.race([p, new Promise((r) => setTimeout(() => r(null), 1500))]);
 }
+
+// The schedule that sends email (must match wrangler.jsonc; tested).
+const HOURLY_CRON = "0 * * * *";
 
 // Client-side routes the SPA serves that have no server-rendered SEO page.
 const SPA_ROUTES = /^\/(preview|account)\/?$/;
@@ -174,7 +177,17 @@ export default {
     }
   },
   // Hourly cron (wrangler.jsonc triggers): daily digest + NO-GO alert emails.
+  // Every 10 minutes: rebuild the launch summary the homepage reads.
   async scheduled(event, env, ctx) {
+    // Any schedule but the hourly one only refreshes, so a changed or extra
+    // trigger can never send the emails twice.
+    if (event.cron !== HOURLY_CRON) {
+      ctx.waitUntil(refreshSummary(env).catch((e) => {
+        console.error("summary refresh failed", e && e.stack ? e.stack : String(e));
+        return recordWorkerError(env, e, "cron: launch summary");
+      }));
+      return;
+    }
     // Wrapped in a heartbeat (functions/heartbeat.js): every run, skipped or
     // failed ones included, updates ops:cron for /admin and /api/health, and a
     // run that throws emails the admins (at most once per 6 hours).
