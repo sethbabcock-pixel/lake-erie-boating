@@ -24,7 +24,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "marine-data-scientist",
-    "summary": "Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone` while their grid cells sit in an `alertZones` zone, so rougher official seas can be missed. Use the higher of zone and alertZones; also covers Houghton's Keweenaw Bay side (LSZ246). List before/after verdicts. From FOLLOW-UPS.md, spot geometry. Do after read-wave-heights-written-as-ft.",
+    "summary": "Port Aransas (GMZ250) and Tybee (AMZ364) take their wave floor from `zone` while their grid cells sit in an `alertZones` zone, so rougher official seas can be missed. Use the higher of zone and alertZones; also covers Houghton's Keweenaw Bay side (LSZ246). List before/after verdicts. From FOLLOW-UPS.md, spot geometry. Do after read-wave-heights-written-as-ft. Jan 2, 2027: also affects Tarpon Springs, Cameron, Freeport, Apalachicola and Fernandina. Don't use every alertZones entry (at Port O'Connor and Port Mansfield that puts Gulf seas on bay water); add a field naming only the adjoining open-water zones. Check whether Port Aransas and Tybee have the right primary zone.",
     "links": [
       "area:verdicts",
       "source:nws",
@@ -1360,6 +1360,122 @@
       "pr:139",
       "agent:ux-designer",
       "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "add-22-florida-and-gulf-launches",
+    "title": "Add 22 Florida and Gulf launches",
+    "type": "feature",
+    "priority": "P1",
+    "status": "in_progress",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "Fills gaps from Fernandina Beach to Port Mansfield in regions we already cover. Asked for by the owner on Jan 1, 2027. Zones, counties and stations checked against live NWS and NDBC data. Left out: Cocodrie, LA (no wind station within 35 nm) and Venice, LA (no clean marine zone off the ramp).",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "cams-and-photos-for-the-new-gulf-launches",
+    "title": "Water cams and photos for the 22 new launches",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "webcam-curator",
+    "summary": "The new Florida and Gulf launches have no curated cam or header photo yet. Find water views only, and licensed photos with credit.",
+    "links": [
+      "feature:more-coast",
+      "agent:webcam-curator"
+    ]
+  },
+  {
+    "key": "fill-the-next-coast",
+    "title": "Fill gaps on the next coast",
+    "type": "feature",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "After Florida and the Gulf: Georgia and the Carolinas, then Chesapeake Bay, which has one launch. Same checks as the first batch. New regions still wait for the spring data audit.",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "region-maps-on-the-homepage",
+    "title": "Show every region as a live map on the homepage",
+    "type": "feature",
+    "priority": "P1",
+    "status": "in_progress",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "Owner's ask, Jan 2, 2027: highlight the regions. Six cards, in-season coasts first, each a small live map with its GO count; the rest open on request. Uses the directory summary already loaded.",
+    "links": [
+      "feature:more-coast",
+      "agent:frontend-engineer",
+      "agent:ux-designer"
+    ]
+  },
+  {
+    "key": "build-the-launch-summary-on-the-cron",
+    "title": "Build the all-launch summary on the cron, before the next big batch",
+    "type": "task",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "backend-engineer",
+    "summary": "From the PR #141 release gate. A cold summary makes over 450 requests and a page load that starts one may be cut off after 30 seconds. Build it on a schedule and serve the stored copy with its real age; share forecasts between the two passes of the 10:00 UTC run; cache marine text for 10 minutes. Old data must still never read GO.",
+    "links": [
+      "feature:more-coast",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
+    ]
+  },
+  {
+    "key": "say-when-city-list-calls-are-old",
+    "title": "Say when the calls in the city list are out of date",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "From the PR #141 release gate. \"Boating near a city\" shows GO counts with no out-of-date cue between 30 minutes and expiry. Match the region cards.",
+    "links": [
+      "feature:more-coast",
+      "agent:frontend-engineer"
+    ]
+  },
+  {
+    "key": "link-regions-from-the-server-rendered-homepage",
+    "title": "Link every region page from the server-rendered homepage",
+    "type": "task",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "seo-content-strategist",
+    "summary": "From the PR #141 release gate. Search engines see no region links in the homepage HTML, and launches without a current call lose their link on region pages. Also plan a Florida Gulf coast guide, and thin out markers on the Florida map on phones.",
+    "links": [
+      "feature:more-coast",
+      "agent:seo-content-strategist",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "add-the-big-bend-and-port-st-joe",
+    "title": "Add Crystal River, Cedar Key, Steinhatchee and Port St. Joe",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "Held back from PR #141. The forecast point near shore reads calmer than the open Gulf, so each but Steinhatchee needs rating on the worse of a near and an outer point. A first version is at commit 70e029b. Before it ships: compare height and period together on ocean water, keep a near reading only if it is CAUTION or worse on that launch's own limits, and never let the text forecast replace a higher near reading. Bay-rated launches that face open water, Steinhatchee included, must also need wave data for a GO. Consider Carrabelle for the two-point rule too.",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist",
+      "agent:backend-engineer"
     ]
   }
 ]

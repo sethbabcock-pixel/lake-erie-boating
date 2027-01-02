@@ -3358,6 +3358,9 @@ async function run() {
       gridWavesAt = (lat, lon) => (stepAt(lat, lon) >= 0 ? "filler" : undefined);
       await tileOf(); // seed nothing: an all-filler walk memoizes no step
       check("memo: an all-filler walk remembers no step", memoKeys().length === 0);
+      gridWavesAt = (lat, lon) => { const i = stepAt(lat, lon); if (i === 0) throw new Error("grid down"); return i > 0 ? 0.6096 : undefined; };
+      const t5 = await tileOf();
+      check("memo: a failed nearer cell uses the next one, but never remembers it", t5?.waveFt === 2 && memoKeys().length === 0, JSON.stringify([t5?.waveFt, memoKeys().map((k) => store.get(k))]));
     } finally {
       delete globalThis.caches;
     }

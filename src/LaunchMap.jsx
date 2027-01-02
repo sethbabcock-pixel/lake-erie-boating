@@ -9,9 +9,9 @@ import { fmtWaves } from "./units.js";
 // directory lower on the page is the same data as text.
 const ORDER = ["unknown", "go", "caution", "nogo"]; // worst on top, so a GO never hides a NO-GO
 const HIT_PX = 26;
-const STALE_MS = 30 * 60000; // same limit as the spot page's own stale notice
+export const STALE_MS = 30 * 60000; // same limit as the spot page's own stale notice
 
-const SHAPES = {
+export const SHAPES = {
   go: <circle r="5.5" />,
   caution: <path d="M0-6.8 6.6 5.2H-6.6Z" />,
   nogo: <rect x="-5.2" y="-5.2" width="10.4" height="10.4" rx="1" />,
@@ -19,10 +19,17 @@ const SHAPES = {
 };
 const Key = ({ k }) => <svg className={`lm-dot ${k}`} width="16" height="16" viewBox="-9 -9 18 18" aria-hidden="true">{SHAPES[k]}</svg>;
 
-const WHOLE = [30, 12, 880, 541]; // the land, without the projection's empty margins
+export const WHOLE = [30, 12, 880, 541]; // the land, without the projection's empty margins
+
+// Launches as map points, worst call last so it draws on top.
+export const plot = (summary, lakes) => (summary || [])
+  .filter((s) => s.lat != null && s.lon != null && (!lakes || lakes.includes(s.lake || "Lake Erie")))
+  .map((s) => { const [x, y] = project(s.lon, s.lat); return { s, x, y, k: levelClass(s.level) }; })
+  .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
+  .sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k));
 
 // Region pages zoom to their launches; the homepage shows the whole country.
-function viewFor(points, zoom) {
+export function viewFor(points, zoom) {
   if (!zoom || !points.length) return WHOLE;
   const xs = points.map((p) => p.x), ys = points.map((p) => p.y);
   let w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
@@ -61,11 +68,7 @@ export default function LaunchMap({ summary, lakes, label = "the US", onSelect }
   }, []);
 
   const lakeKey = (lakes || []).join("|");
-  const points = useMemo(() => (summary || [])
-    .filter((s) => s.lat != null && s.lon != null && (!lakeKey || lakeKey.split("|").includes(s.lake || "Lake Erie")))
-    .map((s) => { const [x, y] = project(s.lon, s.lat); return { s, x, y, k: levelClass(s.level) }; })
-    .filter((p) => Number.isFinite(p.x) && Number.isFinite(p.y))
-    .sort((a, b) => ORDER.indexOf(a.k) - ORDER.indexOf(b.k)), [summary, lakeKey]);
+  const points = useMemo(() => plot(summary, lakeKey ? lakeKey.split("|") : null), [summary, lakeKey]);
   const [vx, vy, vw, vh] = useMemo(() => viewFor(points, !!lakeKey), [points, lakeKey]);
   useEffect(() => setHit(null), [lakeKey, summary]); // new calls: never leave an old one in the tip
   // Escape or a press anywhere else closes the tip.
