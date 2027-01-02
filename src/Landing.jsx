@@ -528,18 +528,18 @@ function NearYou({ summary, pt, prefs, onSelect, heading, limit = 6, radius = CO
   // One-line answer before the cards: how many are GO, and the best bet.
   const n = reachable.length;
   const nogo = reachable.filter((r) => r.s.level === "NO-GO").length;
-  const unknown = reachable.filter((r) => !r.s.level).length; // any of these may be calmer: never claim "calmest" over them
-  const answer = !top || !top.s.level ? null
-    : go ? <><b>{go} of {n}</b> launches near {label} {go === 1 ? "is" : "are"} GO right now{noCall(unknown)}. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
-    : top.s.level === "CAUTION" ? <>No GO launches near {label} right now{noCall(unknown)}. {unknown ? "The best current call" : "The calmest"} is <b>{top.s.name}</b> at CAUTION, {fmtDrive(top.mi)} away.</>
+  const unknown = reachable.filter((r) => !r.s.level).length; // never claim a best over these
+  const answer = !top.s.level ? <>No current calls for {n === 1 ? "the launch" : "launches"} near {label}. Open {n === 1 ? "it" : "one"} for details.</>
+    : go ? <><b>{go} of {n}</b> {n === 1 ? "launch" : "launches"} near {label} {go === 1 ? "is" : "are"} GO right now{noCall(unknown)}. Best bet: <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
+    : top.s.level === "CAUTION" ? <>No GO calls near {label} right now{unknown ? `, and ${unknown} ${unknown === 1 ? "launch has" : "launches have"} no current call` : ""}. The closest CAUTION launch is <b>{top.s.name}</b>, {fmtDrive(top.mi)} away.</>
     : nogo === n ? <><b>Stay in today:</b> {n === 1 ? "the launch" : `all ${n} launches`} near {label} {n === 1 ? "is" : "are"} NO-GO right now. Check the week ahead on each launch for a better day.</>
-    : <>{nogo} of {n} launches near {label} {nogo === 1 ? "is" : "are"} NO-GO right now{noCall(unknown)}. Check the week ahead on each launch for a better day.</>;
+    : <><b>No GO or CAUTION calls</b> near {label} right now. {nogo} of {n} launches {nogo === 1 ? "is" : "are"} NO-GO and {unknown} {unknown === 1 ? "has" : "have"} no current call. Check the week ahead on each launch for a better day.</>;
   return (
     <section className="directory nearyou">
-      <h2 className="directory-title"><IconPin /> {heading || <>Best bets near {label}</>}</h2>
+      <h2 className="directory-title"><IconPin /> {heading || <>{top.s.level ? "Best bets" : "Launches"} near {label}</>}</h2>
       {answer && <p className="near-answer">{answer}</p>}
       <p className="directory-blurb" style={{ margin: "0 0 var(--s3)" }}>
-        Best conditions first{prefs && (prefs.maxWaveFt != null || prefs.maxWindKt != null) ? ", flagged against your comfort limits" : ""}. Drive times are rough estimates.
+        {top.s.level ? "Best conditions first" : "Nearest first"}{prefs && (prefs.maxWaveFt != null || prefs.maxWindKt != null) ? ", flagged against your comfort limits" : ""}. Drive times are rough estimates.
       </p>
       <div className="loc-grid">
         {best.map(({ s, mi }) => <NearCard key={s.id} s={s} mi={mi} prefs={prefs} onSelect={onSelect} />)}

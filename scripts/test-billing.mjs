@@ -2881,7 +2881,7 @@ async function run() {
     const { SPOTS, spotFacts } = await import("../functions/marine/conditions.js");
     const { seoForPath } = await import("../functions/seo.js");
     const partial = { spots: [{ id: "sandusky", name: "Sandusky", lake: "Lake Erie", level: null, windKt: 5 }, { id: "marquette", name: "Marquette", lake: "Lake Superior", level: "GO" }] };
-    check("seo: a launch with no call stays listed as no data", ["/", "/greatlakes"].every((p) => /\/spot\/sandusky"[^>]*>Sandusky<\/a>: <strong>no data/.test(seoForPath(p, partial).bodyHtml)));
+    check("seo: a launch with no call stays listed, without its numbers", ["/", "/greatlakes"].every((p) => /\/spot\/sandusky"[^>]*>Sandusky<\/a>: <strong>no current call<\/strong><\/li>/.test(seoForPath(p, partial).bodyHtml)));
     const fc = { source: "forecast" };
     const off = spotFacts(SPOTS.duluth, { buoy: null, wind: fc, waves: fc }).liveData;
     check("facts: pulled buoy (Duluth 45027) → not live, listed offline", off.checked && off.live === null && off.offline.join() === "45027", JSON.stringify(off));

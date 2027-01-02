@@ -407,16 +407,16 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
     return m == null ? "" : ` · ${Math.round(m)} mi`;
   };
   const dist = (s) => milesBetween(from, s) ?? 1e9;
-  let near = (sum || [])
+  const ranked = (sum || [])
     .filter((s) => (s.lake || "Lake Erie") === lake && s.id !== current)
     .sort((a, b) => (order[a.level] ?? 3) - (order[b.level] ?? 3) || dist(a) - dist(b));
-  if (promoted) near = near.slice(0, 8);
+  const near = promoted ? ranked.slice(0, 8) : ranked;
   if (!near.length) return null;
   // Only suggest a switch when something is actually better than here.
   const better = order[level] != null && near.some((s) => (order[s.level] ?? 3) < order[level]);
   return (
     <section className={`card nearby${promoted ? " nearby-promoted" : ""}`}>
-      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (near.every((s) => s.level) ? "none calmer right now" : near.some((s) => s.level) ? "some have no current call" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
+      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (ranked.every((s) => s.level) ? "no better call right now" : ranked.some((s) => s.level) ? "no better call; not every launch has one" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
       <div className="nearby-row">
         {near.map((s) => (
           <button key={s.id} className="nearby-chip" onClick={() => onSelect(s.id)}>
@@ -1437,7 +1437,7 @@ export default function App() {
             {/* Not a GO day: the most useful next step is a calmer launch, so it
                 sits right under the call + numbers (on GO it stays further down). */}
             {promoteNearby && (
-              <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.level} promoted />
+              <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.noData ? null : rec.level} promoted />
             )}
 
             {/* Top ad — under the public verdict + conditions, so every visitor
@@ -1476,7 +1476,7 @@ export default function App() {
                 </div>
 
                 {/* ── Same-lake pivot (promoted under the verdict when not GO) ── */}
-                {!promoteNearby && <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.level} />}
+                {!promoteNearby && <NearbyPorts lake={spot.lake || "Lake Erie"} current={active} from={spot} onSelect={selectLocation} sum={summary} level={rec.noData ? null : rec.level} />}
 
                 <LaunchNotes spot={spot} facts={data.facts} photo={spot.adHoc && !spot.built ? null : <SpotPhoto spot={active} region={sponsorRegion} name={spot.name} />} />
 

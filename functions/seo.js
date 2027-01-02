@@ -163,7 +163,7 @@ function spotSections(id, s, lake, tile, updatedAt) {
 
 function verdictListHtml(tiles) {
   return `<ul style="margin:0;padding-left:20px">${tiles.map((t) =>
-    `<li>${link(`/spot/${t.id}`, t.name)}: <strong>${esc(t.level || "no data")}</strong>${tileLine(t) ? `, ${esc(tileLine(t))}` : ""}</li>`).join("")}</ul>`;
+    `<li>${link(`/spot/${t.id}`, t.name)}: <strong>${esc(t.level || "no current call")}</strong>${t.level && tileLine(t) ? `, ${esc(tileLine(t))}` : ""}</li>`).join("")}</ul>`;
 }
 const tally = (tiles) => {
   const c = { GO: 0, CAUTION: 0, "NO-GO": 0 };
@@ -174,7 +174,8 @@ function lakeSections(tiles, lakes) {
   return lakes.map((lake) => {
     const list = tiles.filter((t) => lakeOf(t) === lake && SPOTS[t.id]);
     if (!list.length) return null;
-    return { h2: `${lake}: ${tally(list) || `${list.length} launches`}`, html: verdictListHtml(list) };
+    const none = list.filter((t) => !t.level).length;
+    return { h2: `${lake}: ${[tally(list), none && `${none} with no current call`].filter(Boolean).join(", ")}`, html: verdictListHtml(list) };
   }).filter(Boolean);
 }
 
@@ -203,7 +204,7 @@ const regionSpots = (region, limit = 14) =>
 export function seoForPath(pathname, live = null) {
   // Only tiles with a verdict count as live data; during an NOAA outage every
   // tile comes back empty and the pages fall back to their static launch lists.
-  // Otherwise launches without a call stay listed, as "no data".
+  // Otherwise launches without a call stay listed, as "no current call".
   const all = ((live && live.spots) || []).filter(Boolean);
   const tiles = all.filter((t) => t.level);
   const asOf = live && live.updatedAt ? ` as of ${fmtET(live.updatedAt)}` : "";
@@ -218,7 +219,7 @@ export function seoForPath(pathname, live = null) {
         h1: "Should I boat today? Live boating conditions",
         lede: `${description} Every launch gets its own page with the verdict, the numbers behind it, how the wind direction plays at that shore, and an hour-by-hour timeline.`,
         sections: [...(tiles.length
-          ? [{ h2: `Today's verdicts${asOf}`, html: `<p style="margin:0">${esc(tally(tiles))} across ${tiles.length} launches.</p>` },
+          ? [{ h2: `Today's verdicts${asOf}`, html: `<p style="margin:0">${esc(tally(tiles))} across ${tiles.length} ${tiles.length === 1 ? "launch" : "launches"}${all.length > tiles.length ? `; ${all.length - tiles.length} more with no current call` : ""}.</p>` },
              ...lakeSections(all, seasonalRegions().flatMap((r) => r.lakes))]
           : [{ h2: "Launches", html: `<p style="margin:0">${Object.entries(SPOTS).map(([id, s]) => link(`/spot/${id}`, s.name)).join(" · ")}</p>` }]), { h2: "Learn the water", html:
           `<p style="margin:0">Plain-English guides to reading the conditions behind every verdict: ${[
