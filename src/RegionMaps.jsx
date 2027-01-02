@@ -7,13 +7,17 @@ import { SHAPES, STALE_MS, WHOLE, plot, viewFor } from "./LaunchMap.jsx";
 // without a call is a hollow ring and is counted out loud, never as GO.
 const FIRST = 6;
 // About how wide a card's map draws (two across on phones), so markers stay readable.
-const drawn = () => (typeof window !== "undefined" && window.innerWidth <= 720 ? 215 : 330);
+const drawn = () => {
+  const w = typeof window === "undefined" ? 1280 : window.innerWidth;
+  return w <= 420 ? 160 : w <= 720 ? 215 : w <= 1000 ? 230 : 330;
+};
+let opened = false; // "Show all" survives a trip to a region page and back
 
 function Mini({ points, view, share }) {
   const [x, y, w, h] = view;
   return (
     <svg viewBox={`${x} ${y} ${w} ${h}`} preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      <use href="#us-land" className="lm-land" />
+      {points.length > 0 && <use href="#us-land" className="lm-land" />}
       {points.map((p) => (
         <g key={p.s.id} className={`lm-dot ${p.k}`} transform={`translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) scale(${((w * share) / drawn()).toFixed(4)})`}>{SHAPES[p.k]}</g>
       ))}
@@ -29,10 +33,10 @@ function Card({ region, summary, old, onRegion, innerRef }) {
     ? region.lakes.map((l) => points.filter((p) => (p.s.lake || "Lake Erie") === l)).filter((g) => g.length).map((g) => ({ points: g, view: viewFor(g, true) }))
     : [{ points, view: whole }];
   const n = (lv) => points.filter((p) => p.s.level === lv).length;
-  const go = n("GO"), known = points.filter((p) => p.s.level).length, none = points.length - known;
+  const go = n("GO"), caution = n("CAUTION"), nogo = n("NO-GO"), known = points.filter((p) => p.s.level).length, none = points.length - known;
   const line = !summary ? "Checking the calls…"
     : !known ? (points.length ? `${points.length} ${points.length === 1 ? "launch" : "launches"}, no current calls` : "Open for current calls")
-    : <><b className={go ? "go" : ""}>{go} of {points.length} GO</b>{none ? `, ${none} no data` : ""}{n("NO-GO") ? <> · <b className="nogo">{n("NO-GO")} NO-GO</b></> : null}{old ? " · out of date" : ""}</>;
+    : <><b className={go && !old ? "go" : ""}>{go} of {points.length} GO</b>{caution ? ` · ${caution} CAUTION` : ""}{nogo ? <> · <b className="nogo">{nogo} NO-GO</b></> : null}{none ? ` · ${none} no data` : ""}{old ? <> · <b className="nogo">out of date</b></> : null}</>;
   return (
     <a className="rmap" ref={innerRef} href={`/${region.slug}`}
       onClick={(e) => { if (!onRegion || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onRegion(region.slug); }}>
@@ -45,7 +49,8 @@ function Card({ region, summary, old, onRegion, innerRef }) {
 
 export default function RegionMaps({ summary, onRegion }) {
   const [land, setLand] = useState("");
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(opened);
+  const clicked = useRef(false);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60000); return () => clearInterval(t); }, []);
   useEffect(() => {
@@ -55,7 +60,7 @@ export default function RegionMaps({ summary, onRegion }) {
   }, []);
   // Opening the rest removes the button: keep the keyboard's place.
   const next = useRef(null);
-  useEffect(() => { if (all) next.current?.focus({ preventScroll: true }); }, [all]);
+  useEffect(() => { if (all && clicked.current) next.current?.focus({ preventScroll: true }); }, [all]);
   const regions = seasonalRegions();
   const old = !!(summary && summary.madeAt && now - summary.madeAt > STALE_MS);
   return (
@@ -66,7 +71,7 @@ export default function RegionMaps({ summary, onRegion }) {
       <div className="rmap-grid">
         {(all ? regions : regions.slice(0, FIRST)).map((r, i) => <Card key={r.slug} innerRef={i === FIRST ? next : undefined} region={r} summary={summary} old={old} onRegion={onRegion} />)}
       </div>
-      {!all && regions.length > FIRST && <button type="button" className="cbtn ghost rmap-all" onClick={() => setAll(true)}>Show all {regions.length} regions</button>}
+      {!all && regions.length > FIRST && <button type="button" className="cbtn ghost rmap-all" onClick={() => { opened = true; clicked.current = true; setAll(true); }}>Show all {regions.length} regions</button>}
     </section>
   );
 }
