@@ -72,7 +72,8 @@ let gridMode = null;
 // (one 0 m value held for 7 days, like DTX/84,67 off Port Huron), "zeros"
 // (several valid times, all 0 m), "calm" (a real 0–1 ft day: 0 m and 0.3 m
 // in turn), or a number = a real forecast of that many metres.
-let nshMock = null; // NWS products stub: CLE NSH text (null = no product)
+let nshMock = null; // NWS products stub: CLE NSH text (null = a text naming no zones)
+let textFails = () => null; // (office) → HTTP status when its marine text should fail
 let gridWavesAt = null;
 let gridCalls = []; // NWS grid stub: the "lat,lon" sample point of each grid fetch
 let hourlyLagH = 0; // hourly stub: lead with this many already-past hours
@@ -183,6 +184,9 @@ function installFetchStub() {
     }
     if (nshMock && u.includes("api.weather.gov/products/types/NSH/locations/CLE")) return jsonResp({ "@graph": [{ id: "nsh-cle-test" }] });
     if (nshMock && u.endsWith("api.weather.gov/products/nsh-cle-test")) return jsonResp({ productText: nshMock, issuanceTime: new Date().toISOString() });
+    const office = u.match(/api\.weather\.gov\/products\/types\/(?:NSH|CWF)\/locations\/(\w+)$/)?.[1];
+    if (office) { const st = textFails(office); return st ? new Response("{}", { status: st }) : jsonResp({ "@graph": [{ id: "no-zones" }] }); }
+    if (u.endsWith("api.weather.gov/products/no-zones")) return jsonResp({ productText: "MARINE FORECAST" });
     if (u.includes("api.weather.gov")) return jsonResp({ features: [], "@graph": [], properties: { periods: [] } });
     if (u.includes("ndbc.noaa.gov")) {
       const st = u.match(/realtime2\/([^/.]+)\.txt$/)?.[1];
@@ -1894,6 +1898,7 @@ async function run() {
     const { readFileSync } = await import("node:fs");
     const crons = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").match(/"crons":\s*(\[[^\]]*\])/)[1]);
     eq("summary cron: the config's email schedule is the one the Worker matches", crons[0], "0 * * * *");
+    const { SPOTS: SPOTS48 } = await import("../functions/marine/conditions.js");
     const REFRESH = "5,15,25,35,45,55 * * * *";
     const run = async (cron, iso) => { const p = []; await worker.scheduled({ scheduledTime: Date.parse(iso), cron }, env, { waitUntil: (x) => p.push(x) }); await Promise.all(p); };
     await seedUser(env, "skipper@example.com", { favorites: ["sandusky"], prefs: { dailyEmail: true, alertEmails: true } });
@@ -1906,13 +1911,6 @@ async function run() {
     const ask = async () => { edge.delete("https://sib-summary.local/all"); return (await worker.fetch(new Request(ORIGIN + "/marine/conditions?summary"), env, {})).json(); };
     const stored = async () => (await env.USERS.get("summary:all", "json"))?.summary;
     const keep = (summary) => env.USERS.put("summary:all", JSON.stringify({ version: "", summary }));
-    // Every office's marine text loads, except the one named in textDown.
-    const realFetch = globalThis.fetch; let textDown = null;
-    globalThis.fetch = (u, ...a) => {
-      const m = String(u?.url || u).match(/api\.weather\.gov\/products\/(?:types\/\w+\/locations\/(\w+)|cwf-any)$/);
-      if (!m) return realFetch(u, ...a);
-      return m[1] && m[1] === textDown ? Promise.reject(new Error("text down")) : Promise.resolve(Response.json(m[1] ? { "@graph": [{ id: "cwf-any" }] } : { productText: "COASTAL WATERS FORECAST" }));
-    };
     try {
       stormMode = true; emailCalls = [];
       for (const m of ["05", "15"]) await run(REFRESH, `2026-07-11T10:${m}:00Z`);
@@ -1943,11 +1941,22 @@ async function run() {
       const same = async (name) => { edge.clear(); await run(REFRESH, "2026-07-11T10:35:00Z"); eq(`summary cron: ${name} never replaces the last good copy`, await env.USERS.get("summary:all"), before); };
       gridWavesAt = () => { throw new Error("NWS down"); }; await same("a forecast outage"); gridWavesAt = null;
       alertsDown = true; await same("a failed advisory check"); alertsDown = false;
-      textDown = "JAX"; await same("one office's missing marine text"); textDown = null;
+      textFails = () => 404; await same("a marine text outage");
+      const list = env.USERS.list; env.USERS.list = async () => { throw new Error("KV down"); }; textFails = () => null;
+      await same("a failed read of featured pages"); env.USERS.list = list;
+      check("summary cron: a failure is logged on its own, not over the last request error", (await env.USERS.get("ops:summary-error")) && !(await env.USERS.get("ops:worker-error")));
+      // One office out: everyone else's calls are stored, and its launches can't be GO.
+      const levels = async () => { edge.clear(); await run(REFRESH, "2026-07-11T10:40:00Z"); return Object.fromEntries((await stored()).spots.map((x) => [x.id, x.level])); };
+      const fine = await levels();
+      textFails = (o) => (o === "CLE" ? 404 : null);
+      const out = await levels();
+      check("marine text missing: GO becomes CAUTION there only", fine.sandusky === "GO" && out.sandusky === "CAUTION" && Object.keys(fine).filter((k) => fine[k] !== out[k]).every((k) => (SPOTS48[k].office || "CLE") === "CLE"), JSON.stringify([fine.sandusky, out.sandusky]));
+      let hits = 0; textFails = (o) => (o === "CLE" && hits++ === 0 ? 503 : null);
+      eq("marine text: a one-off 503 is retried", (await levels()).sandusky, "GO"); textFails = () => null;
       edge.clear(); await run(REFRESH, "2026-07-11T10:45:00Z");
       check("summary cron: the next complete build does", (await env.USERS.get("summary:all")) !== before);
       check("summary: the code version stays out of the public answer", !("version" in (await ask())));
-    } finally { globalThis.fetch = realFetch; delete globalThis.caches; stormMode = false; emailCalls = []; }
+    } finally { textFails = () => null; delete globalThis.caches; stormMode = false; emailCalls = []; }
   }
 
   // 49. Pro: free plan caps starred ports; Pro is unlimited; existing ports are kept

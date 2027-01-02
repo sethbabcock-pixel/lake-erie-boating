@@ -1540,11 +1540,11 @@
     "status": "todo",
     "track": "safety",
     "key": "no-go-call-without-the-marine-text",
-    "title": "Never show GO on a tile when the zone's official text failed to load",
+    "title": "Never show GO on a page, week or window when the marine text failed to load",
     "type": "bug",
     "priority": "P1",
     "owner": "marine-data-scientist",
-    "summary": "From the launch summary review. If the marine text request fails, tiles, weeks and windows lose the wave minimum and can read GO on grid waves alone. Hold those launches at CAUTION at best.",
+    "summary": "Launch tiles already stop at CAUTION when the zone's official text is missing. Spot pages, week strips, best windows and the weekend email still lose the wave minimum and can read GO on grid waves alone. Hold them at CAUTION at best.",
     "links": [
       "area:verdicts",
       "source:nws",
@@ -1597,6 +1597,24 @@
       "feature:more-coast",
       "agent:security-engineer",
       "agent:devops-sre"
+    ]
+  },
+  {
+    "key": "use-the-latest-marine-text",
+    "title": "Use the latest marine text, and never one over 18 hours old",
+    "type": "bug",
+    "priority": "P1",
+    "status": "todo",
+    "track": "safety",
+    "owner": "marine-data-scientist",
+    "summary": "Found Jan 2, 2027. The NWS listing we read (/products/types/CWF/locations/<office>) was 37 to 38 hours behind for Seattle and San Francisco, while /products?type=CWF&location=<office> was current. Old text puts old seas on the wrong days, so a launch could read GO when the current text is rougher. Switch listing and treat text over 18 hours old as missing, launch by launch.",
+    "links": [
+      "area:verdicts",
+      "source:nws",
+      "feed:nws-marine-text",
+      "feature:more-coast",
+      "agent:marine-data-scientist",
+      "agent:backend-engineer"
     ]
   }
 ]

@@ -314,6 +314,16 @@ async function getJSON(url, timeoutMs = 12000) {
   return resp.json();
 }
 
+// api.weather.gov often answers one request in a batch with a 503 and is fine
+// a moment later, so server errors get one more try.
+async function getJSONRetry(url) {
+  try { return await getJSON(url); } catch (e) {
+    if (!/ -> 5\d\d$/.test(e.message)) throw e;
+    await new Promise((r) => setTimeout(r, 500));
+    return getJSON(url);
+  }
+}
+
 async function getText(url, timeoutMs = 12000) {
   const resp = await fetch(url, {
     headers: { "User-Agent": UA },
@@ -949,7 +959,7 @@ const toAlert = (f) => ({
 });
 async function alertsAt(query) {
   try {
-    const data = await getJSON(`${NWS}/alerts/active?${query}`);
+    const data = await getJSONRetry(`${NWS}/alerts/active?${query}`);
     if (!data || !Array.isArray(data.features)) return null;
     // Only real alerts: NWS also publishes Test/Exercise/System messages,
     // which must never move a verdict.
@@ -1274,10 +1284,10 @@ function dedupeAlerts(alerts) {
 // headers + .PERIOD... blocks), so the same parser reads both.
 async function fetchMarineText(office = "CLE", product = "NSH") {
   try {
-    const list = await getJSON(`${NWS}/products/types/${product}/locations/${office}`);
+    const list = await getJSONRetry(`${NWS}/products/types/${product}/locations/${office}`);
     const id = (list?.["@graph"] || list?.products || [])[0]?.id;
     if (!id) return null;
-    const prod = await getJSON(`${NWS}/products/${id}`);
+    const prod = await getJSONRetry(`${NWS}/products/${id}`);
     if (!prod?.productText) return null;
     return { text: prod.productText, issued: prod.issuanceTime || null, office, product };
   } catch (e) {
@@ -1403,19 +1413,17 @@ async function getBuiltSpot(env, slug) {
     adHoc: true, built: true, slug: b.slug, featured: !!b.featured,
   };
 }
-export async function listFeaturedBuiltSpots(env) {
+// strict: throw on a storage error instead of returning a short list.
+export async function listFeaturedBuiltSpots(env, { strict } = {}) {
   if (!env?.USERS) return [];
-  try {
-    const list = await env.USERS.list({ prefix: "builtspot:", limit: 1000 });
-    const out = [];
-    for (const k of list.keys) {
-      const b = await env.USERS.get(k.name, "json").catch(() => null);
-      if (b && b.featured && !b.disabled) out.push(b);
-    }
-    return out;
-  } catch (e) {
-    return [];
+  const orEmpty = (empty) => (e) => { if (strict) throw e; return empty; };
+  const list = await env.USERS.list({ prefix: "builtspot:", limit: 1000 }).catch(orEmpty({ keys: [] }));
+  const out = [];
+  for (const k of list.keys) {
+    const b = await env.USERS.get(k.name, "json").catch(orEmpty(null));
+    if (b && b.featured && !b.disabled) out.push(b);
   }
+  return out;
 }
 
 const snapCoord = (n) => Math.round(n * 100) / 100;
@@ -2337,7 +2345,7 @@ async function handleCamStatus(url, env) {
 // are edge-cached a day and the whole result ~10 min, so the API isn't hammered.
 // One directory/email tile (verdict + wind/wave) from a spot and its grid.
 const TILE_ALERT_LOOKAHEAD_H = 6; // ~a half-day trip
-function summaryTile(id, s, g, nowH, za = null) {
+function summaryTile(id, s, g, nowH, za, textOk) {
   const windKt = round(sampleNear(g?.windKt, nowH), 0);
   const gustKt = round(sampleNear(g?.gustKt, nowH), 0);
   const dirDeg = sampleNear(g?.windDirDeg, nowH);
@@ -2353,6 +2361,8 @@ function summaryTile(id, s, g, nowH, za = null) {
   let level = riskLevel(windKt, gustKt, precipPct, thunder ? "thunderstorms" : "", waveFt, periodSec, waterProfile(s));
   // An overdue NWS grid can't carry a GO: no call ("—") instead.
   if (level === "GO" && gridStale(g)) level = null;
+  // The official text didn't load, so its seas may be higher than the grid's.
+  if (level === "GO" && !textOk) level = "CAUTION";
   // An advisory in effect for the spot's zones now or next hour raises the
   // tile to its level (bar/inlet rule included); one starting within the
   // next few hours (a trip launched now is still out when it begins) leaves
@@ -2385,15 +2395,15 @@ async function floorWithMarineText(entries, grids) {
     const text = texts[`${s.office || "CLE"}|${s.product || "NSH"}`];
     if (grids[i] && text && s.zone) applyMarineWaveFloor(grids[i], nshPeriodsForZone(text, s.zone));
   });
-  return Object.values(texts).every(Boolean); // did every office's text load?
+  return entries.map(([, s]) => !!texts[`${s.office || "CLE"}|${s.product || "NSH"}`]); // which spots' text loaded
 }
 
 export async function fetchSummary(env, opts) {
   return (await buildSummary(env, opts)).summary;
 }
-async function buildSummary(env, { landBudget } = {}) {
+async function buildSummary(env, { landBudget, strict } = {}) {
   // Curated spots + admin-featured user-built pages (both render in the directory).
-  const built = await listFeaturedBuiltSpots(env);
+  const built = await listFeaturedBuiltSpots(env, { strict });
   const entries = [...Object.entries(SPOTS), ...built.map((b) => [b.slug, { name: b.name, lat: b.lat, lon: b.lon, zone: b.zone, office: b.office, product: b.product, lake: b.lake, buoys: b.buoys || [], water: b.water || waterFromZone(b.zone, b.zoneName), sea: b.sea ?? null }])];
   const [grids, za] = await Promise.all([
     pooled(entries, 8, ([, s]) => fetchSpotGrid(s)),
@@ -2401,10 +2411,10 @@ async function buildSummary(env, { landBudget } = {}) {
   ]);
   const textOk = await floorWithMarineText(entries, grids);
   const nowH = Math.floor(Date.now() / 3600000);
-  const spots = entries.map(([id, s], i) => summaryTile(id, s, grids[i], nowH, za));
-  // Launches with no wind forecast, or whose advisories weren't checked.
-  const gaps = entries.filter(([, s], i) => spots[i].windKt == null || !zoneAlertsOkFor(za, s)).length;
-  return { summary: { spots, updatedAt: new Date().toISOString() }, textOk, gaps };
+  const spots = entries.map(([id, s], i) => summaryTile(id, s, grids[i], nowH, za, textOk[i]));
+  // Launches with no wind forecast or marine text, or with advisories unchecked.
+  const gaps = entries.filter(([, s], i) => spots[i].windKt == null || !textOk[i] || !zoneAlertsOkFor(za, s)).length;
+  return { summary: { spots, updatedAt: new Date().toISOString() }, gaps };
 }
 
 // Summary tiles for specific user-built pages by slug — so the daily digest /
@@ -2417,9 +2427,9 @@ export async function fetchBuiltSummaries(env, slugs, { landBudget } = {}) {
     pooled(resolved, 8, ([, s]) => fetchSpotGrid(s)),
     fetchSpotsAlerts(resolved.map(([, s]) => s), landBudget),
   ]);
-  await floorWithMarineText(resolved, grids).catch(() => {}); // same nearshore wave floor as the directory
+  const textOk = await floorWithMarineText(resolved, grids).catch(() => []); // same nearshore wave floor as the directory
   const nowH = Math.floor(Date.now() / 3600000);
-  return resolved.map(([id, s], i) => summaryTile(id, s, grids[i], nowH, za));
+  return resolved.map(([id, s], i) => summaryTile(id, s, grids[i], nowH, za, !!textOk[i]));
 }
 
 // 7-day outlook (same per-day verdicts as the spot page's week strip) for
@@ -2510,12 +2520,10 @@ const SUMMARY_MAX_AGE_MS = 15 * 60000;
 const codeVersion = (env) => env?.CF_VERSION?.id || "";
 export async function refreshSummary(env) {
   const startedAt = new Date().toISOString();
-  const { summary: { spots }, textOk, gaps } = await buildSummary(env);
-  // Everyone sees this copy, so a build with NWS data missing never replaces
-  // the last good one, which stays until it ages out.
-  if (!textOk || gaps > spots.length / 10) {
-    throw new Error(`launch summary not stored: ${gaps} of ${spots.length} launches missing wind or advisories${textOk ? "" : "; marine text missing"}`);
-  }
+  const { summary: { spots }, gaps } = await buildSummary(env, { strict: true });
+  // Everyone sees this copy, so a build with much NWS data missing never
+  // replaces the last good one, which stays until it ages out.
+  if (gaps > spots.length / 10) throw new Error(`launch summary not stored: NWS data missing for ${gaps} of ${spots.length} launches`);
   // Dated from before the forecasts were read, so its age is never understated.
   await env.USERS.put(SUMMARY_KEY, JSON.stringify({ version: codeVersion(env), summary: { spots, updatedAt: startedAt } }), { expirationTtl: 3600 });
 }

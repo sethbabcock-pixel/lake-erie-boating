@@ -184,7 +184,8 @@ export default {
     if (event.cron !== HOURLY_CRON) {
       ctx.waitUntil(refreshSummary(env).catch((e) => {
         console.error("summary refresh failed", e && e.stack ? e.stack : String(e));
-        return recordWorkerError(env, e, "cron: launch summary");
+        // Its own record, so repeats never hide a real request error.
+        return env.USERS.put("ops:summary-error", JSON.stringify({ at: new Date().toISOString(), message: String(e).slice(0, 300) }), { expirationTtl: 7 * 86400 }).catch(() => {});
       }));
       return;
     }
