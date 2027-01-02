@@ -9,7 +9,7 @@ const FIRST = 6;
 // About how wide a card's map draws (two across on phones), so markers stay readable.
 const drawn = () => {
   const w = typeof window === "undefined" ? 1280 : window.innerWidth;
-  return w <= 420 ? 160 : w <= 720 ? 215 : w <= 1000 ? 230 : 330;
+  return w <= 360 ? 160 : w <= 720 ? 215 : w <= 1000 ? 230 : 330;
 };
 let opened = false; // "Show all" survives a trip to a region page and back
 
@@ -36,11 +36,12 @@ function Card({ region, summary, old, onRegion, innerRef }) {
   const go = n("GO"), caution = n("CAUTION"), nogo = n("NO-GO"), known = points.filter((p) => p.s.level).length, none = points.length - known;
   const line = !summary ? "Checking the calls…"
     : !known ? (points.length ? `${points.length} ${points.length === 1 ? "launch" : "launches"}, no current calls` : "Open for current calls")
-    : <><b className={go && !old ? "go" : ""}>{go} of {points.length} GO</b>{caution ? ` · ${caution} CAUTION` : ""}{nogo ? <> · <b className="nogo">{nogo} NO-GO</b></> : null}{none ? ` · ${none} no data` : ""}{old ? <> · <b className="nogo">out of date</b></> : null}</>;
+    : <><b className={go && !old ? "go" : ""}>{go} of {points.length} GO</b>{caution ? <> · <span>{caution} CAUTION</span></> : null}{nogo ? <> · <b className="nogo">{nogo} NO-GO</b></> : null}{none ? <> · <span>{none} no data</span></> : null}{old ? <> · <b className="nogo">out of date</b></> : null}</>;
   return (
     <a className="rmap" ref={innerRef} href={`/${region.slug}`}
-      onClick={(e) => { if (!onRegion || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; e.preventDefault(); onRegion(region.slug); }}>
-      <span className="rmap-maps">{maps.map((m, i) => <Mini key={i} {...m} share={maps.length} />)}</span>
+      onClick={(e) => { if (!onRegion || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return; e.preventDefault(); onRegion(region.slug); }}>
+      {/* Blank while loading; a failed load drops the box and keeps the link. */}
+      {(!summary || points.length > 0) && <span className="rmap-maps">{maps.map((m, i) => <Mini key={i} {...m} share={maps.length} />)}</span>}
       <span className="rmap-name">{region.title}</span>
       <span className="rmap-line">{line}</span>
     </a>
