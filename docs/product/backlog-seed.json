@@ -1477,5 +1477,35 @@
       "agent:marine-data-scientist",
       "agent:backend-engineer"
     ]
+  },
+  {
+    "key": "confirm-the-two-channel-cams-show-water",
+    "title": "Confirm the Valdez and Port Aransas cams show live water",
+    "type": "chore",
+    "priority": "P2",
+    "status": "todo",
+    "track": "ops",
+    "owner": "webcam-curator",
+    "summary": "PR #142 points both at the operator's YouTube channel, because their video ids keep changing. Both were off air when checked at 03:30 UTC on 2027-01-02. Play each in local daytime. Remove either one that is still off air or shows something else. The weekly check only warns about an off-air channel, so make several off-air weeks in a row open the cam-health issue. Also re-check in daylight: the newer Traverse City stream, the Waikiki Marriott and Kahala streams, and the USGS Isla Verde camera (San Juan has no cam until it updates daily).",
+    "links": [
+      "feature:dead-cams-replaced",
+      "agent:webcam-curator"
+    ]
+  },
+  {
+    "key": "webcam-status-stays-honest-after-it-starts",
+    "title": "Webcam status stays honest after playback starts",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "From the PR #142 review. A YouTube cam keeps its Live chip if it later pauses or stalls, and a missing isLive flag is trusted: check whether the player returns it reliably before requiring it. /marine/cams still reports a channel cam as live whenever its embed page loads, even off air. Reject admin-entered channel ids that are not UC plus 22 characters, after checking the saved ones. Channel cams have no picture before the tap.",
+    "links": [
+      "feature:dead-cams-replaced",
+      "agent:frontend-engineer",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
+    ]
   }
 ]

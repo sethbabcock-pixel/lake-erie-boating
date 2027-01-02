@@ -151,38 +151,57 @@ function loadYT() {
   return ytApiPromise;
 }
 
-function YouTubeCam({ videoId, title, onLoaded, onFail }) {
+// `src` (a channel's live_stream embed) is used instead of a video id for cams
+// that restart under new ids: the API attaches to that iframe, so an offline
+// channel that errors or ends fails the way a dead video does; one that just
+// never starts gets the card's "can't confirm" timer.
+function YouTubeCam({ videoId, src, title, onLoaded, onFail, onStall }) {
   const holder = useRef(null);
   useEffect(() => {
     let player, watchdog, cancelled = false;
-    const inner = document.createElement("div");
+    const inner = document.createElement(src ? "iframe" : "div");
+    if (src) {
+      inner.allow = "autoplay; fullscreen; encrypted-media";
+      inner.title = title || "Webcam";
+      inner.style.border = "0";
+      inner.src = `${src}&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`;
+    }
     inner.style.width = "100%"; inner.style.height = "100%";
     if (holder.current) holder.current.appendChild(inner);
+    // An ended live stream replays as an old recording, not a live view of the
+    // water. The player flags live content; treat an explicit isLive === false
+    // as dead (absent flag → trust it).
+    const playing = () => {
+      clearTimeout(watchdog);
+      const vd = player && player.getVideoData && player.getVideoData();
+      if (vd && vd.isLive === false) onFail(); else onLoaded();
+    };
     loadYT().then((YT) => {
       if (cancelled || !YT) return;
       player = new YT.Player(inner, {
-        width: "100%", height: "100%", videoId,
-        playerVars: { autoplay: 1, mute: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        ...(src ? {} : {
+          width: "100%", height: "100%", videoId,
+          playerVars: { autoplay: 1, mute: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        }),
         events: {
           onReady: () => {
-            try { const f = player.getIframe && player.getIframe(); if (f && title) f.title = title; } catch {}
-            // If it never actually starts playing/buffering, the stream is dead.
-            watchdog = setTimeout(() => {
+            if (!src) try { const f = player.getIframe && player.getIframe(); if (f && title) f.title = title; } catch {}
+            // A channel embed can start before the API attaches, so the "playing"
+            // event may already have gone by.
+            if (player && player.getPlayerState && player.getPlayerState() === 1) playing();
+            // If it never actually starts playing/buffering, prefer another cam.
+            // Not for channel embeds: unstarted there can also mean "waiting for a
+            // tap", so the card's own timer says "can't confirm" and leaves it tappable.
+            else if (!src) watchdog = setTimeout(() => {
               const st = player && player.getPlayerState && player.getPlayerState();
-              if (st !== 1 && st !== 3) onFail();
+              if (st !== 1 && st !== 3) onStall();
             }, 9000);
           },
           onStateChange: (e) => {
-            if (e.data === 1 || e.data === 3) {
-              clearTimeout(watchdog);
-              // An ended live stream replays as an old recording — not a live
-              // view of the water. The player flags live content; treat an
-              // explicit isLive === false as dead (absent flag → trust it).
-              const vd = player && player.getVideoData && player.getVideoData();
-              if (e.data === 1 && vd && vd.isLive === false) { onFail(); return; }
-              onLoaded();
-            } // playing / buffering
-            else if (e.data === 0) onFail(); // ended
+            if (e.data === 1) playing();
+            // Buffering: not dead, not proven live. The card's "can't confirm" timer decides.
+            else if (e.data === 3) clearTimeout(watchdog);
+            else if (e.data === 0) { clearTimeout(watchdog); onFail(); } // ended
           },
           onError: () => { clearTimeout(watchdog); onFail(); },
         },
@@ -191,8 +210,9 @@ function YouTubeCam({ videoId, title, onLoaded, onFail }) {
     return () => {
       cancelled = true; clearTimeout(watchdog);
       try { player && player.destroy(); } catch {}
+      inner.remove();
     };
-  }, [videoId, title]);
+  }, [videoId, src, title]);
   return <div ref={holder} className="ytholder" />;
 }
 
@@ -320,6 +340,7 @@ export default function Cams({ lat, lon, spotName, lake }) {
     // it: a frozen upstream frame re-fetches fine forever. Never call it "updated".
     chip = { cls: "photo", text: loaded ? "Photo · time taken unknown" : "Photo · loading…" };
   } else if (loaded && cam.yt) chip = { cls: "video", text: "Live" }; // only the YouTube player reports real playback of a live stream
+  // A channel embed plays whatever that channel has on air, maybe not this cam, so it never earns "Live".
   else if (loaded) chip = { cls: "photo", text: "Video · live not confirmed" };
   else chip = { cls: "photo", text: needsTap ? "Tap to play" : "Loading…" };
 
@@ -363,7 +384,7 @@ export default function Cams({ lat, lon, spotName, lake }) {
           <>
             {!loaded && !failedNow && <div className="camloading" role="status" aria-live="polite"><span className="spinner" />loading {cam.name}…</div>}
             {failedNow && (
-              <div className="camloading" role="status" aria-live="polite">
+              <div className={`camloading camfail${iframeFail ? "" : " unsure"}`} role="status" aria-live="polite">
                 <span>{iframeFail ? "This cam isn't responding right now." : "Can't confirm this cam is live."}{" "}
                   <a href={camLink(cam)} target="_blank" rel="noopener noreferrer">Open it directly ↗</a></span>
               </div>
@@ -372,9 +393,13 @@ export default function Cams({ lat, lon, spotName, lake }) {
               <img key={cam.name} alt={`Still from ${cam.name}`} src={`${cam.img}${cam.img.includes("?") ? "&" : "?"}t=${bust}`}
                 onLoad={() => { setLoaded(true); setLoadedAt(Date.now()); setTimedOut(false); setIframeFail(false); }} onError={() => setIframeFail(true)}
                 style={{ opacity: loaded ? 1 : 0 }} />
-            ) : cam.yt ? (
-              <YouTubeCam key={cam.name} videoId={cam.yt} title={title}
-                onLoaded={() => setLoaded(true)} onFail={() => markFailed(cam.name)} />
+            ) : cam.yt || cam.ytChannel ? (
+              <YouTubeCam key={cam.name} videoId={cam.yt} src={cam.yt ? undefined : camSrc(cam)} title={title}
+                onLoaded={() => { setLoaded(true); setTimedOut(false); setIframeFail(false); }}
+                // A launch's only cam stays listed after failing, so the card itself must drop "Live".
+                onFail={() => { setLoaded(false); setIframeFail(true); markFailed(cam.name); }}
+                // Never started: maybe only waiting for a tap. Move on if there's another cam, but don't cover this one.
+                onStall={() => markFailed(cam.name)} />
             ) : (
               <iframe key={cam.name} title={title} src={camSrc(cam)} loading="lazy"
                 allow="autoplay; fullscreen; encrypted-media"

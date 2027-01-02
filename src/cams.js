@@ -41,7 +41,6 @@ export const CAMS = [
   { name: "Charlevoix · Pine River Channel", lat: 45.32, lon: -85.26, yt: "HeZbPbqO-6M", lake: "Lake Michigan" },
   { name: "Mackinaw City · Straits & Bridge", lat: 45.78, lon: -84.72, yt: "Mf_qId_7mlM", lake: "Lake Michigan" },
   // Grand Traverse Bay / Sleeping Bear / Manistee
-  { name: "Traverse City · W Grand Traverse Bay", lat: 44.76, lon: -85.62, yt: "2ETj1sUmEmU", lake: "Lake Michigan" },
   { name: "Traverse City · Pinestead Reef Beach", lat: 44.79, lon: -85.57, angelcam: "1eyv49k9y7", lake: "Lake Michigan" },
   { name: "Empire · Beach & Surf (Sleeping Bear Surf)", lat: 44.81, lon: -86.06, angelcam: "17ldg92dle", lake: "Lake Michigan" },
   { name: "Manistee · First Street Beach (City of Manistee)", lat: 44.25, lon: -86.35, ipcamlive: "firststbeach", lake: "Lake Michigan" },
@@ -96,7 +95,7 @@ export const CAMS = [
   //   WEAK, dropped because the spot keeps other cams: Sombrero Beach, Marathon Sunset Grille, Frenchy's, Fort Lauderdale PTZtv, both Fort Myers Beach cams,
   //   Galveston Yacht Basin + Ship Channel, South Padre Sand Rose + Queen Isabella, Fairhope pier, Sea Pines, Surfside Pier, Pacifica Pier close-up,
   //   Angel Island, Channel Islands Harbor, Everett launch, Union Bay (freshwater), Hood Canal ramp, Oregon Coast Aquarium, Newport RI Sightsailing, Cape Cod Canal.
-  //   WEAK, kept as the spot's only cam: Galveston ABC13, Trinidad Bay, Isla Verde (Royal Sonesta).
+  //   WEAK, kept as the spot's only cam: Galveston ABC13, Trinidad Bay.
   { name: "St. Augustine · Matanzas River & Bridge of Lions", lat: 29.892, lon: -81.31, yt: "uLJBad4vSno", lake: "Florida Atlantic Coast" },
   { name: "St. Augustine Beach · Surf Station surf cam", lat: 29.85, lon: -81.264, yt: "H2q_DJc33kg", lake: "Florida Atlantic Coast" },
   { name: "Port Canaveral · Harbor (Gator's Dockside)", lat: 28.41, lon: -80.62, yt: "mQnOcuGV334", lake: "Florida Atlantic Coast" },
@@ -134,11 +133,9 @@ export const CAMS = [
   { name: "Redondo Beach · King Harbor (City)", lat: 33.846, lon: -118.393, yt: "Ni7v-aIa3bw", lake: "Southern California Coast" },
   { name: "Redondo Beach · King Harbor Yacht Club channel", lat: 33.845, lon: -118.395, yt: "g1IHHYlgzy8", lake: "Southern California Coast" },
   { name: "Santa Monica · Beach & Pier (explore.org)", lat: 34.0095, lon: -118.4975, yt: "v97JpT3ZA0w", lake: "Southern California Coast" },
-  // Hawaii & Puerto Rico
+  // Hawaii (no Puerto Rico cam now: San Juan's Royal Sonesta cam turned embedding off)
   { name: "Kona · Keauhou Bay", lat: 19.56, lon: -155.96, yt: "RxDQLIwxyhA", lake: "Hawaii" },
   { name: "Maui · Wailea Beach", lat: 20.68, lon: -156.44, yt: "mrUciA_XZxA", lake: "Hawaii" },
-  // FIX 2026-11-09: oEmbed title is "Royal Sonesta San Juan Live Cam" (pool/hotel, beach strip <10% of frame). WEAK: kept only because it is the sole Puerto Rico cam.
-  { name: "Isla Verde · Royal Sonesta resort (beach strip)", lat: 18.4455, lon: -66.0185, yt: "taI7GiyvDxE", lake: "Puerto Rico" },
   // Added after a visual frame check (2026-11-06)
   { name: "Havre de Grace · Upper Chesapeake (Decoy Museum)", lat: 39.545, lon: -76.09, yt: "uOC4CPHiOFM", lake: "Chesapeake Bay" },
   { name: "Baltimore · Shipping channel (StreamTime)", lat: 39.22, lon: -76.52, yt: "t_VfYNtprYE", lake: "Chesapeake Bay" },
@@ -178,8 +175,11 @@ export const CAMS = [
   { name: "New York Harbor · Brooklyn (StreamTime)", lat: 40.7, lon: -74.0, yt: "l7b5RFAkKhY", lake: "New York & New Jersey Coast" },
   { name: "New York Harbor · Brooklyn Navy Yard", lat: 40.7, lon: -73.97, yt: "obqnslJKrxc", lake: "New York & New Jersey Coast" },
   { name: "Holgate · Little Egg Harbor Bay", lat: 39.5, lon: -74.28, yt: "fkE4O-5qsKU", lake: "New York & New Jersey Coast" },
-  // Alaska
-  { name: "Valdez · South Boat Harbor (City of Valdez, rotating)", lat: 61.125, lon: -146.35, yt: "JsgsCLKnwB8", lake: "Southcentral Alaska" },
+  // Removed 2027-01-02, gone or embedding off in the health checks of 2026-12-28 and 2027-01-02 (issue #39): Traverse City W Bay (its
+  // replacement fxxrpMphW8c is mostly street), Isla Verde Royal Sonesta, Waikiki Marriott, Kahala Resort, Cape Porpoise (gone 2027-01-02). San Juan and Fajardo have no cam:
+  // USGS Isla Verde (cmgp-coastcam.s3.us-west-2.amazonaws.com/cameras/islaverde/latest/c1_snap.jpg) shows the beach but was 29 h old; add it once it updates daily.
+  // Alaska. The city restarts this stream under new video ids, so follow its channel (one stream; frame seen 2027-01-02: harbor docks).
+  { name: "Valdez · South Boat Harbor (City of Valdez, rotating)", lat: 61.125, lon: -146.35, ytChannel: "UCDdKMhG5rebdT_PmpTdAm2w", lake: "Southcentral Alaska" },
   // Coverage pass (Nov 2026): verified embeddable via the Run script Action;
   // water views confirmed from daytime thumbnails. See docs/ops/cams-*-candidates.md.
   { name: "Treasure Island · Alcatraz & bay (ABC7)", lat: 37.823, lon: -122.37, yt: "_VqvVJfmyfs", lake: "San Francisco Bay" },
@@ -191,11 +191,9 @@ export const CAMS = [
   { name: "Trinidad Harbor · Trinidad Bay", lat: 41.0587, lon: -124.1436, yt: "31ViUog5FV4", lake: "Northern California Coast" },
   { name: "Union · Hood Canal water & mountain cam (Hood Canal Communications)", lat: 47.357, lon: -123.097, yt: "DNz4t_CRxuI", lake: "Puget Sound" },
   { name: "Waikiki · South Shore 180° (Waikiki Aquarium / UH SOEST)", lat: 21.2655, lon: -157.8225, yt: "WIUg8wzhq1g", lake: "Hawaii" },
-  { name: "Waikiki Beach · Marriott (Ozolio)", lat: 21.275, lon: -157.825, yt: "4CK0CsimBHs", lake: "Hawaii" },
   { name: "Waikiki · Park Shore Hotel (Ozolio Plus)", lat: 21.2735, lon: -157.8235, yt: "kCPppYpcY_s", lake: "Hawaii" },
   // FIX 2026-11-09: "WOZ ERE" is an individual's channel (not a known re-stream brand); good lagoon view but ownership of the feed is unconfirmed. Drop if the owner objects.
   { name: "Ala Moana · Magic Island lagoon (WOZ ERE)", lat: 21.2885, lon: -157.8445, yt: "y5XS3fMISRk", lake: "Hawaii" },
-  { name: "Kahala · Resort beach & reef (Ozolio)", lat: 21.2745, lon: -157.7835, yt: "TZAvviB_o-4", lake: "Hawaii" },
   { name: "Kihei · Hale Pau Hana surf cam", lat: 20.7545, lon: -156.4579, yt: "hPvl6IACa2k", lake: "Hawaii" },
   { name: "Wailea · Fairmont Kea Lani (Ozolio)", lat: 20.6558, lon: -156.4415, yt: "G1zgkkguCyc", lake: "Hawaii" },
   { name: "Kaanapali · Sheraton Maui (Ozolio)", lat: 20.9167, lon: -156.6944, yt: "YXji6UQ0bwY", lake: "Hawaii" },
@@ -203,7 +201,6 @@ export const CAMS = [
   // FIX 2026-11-09: lighthouse is not in frame (roof, rocks, open water; overlay "Cape Elizabeth"), so named for what it shows.
   { name: "Cape Elizabeth · rocky shore & Casco Bay", lat: 43.623, lon: -70.208, yt: "rArvNLNmhOo", lake: "New England Coast" },
   { name: "Scarborough Beach · Surf", lat: 43.55, lon: -70.32, yt: "-JZf3deL-Rs", lake: "New England Coast" },
-  { name: "Cape Porpoise · Outer Harbor", lat: 43.362, lon: -70.428, yt: "xROnFN6dIZQ", lake: "New England Coast" },
   { name: "Weymouth · Fore River", lat: 42.25, lon: -70.95, yt: "dtIcEq1itmU", lake: "New England Coast" },
   { name: "Nahant · Ocean House Surf & Skate", lat: 42.425, lon: -70.93, yt: "KziwCV7db9s", lake: "New England Coast" },
   { name: "Plum Island · Beach South (Newburyport)", lat: 42.79, lon: -70.81, yt: "ZPbgf9jLD4E", lake: "New England Coast" },
@@ -229,8 +226,9 @@ export const CAMS = [
   { name: "Orange Beach · Turquoise Place beach", lat: 30.27, lon: -87.6, yt: "pJqrjIuvGFE", lake: "Alabama & Mississippi Coast" },
   { name: "Perdido Key · Gulf beach (ENCO)", lat: 30.28, lon: -87.44, yt: "Qoouv_9QG5Q", lake: "Alabama & Mississippi Coast" },
   { name: "D'Iberville · Back Bay of Biloxi (FOX10)", lat: 30.43, lon: -88.89, yt: "fYsEy6RFskY", lake: "Alabama & Mississippi Coast" },
-  // FIX 2026-11-09: operator (packerysurfcam) labels it a surf cam; thumbnail is a logo, so label-only. Sole cam for port-aransas: needs a daylight look.
-  { name: "Corpus Christi · Packery Channel surf cam", lat: 27.6, lon: -97.2, yt: "5s6X2045OTs", lake: "Louisiana & Texas Coast" },
+  // Port Aransas ship channel (ipcamlive "farley", Port Aransas Museum) was offline 2027-01-02; re-check before adding.
+  // Restarts under a new video id most days, so follow the channel (frames seen 2027-01-02: surf and the Packery Channel jetty).
+  { name: "Corpus Christi · Packery Channel surf cam", lat: 27.6, lon: -97.2, ytChannel: "UCrxFWEsUjk4f5YPfmahOs8Q", lake: "Louisiana & Texas Coast" },
   { name: "South Padre · Courtyard beach cam", lat: 26.1, lon: -97.17, yt: "dzylsC0KcOE", lake: "Louisiana & Texas Coast" },
   // FIX 2026-11-09: operator title "South Padre Surf Cam 4K Isla Blanca Beach Park" (South Padre Surf Company); thumbnail is a logo, so label-only.
   { name: "South Padre · Isla Blanca (South Padre Surf Co)", lat: 26.07, lon: -97.16, yt: "0FaRaPPTS8M", lake: "Louisiana & Texas Coast" },
