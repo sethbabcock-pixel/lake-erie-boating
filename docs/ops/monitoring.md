@@ -9,7 +9,7 @@ Owner: devops-sre · Cost: $0 (GitHub Actions on a public repo + Workers free ti
 | **Cron heartbeat** | Every hourly run (sent mail, skipped, or threw) writes KV `ops:cron`: last run, ok/error, counts (alerts, digests, failures), last error, last failed send | `/admin` → Settings → **Cron heartbeat**; `/admin` Overview "Needs attention" when stale or errored | Uptime workflow opens an issue when `/api/health` is 503 |
 | **Cron exception** | `withHeartbeat()` in `functions/heartbeat.js` catches the throw | Same panel, "Last cron error" | Email to the admin notice recipients (Settings → Admin notifications), at most once per 6 h |
 | **Worker request errors** | `worker.js` catches uncaught errors: answers a plain 500 and writes KV `ops:worker-error` (path + message, at most one write per 10 min per isolate, 7-day TTL) | Settings → Cron heartbeat → "Last Worker error"; full stack in Workers Logs | None yet (see "Not covered") |
-| **Launch summary refresh** | A second cron, at :05, :15 … :55, builds every launch's call and stores it in KV `summary:all`. A failure, or a build where most launches have no call, isn't stored and writes `ops:worker-error` with path `cron: launch summary`. Pages build their own (about 10 s) when the copy is over 15 min old or was made by another version, so the first minutes after a deploy are slower | `updatedAt` in `/marine/conditions?summary`; "Last Worker error" | None: the site keeps working, only slower |
+| **Launch summary refresh** | Once turned on (ticket `turn-on-the-launch-summary-refresh`), a second cron at :05, :15 … :55 builds every launch's call and stores it in KV `summary:all`. A failed build, or one missing marine text, advisories or more than 1 in 10 forecasts, isn't stored and writes `ops:worker-error` with path `cron: launch summary`. Pages build their own (about 10 s) when the copy is over 15 min old or was made by another version, so the first minutes after a deploy are slower | `updatedAt` in `/marine/conditions?summary`; "Last Worker error" | None: the site keeps working, only slower |
 | **Uptime** | `.github/workflows/uptime.yml`, every 15 min: home page 200, `/marine/conditions?spot=sandusky` 200, `/api/health` 200 | Actions → Uptime | One open issue labeled `uptime` (GitHub emails you), a new comment only when the set of failing checks or their HTTP codes changes, closes itself on recovery |
 | **Feed health** | `.github/workflows/feed-health.yml` runs `scripts/check-feeds.mjs` every 3 h: NWS, NDBC, Windy and the freshness of our own verdicts. Failures are tried again after 10 min | Actions → Feed health | One open issue labeled `feed-health`, closes itself on recovery. Owners per feed: `docs/ONTOLOGY.md` |
 
@@ -46,9 +46,9 @@ warning, because it's expected for up to an hour after the first deploy.
 **Rolling back to `9a997065` or any older version** (code from before the launch summary refresh, January 2, 2027): `wrangler rollback` and a revert both leave the cron list in place for a while, and that old code runs the email job on every cron. Members could get the morning digest (10:00 UTC) and the Thursday weekend outlook (22:00 UTC) seven times.
 1. Worker → Settings → Triggers: if `5,15,25,35,45,55 * * * *` is listed, delete it.
 2. Wait 15 minutes for that to take effect. Don't let the wait or the rollback span 10:00 or Thursday 22:00 UTC.
-3. Roll back, or merge the revert, then check that only `0 * * * *` is listed.
+3. Roll back, or merge the revert, then check that only `0 * * * *` is listed. A revert must take the extra cron out of `wrangler.jsonc` too.
 
-To turn off only the stored summary, do step 1 and stop: pages go back to building their own. To clear wrong calls at once, delete the KV key `summary:all`.
+To turn off only the stored summary, do step 1 and take the cron out of `wrangler.jsonc`: pages go back to building their own. To clear wrong calls, do that first, then delete the KV key `summary:all` (gone everywhere within a couple of minutes).
 
 Note the incident in `docs/ops/incidents/` if users were affected (missed NO-GO alerts count).
 

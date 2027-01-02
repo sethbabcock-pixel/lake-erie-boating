@@ -2385,9 +2385,13 @@ async function floorWithMarineText(entries, grids) {
     const text = texts[`${s.office || "CLE"}|${s.product || "NSH"}`];
     if (grids[i] && text && s.zone) applyMarineWaveFloor(grids[i], nshPeriodsForZone(text, s.zone));
   });
+  return Object.values(texts).every(Boolean); // did every office's text load?
 }
 
-export async function fetchSummary(env, { landBudget } = {}) {
+export async function fetchSummary(env, opts) {
+  return (await buildSummary(env, opts)).summary;
+}
+async function buildSummary(env, { landBudget } = {}) {
   // Curated spots + admin-featured user-built pages (both render in the directory).
   const built = await listFeaturedBuiltSpots(env);
   const entries = [...Object.entries(SPOTS), ...built.map((b) => [b.slug, { name: b.name, lat: b.lat, lon: b.lon, zone: b.zone, office: b.office, product: b.product, lake: b.lake, buoys: b.buoys || [], water: b.water || waterFromZone(b.zone, b.zoneName), sea: b.sea ?? null }])];
@@ -2395,10 +2399,12 @@ export async function fetchSummary(env, { landBudget } = {}) {
     pooled(entries, 8, ([, s]) => fetchSpotGrid(s)),
     fetchSpotsAlerts(entries.map(([, s]) => s), landBudget),
   ]);
-  await floorWithMarineText(entries, grids);
+  const textOk = await floorWithMarineText(entries, grids);
   const nowH = Math.floor(Date.now() / 3600000);
   const spots = entries.map(([id, s], i) => summaryTile(id, s, grids[i], nowH, za));
-  return { spots, updatedAt: new Date().toISOString() };
+  // Launches with no wind forecast, or whose advisories weren't checked.
+  const gaps = entries.filter(([, s], i) => spots[i].windKt == null || !zoneAlertsOkFor(za, s)).length;
+  return { summary: { spots, updatedAt: new Date().toISOString() }, textOk, gaps };
 }
 
 // Summary tiles for specific user-built pages by slug — so the daily digest /
@@ -2504,21 +2510,23 @@ const SUMMARY_MAX_AGE_MS = 15 * 60000;
 const codeVersion = (env) => env?.CF_VERSION?.id || "";
 export async function refreshSummary(env) {
   const startedAt = new Date().toISOString();
-  const { spots } = await fetchSummary(env);
-  const blank = spots.filter((s) => s.level == null).length;
-  // Mostly "no data" is an NWS outage: keep the last copy until it ages out.
-  if (blank > spots.length / 2) throw new Error(`launch summary not stored: ${blank} of ${spots.length} launches have no call`);
+  const { summary: { spots }, textOk, gaps } = await buildSummary(env);
+  // Everyone sees this copy, so a build with NWS data missing never replaces
+  // the last good one, which stays until it ages out.
+  if (!textOk || gaps > spots.length / 10) {
+    throw new Error(`launch summary not stored: ${gaps} of ${spots.length} launches missing wind or advisories${textOk ? "" : "; marine text missing"}`);
+  }
   // Dated from before the forecasts were read, so its age is never understated.
-  await env.USERS.put(SUMMARY_KEY, JSON.stringify({ spots, updatedAt: startedAt, version: codeVersion(env) }), { expirationTtl: 3600 });
+  await env.USERS.put(SUMMARY_KEY, JSON.stringify({ version: codeVersion(env), summary: { spots, updatedAt: startedAt } }), { expirationTtl: 3600 });
 }
 // The stored copy's text while it's fresh enough to use, else null.
 async function storedSummary(env) {
   const body = env?.USERS ? await env.USERS.get(SUMMARY_KEY).catch(() => null) : null;
   if (!body) return null;
   try {
-    const d = JSON.parse(body);
-    const age = Math.abs(Date.now() - Date.parse(d.updatedAt)); // no date → NaN → not used
-    return d.spots?.length && d.version === codeVersion(env) && age < SUMMARY_MAX_AGE_MS ? body : null;
+    const { version, summary } = JSON.parse(body);
+    const age = Date.now() - Date.parse(summary.updatedAt); // no date → NaN → not used
+    return summary.spots.length && version === codeVersion(env) && age > -60000 && age < SUMMARY_MAX_AGE_MS ? JSON.stringify(summary) : null;
   } catch (e) { return null; }
 }
 

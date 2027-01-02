@@ -1442,7 +1442,7 @@
     "status": "todo",
     "track": "product",
     "owner": "frontend-engineer",
-    "summary": "From the PR #141 release gate. \"Boating near a city\" shows GO counts with no out-of-date cue between 30 minutes and expiry. Match the region cards.",
+    "summary": "From the PR #141 release gate. \"Boating near a city\" shows GO counts with no out-of-date cue between 30 minutes and expiry. Match the region cards. The server-rendered region pages also list calls with no time; the homepage gives one.",
     "links": [
       "feature:more-coast",
       "agent:frontend-engineer"
@@ -1577,7 +1577,7 @@
     "type": "task",
     "priority": "P3",
     "owner": "backend-engineer",
-    "summary": "From the launch summary security review. Every summary reads up to 1,000 built pages one by one, which could pass Cloudflare's limit. Keep one list, updated when an admin features or disables a page, and clear the stored summary then too.",
+    "summary": "From the launch summary security review. Every summary reads up to 1,000 built pages one by one, which could pass Cloudflare's limit. Keep one list, updated when an admin features or disables a page, and clear the stored summary then too. Cap built pages per account.",
     "links": [
       "feature:more-coast",
       "agent:backend-engineer",
@@ -1592,7 +1592,7 @@
     "type": "task",
     "priority": "P2",
     "owner": "security-engineer",
-    "summary": "From the launch summary security review. Preview versions share the production KV store, so a bad branch could write real accounts and sessions. Use a separate KV namespace for previews.",
+    "summary": "From the launch summary security review. Preview versions share the production KV store, so a bad branch could write real accounts and sessions. Use a separate KV namespace for previews. Decide whether the workers.dev and preview addresses, both on today, need to be.",
     "links": [
       "feature:more-coast",
       "agent:security-engineer",
