@@ -175,7 +175,7 @@ export const CAMS = [
   { name: "New York Harbor · Brooklyn (StreamTime)", lat: 40.7, lon: -74.0, yt: "l7b5RFAkKhY", lake: "New York & New Jersey Coast" },
   { name: "New York Harbor · Brooklyn Navy Yard", lat: 40.7, lon: -73.97, yt: "obqnslJKrxc", lake: "New York & New Jersey Coast" },
   { name: "Holgate · Little Egg Harbor Bay", lat: 39.5, lon: -74.28, yt: "fkE4O-5qsKU", lake: "New York & New Jersey Coast" },
-  // Removed 2027-01-02, gone or embedding off in the 2026-12-28 health check, confirmed 2027-01-02 (issue #39): Traverse City W Bay (its
+  // Removed 2027-01-02, gone or embedding off in the health checks of 2026-12-28 and 2027-01-02 (issue #39): Traverse City W Bay (its
   // replacement fxxrpMphW8c is mostly street), Isla Verde Royal Sonesta, Waikiki Marriott, Kahala Resort, Cape Porpoise (gone 2027-01-02). San Juan and Fajardo have no cam:
   // USGS Isla Verde (cmgp-coastcam.s3.us-west-2.amazonaws.com/cameras/islaverde/latest/c1_snap.jpg) shows the beach but was 29 h old; add it once it updates daily.
   // Alaska. The city restarts this stream under new video ids, so follow its channel (one stream; frame seen 2027-01-02: harbor docks).

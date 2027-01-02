@@ -151,18 +151,29 @@ function loadYT() {
   return ytApiPromise;
 }
 
-function YouTubeCam({ videoId, title, onLoaded, onFail }) {
+// `src` (a channel's live_stream embed) is used instead of a video id for cams
+// that restart under new ids: the API attaches to that iframe, so an offline
+// channel fails the same way a dead video does.
+function YouTubeCam({ videoId, src, title, onLoaded, onFail }) {
   const holder = useRef(null);
   useEffect(() => {
     let player, watchdog, cancelled = false;
-    const inner = document.createElement("div");
+    const inner = document.createElement(src ? "iframe" : "div");
+    if (src) {
+      inner.allow = "autoplay; fullscreen; encrypted-media";
+      inner.title = title || "Webcam";
+      inner.style.border = "0";
+      inner.src = `${src}&enablejsapi=1&playsinline=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`;
+    }
     inner.style.width = "100%"; inner.style.height = "100%";
     if (holder.current) holder.current.appendChild(inner);
     loadYT().then((YT) => {
       if (cancelled || !YT) return;
       player = new YT.Player(inner, {
-        width: "100%", height: "100%", videoId,
-        playerVars: { autoplay: 1, mute: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        ...(src ? {} : {
+          width: "100%", height: "100%", videoId,
+          playerVars: { autoplay: 1, mute: 1, rel: 0, playsinline: 1, modestbranding: 1 },
+        }),
         events: {
           onReady: () => {
             try { const f = player.getIframe && player.getIframe(); if (f && title) f.title = title; } catch {}
@@ -191,8 +202,9 @@ function YouTubeCam({ videoId, title, onLoaded, onFail }) {
     return () => {
       cancelled = true; clearTimeout(watchdog);
       try { player && player.destroy(); } catch {}
+      inner.remove();
     };
-  }, [videoId, title]);
+  }, [videoId, src, title]);
   return <div ref={holder} className="ytholder" />;
 }
 
@@ -319,7 +331,7 @@ export default function Cams({ lat, lon, spotName, lake }) {
     // We only know when OUR browser fetched the file, not when the camera took
     // it: a frozen upstream frame re-fetches fine forever. Never call it "updated".
     chip = { cls: "photo", text: loaded ? "Photo · time taken unknown" : "Photo · loading…" };
-  } else if (loaded && cam.yt) chip = { cls: "video", text: "Live" }; // only the YouTube player reports real playback of a live stream
+  } else if (loaded && (cam.yt || cam.ytChannel)) chip = { cls: "video", text: "Live" }; // only the YouTube player reports real playback of a live stream
   else if (loaded) chip = { cls: "photo", text: "Video · live not confirmed" };
   else chip = { cls: "photo", text: needsTap ? "Tap to play" : "Loading…" };
 
@@ -372,8 +384,8 @@ export default function Cams({ lat, lon, spotName, lake }) {
               <img key={cam.name} alt={`Still from ${cam.name}`} src={`${cam.img}${cam.img.includes("?") ? "&" : "?"}t=${bust}`}
                 onLoad={() => { setLoaded(true); setLoadedAt(Date.now()); setTimedOut(false); setIframeFail(false); }} onError={() => setIframeFail(true)}
                 style={{ opacity: loaded ? 1 : 0 }} />
-            ) : cam.yt ? (
-              <YouTubeCam key={cam.name} videoId={cam.yt} title={title}
+            ) : cam.yt || cam.ytChannel ? (
+              <YouTubeCam key={cam.name} videoId={cam.yt} src={cam.yt ? undefined : camSrc(cam)} title={title}
                 onLoaded={() => setLoaded(true)} onFail={() => markFailed(cam.name)} />
             ) : (
               <iframe key={cam.name} title={title} src={camSrc(cam)} loading="lazy"

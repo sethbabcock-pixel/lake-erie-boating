@@ -90,6 +90,26 @@ async function checkYouTube(id) {
   return { status: "OK", detail: "live + embeddable" };
 }
 
+// A channel cam follows whatever the channel streams now. Its embed page loads
+// even when nothing is live, so resolve the live video and check that. Off air
+// right now is a WARN (streams restart); only a missing channel or a live video
+// that can't be embedded is DEAD.
+async function checkYtChannel(id) {
+  const res = await fetchT(`https://www.youtube.com/channel/${encodeURIComponent(id)}/live`);
+  if (isRateLimited(res)) return { status: "WARN", detail: `${RATE_LIMITED} (HTTP ${res.status})` };
+  if (res.status === 404 || res.status === 410) return { status: "DEAD", detail: `channel HTTP ${res.status}` };
+  if (!res.ok) return { status: "WARN", detail: `unverified: channel HTTP ${res.status}` };
+  const body = await res.text();
+  const vid = (body.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1];
+  if (!vid) {
+    return body.includes("ytInitialData")
+      ? { status: "WARN", detail: "channel has no live stream right now" }
+      : { status: "WARN", detail: `${RATE_LIMITED} (YouTube bot-wall)` };
+  }
+  const r = await checkYouTube(vid);
+  return { ...r, detail: `${r.detail} (live video ${vid})` };
+}
+
 async function checkIpcamlive(alias) {
   const res = await fetchT(`https://www.ipcamlive.com/player/player.php?alias=${alias}&autoplay=1`);
   if (!res.ok) return { status: "DEAD", detail: `player HTTP ${res.status}` };
@@ -121,7 +141,7 @@ async function checkCam(c) {
   try {
     if (c.img) return await checkImage(c);
     if (c.yt) return await checkYouTube(c.yt);
-    if (c.ytChannel) return await checkFramePage(camSrc(c));
+    if (c.ytChannel) return await checkYtChannel(c.ytChannel);
     if (c.ipcamlive) return await checkIpcamlive(c.ipcamlive);
     return await checkFramePage(camSrc(c)); // wetmet / pixelcaster / angelcam
   } catch (e) {
