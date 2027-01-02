@@ -155,7 +155,7 @@ function loadYT() {
 // that restart under new ids: the API attaches to that iframe, so an offline
 // channel that errors or ends fails the way a dead video does; one that just
 // never starts gets the card's "can't confirm" timer.
-function YouTubeCam({ videoId, src, title, onLoaded, onFail }) {
+function YouTubeCam({ videoId, src, title, onLoaded, onFail, onStall }) {
   const holder = useRef(null);
   useEffect(() => {
     let player, watchdog, cancelled = false;
@@ -189,12 +189,12 @@ function YouTubeCam({ videoId, src, title, onLoaded, onFail }) {
             // A channel embed can start before the API attaches, so the "playing"
             // event may already have gone by.
             if (player && player.getPlayerState && player.getPlayerState() === 1) playing();
-            // If it never actually starts playing/buffering, the stream is dead.
+            // If it never actually starts playing/buffering, prefer another cam.
             // Not for channel embeds: unstarted there can also mean "waiting for a
             // tap", so the card's own timer says "can't confirm" and leaves it tappable.
             else if (!src) watchdog = setTimeout(() => {
               const st = player && player.getPlayerState && player.getPlayerState();
-              if (st !== 1 && st !== 3) onFail();
+              if (st !== 1 && st !== 3) onStall();
             }, 9000);
           },
           onStateChange: (e) => {
@@ -397,7 +397,9 @@ export default function Cams({ lat, lon, spotName, lake }) {
               <YouTubeCam key={cam.name} videoId={cam.yt} src={cam.yt ? undefined : camSrc(cam)} title={title}
                 onLoaded={() => { setLoaded(true); setTimedOut(false); setIframeFail(false); }}
                 // A launch's only cam stays listed after failing, so the card itself must drop "Live".
-                onFail={() => { setLoaded(false); setIframeFail(true); markFailed(cam.name); }} />
+                onFail={() => { setLoaded(false); setIframeFail(true); markFailed(cam.name); }}
+                // Never started: maybe only waiting for a tap. Move on if there's another cam, but don't cover this one.
+                onStall={() => markFailed(cam.name)} />
             ) : (
               <iframe key={cam.name} title={title} src={camSrc(cam)} loading="lazy"
                 allow="autoplay; fullscreen; encrypted-media"
