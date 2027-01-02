@@ -413,10 +413,10 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
   const near = promoted ? ranked.slice(0, 8) : ranked;
   if (!near.length) return null;
   // Only suggest a switch when something is actually better than here.
-  const better = order[level] != null && near.some((s) => (order[s.level] ?? 3) < order[level]);
+  const better = near.some((s) => (order[s.level] ?? 3) < (order[level] ?? 2)); // no call here: any GO or CAUTION
   return (
     <section className={`card nearby${promoted ? " nearby-promoted" : ""}`}>
-      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (ranked.every((s) => s.level) ? "no better call right now" : ranked.some((s) => s.level) ? "no better call; not every launch has one" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
+      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && !better ? (ranked.every((s) => s.level) ? "no better call right now" : ranked.some((s) => s.level) ? "no better call; not every launch has one" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
       <div className="nearby-row">
         {near.map((s) => (
           <button key={s.id} className="nearby-chip" onClick={() => onSelect(s.id)}>
