@@ -56,7 +56,7 @@ The clickable version, with live ticket progress, is at `/admin#roadmap`. Time r
 | 5 | **P1** | The verdict is readable in sunlight | `readable-verdicts` | frontend-engineer |
 | 6 | **P1** | We know our traffic and funnel | `baseline-the-ga4-funnel-and-revenue-kpis` (needs owner exports) | revenue-analyst |
 | 7 | **P1** | Sponsor outreach can start while marinas set budgets | PR #116 | sales-sponsorships, owner |
-| 8 | **P1** | Boaters find a call close to where they launch (owner's ask, Jan 1; only coasts we already cover) | `add-26-florida-and-gulf-launches`, then `cams-and-photos-for-the-new-gulf-launches` and `fill-the-next-coast` | marine-data-scientist |
+| 8 | **P1** | Boaters find a call close to where they launch (owner's ask, Jan 1; only coasts we already cover) | `add-23-florida-and-gulf-launches`, then `cams-and-photos-for-the-new-gulf-launches` and `fill-the-next-coast` | marine-data-scientist |
 
 AdSense re-review (`confirm-indexing-and-request-adsense-re-review`) stays with the owner and doesn't use build time.
 

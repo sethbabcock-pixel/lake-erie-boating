@@ -171,7 +171,7 @@ export const FEATURES = [
   feat("better-options", "product", "next", "P1", "frontend-engineer", "Honest times, calmer places", "Local times, daylight hours, and only alternatives that are calmer.",
     ["hours-and-week", "calmer-nearby"], ["honest-times-and-alternatives", "show-calmer-nearby-launches-under-caution-and-no-go"]),
   feat("more-coast", "product", "now", "P1", "marine-data-scientist", "More launches on coasts we cover", "Boaters find a call close to where they actually launch.",
-    ["find-a-launch", "search-pages"], ["add-26-florida-and-gulf-launches", "region-maps-on-the-homepage", "cams-and-photos-for-the-new-gulf-launches", "fill-the-next-coast", "build-the-launch-summary-on-the-cron", "say-when-city-list-calls-are-old", "link-regions-from-the-server-rendered-homepage"]),
+    ["find-a-launch", "search-pages"], ["add-23-florida-and-gulf-launches", "add-crystal-river-cedar-key-and-port-st-joe", "region-maps-on-the-homepage", "cams-and-photos-for-the-new-gulf-launches", "fill-the-next-coast", "build-the-launch-summary-on-the-cron", "say-when-city-list-calls-are-old", "link-regions-from-the-server-rendered-homepage"]),
   feat("trip-alerts", "product", "later", "P2", "product-manager", "Alerts that fit the trip", "Boaters choose days, times and window length.",
     ["nogo-alerts", "pro"], ["alerts-that-fit-the-trip"], { after: ["alerts-proven"] }),
   feat("my-boat-for-everyone", "product", "later", "P2", "product-manager", "My boat, no account needed", "Limits for my boat can add caution, never relax a verdict.",

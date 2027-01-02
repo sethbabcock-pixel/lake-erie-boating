@@ -1363,8 +1363,8 @@
     ]
   },
   {
-    "key": "add-26-florida-and-gulf-launches",
-    "title": "Add 26 Florida and Gulf launches",
+    "key": "add-23-florida-and-gulf-launches",
+    "title": "Add 23 Florida and Gulf launches",
     "type": "feature",
     "priority": "P1",
     "status": "in_progress",
@@ -1378,7 +1378,7 @@
   },
   {
     "key": "cams-and-photos-for-the-new-gulf-launches",
-    "title": "Water cams and photos for the 26 new launches",
+    "title": "Water cams and photos for the 23 new launches",
     "type": "feature",
     "priority": "P2",
     "status": "todo",
@@ -1460,6 +1460,21 @@
     "links": [
       "feature:more-coast",
       "agent:seo-content-strategist",
+      "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "add-crystal-river-cedar-key-and-port-st-joe",
+    "title": "Add Crystal River, Cedar Key and Port St. Joe",
+    "type": "feature",
+    "priority": "P1",
+    "status": "todo",
+    "track": "product",
+    "owner": "marine-data-scientist",
+    "summary": "Held back from PR #141. The forecast point near shore reads calmer than the open Gulf, so each needs rating on the worse of a near and an outer point. A first version is at commit 70e029b. Before it ships: compare height and period together on ocean water, keep a near reading only if it is CAUTION or worse on that launch's own limits, and never let the text forecast replace a higher near reading.",
+    "links": [
+      "feature:more-coast",
+      "agent:marine-data-scientist",
       "agent:backend-engineer"
     ]
   }

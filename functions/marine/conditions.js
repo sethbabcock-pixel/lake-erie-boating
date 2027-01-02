@@ -152,14 +152,9 @@ export const SPOTS = {
   "tarpon-springs": { name: "Tarpon Springs, FL", lat: 28.16, lon: -82.8, zone: "GMZ853", alertZones: ["GMZ850"] /* Tarpon Springs is the GMZ853/850 line */, land: ["FLZ050", "FLC103", "FLZ149", "FLC101"] /* Pasco County is 2 nm north */, office: "TBW", product: "CWF", buoys: ["CWBF1", "OPTF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 275, openWater: "the Gulf" },
   // The Big Bend: a shallow shelf that builds short, steep chop, so it is
   // rated on the stricter bay limits ("sheltered"), not open-ocean swell.
-  "crystal-river": { name: "Crystal River / Homosassa, FL", lat: 28.91, lon: -82.7, zone: "GMZ850", land: ["FLZ142", "FLC017"], office: "TBW", product: "CWF", buoys: ["CKYF1", "CDRF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 260, openWater: "the Gulf", gridSteps: [0.1, 0.22], outerStep: 0.22 /* the near cell reads calmer than the open shelf */,
-    notes: ["Shallow water and oyster bars around the channels here; stay in the marked channel and plan around the tide"] },
-  "cedar-key": { name: "Cedar Key, FL", lat: 29.135, lon: -83.03, zone: "GMZ850", land: ["FLZ139", "FLC075"], office: "TBW", product: "CWF", buoys: ["CKYF1", "CDRF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 220, openWater: "the Gulf", gridSteps: [0.1, 0.22], outerStep: 0.22 /* as at Crystal River */,
-    notes: ["Shallow water and oyster bars around the channels here; stay in the marked channel and plan around the tide"] },
   steinhatchee: { name: "Steinhatchee, FL", lat: 29.67, lon: -83.4, zone: "GMZ765", land: ["FLZ128", "FLC123", "FLZ134", "FLC029"] /* the river is the Taylor/Dixie county line: watch both */, office: "TAE", product: "CWF", buoys: ["KTNF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 245, openWater: "the Gulf", gridSteps: [0.1, 0.22] /* the first cell reads calmer than the water outside */ },
   carrabelle: { name: "Carrabelle, FL", lat: 29.85, lon: -84.665, zone: "GMZ755", land: ["FLZ115", "FLC037"], office: "TAE", product: "CWF", buoys: ["APXF1", "APCF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 170, openWater: "the Gulf", waterBuoys: ["APCF1"], gridSteps: [0.1, 0.22] /* the first cell is in the lee of Dog Island */ },
   apalachicola: { name: "Apalachicola, FL", lat: 29.72, lon: -84.98, zone: "GMZ755", alertZones: ["GMZ752"] /* Apalachicola is the GMZ755/752 line */, land: ["FLZ115", "FLC037"], office: "TAE", product: "CWF", buoys: ["APCF1", "APXF1"], lake: "Florida Gulf Coast", water: "sheltered", sea: 150, openWater: "Apalachicola Bay" },
-  "port-st-joe": { name: "Port St. Joe / Mexico Beach, FL", lat: 29.82, lon: -85.31, zone: "GMZ752", alertZones: ["GMZ751"] /* Mexico Beach is the GMZ752/751 line */, land: ["FLZ114", "FLC045", "FLZ112", "FLC005"] /* Mexico Beach is in Bay County */, office: "TAE", product: "CWF", buoys: ["PACF1", "APCF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 250, openWater: "the Gulf", gridSteps: [0.06, 0.22], outerStep: 0.22 /* the near cell is inside St. Joseph Bay and reads far calmer than the Gulf */ },
   "panama-city": { name: "Panama City Beach, FL", lat: 30.16, lon: -85.8, zone: "GMZ751", land: ["FLZ112", "FLC005"], office: "TAE", product: "CWF", buoys: ["PCBF1", "PACF1"], lake: "Florida Gulf Coast", water: "ocean", sea: 202, openWater: "the Gulf" },
   destin: { name: "Destin, FL", lat: 30.39, lon: -86.51, zone: "GMZ655", land: ["FLZ206", "FLC091"], office: "MOB", product: "CWF", buoys: [], lake: "Florida Gulf Coast", water: "ocean", sea: 180, openWater: "the Gulf", waterBuoys: ["PCBF1"] },
   pensacola: { name: "Pensacola Beach, FL", lat: 30.33, lon: -87.14, zone: "GMZ655", land: ["FLZ202", "FLC033"], office: "MOB", product: "CWF", buoys: ["PCLF1", "PPTA1"], lake: "Florida Gulf Coast", water: "ocean", sea: 135, openWater: "the Gulf" },
@@ -663,46 +658,7 @@ export function gridStepsFor(spot) {
 // The grid sample points, nearest first (what fetchSpotGrid walks). Exported
 // for tests.
 export const gridSamplePoints = (spot) => gridStepsFor(spot).map((step) => ({ step, ...seawardPoint(spot, step) }));
-// A spot with an `outerStep` is also rated on that cell, hour by hour, on
-// whichever of the two reads worse: its near cell is known to read calmer than
-// the water outside, but still sees near-shore storms first. An hour the outer
-// cell has no waves or wind for loses the near cell's calm value too, so it
-// reads "no data" and can't be GO (the zone's official text forecast may still
-// supply waves); a near value that is already rough is kept. Changes `near`.
-// Exported for tests.
-const NEAR_ROUGH = { waveFt: 2.5, windKt: 15 }; // the hourly CAUTION limits (hourRisk)
-export function worseOfCells(near, outer) {
-  if (!near) return outer;
-  for (const [key, from] of [["waveFt", "periodSec"], ["windKt", "windDirDeg"]]) {
-    for (const [h, v] of [...near[key]]) {
-      if (outer?.[key].get(h) == null && !(v >= NEAR_ROUGH[key])) { near[key].delete(h); near[from].delete(h); }
-    }
-  }
-  if (!outer) return near;
-  const raise = (key, from) => {
-    for (const [h, v] of outer[key]) {
-      if (v == null || v <= (near[key].get(h) ?? -1)) continue;
-      near[key].set(h, v);
-      // The period or direction goes with the reading it describes.
-      if (from) { if (outer[from].has(h)) near[from].set(h, outer[from].get(h)); else near[from].delete(h); }
-    }
-  };
-  raise("waveFt", "periodSec");
-  raise("windKt", "windDirDeg");
-  raise("gustKt");
-  raise("precipPct");
-  for (const [h, v] of outer.thunder) if (v) near.thunder.set(h, true);
-  // As old as the older of the two.
-  if (outer.updateTime && (!near.updateTime || Date.parse(outer.updateTime) < Date.parse(near.updateTime))) near.updateTime = outer.updateTime;
-  return near;
-}
 async function fetchSpotGrid(spot) {
-  if (spot.outerStep == null) return walkSpotGrid(spot);
-  const p = seawardPoint(spot, spot.outerStep);
-  const [near, outer] = await Promise.all([walkSpotGrid(spot), fetchGridAt(p.lat, p.lon)]);
-  return worseOfCells(near, outer);
-}
-async function walkSpotGrid(spot) {
   // Open water (lakes, bays, sounds, ocean): nudge seaward until we hit a
   // marine cell that carries waves. Inland waters have no wave grid, so just
   // sample the point once (wind/gusts/precip/temp exist on land; waves blank).
@@ -1818,10 +1774,6 @@ export function waterProfile(spot) {
   if (/^Lake (Erie|Ontario|Huron|Michigan|Superior)$/.test(lake) || lake === "Great Lakes") return "lake";
   return "sheltered";
 }
-// The profile for hours, days, tiles and windows. A bay-rated launch that faces
-// open water (`outerStep`) takes the lake rule there: the same wind and wave
-// limits as a bay, but no wave data means no GO.
-export const hourlyProfile = (spot) => (spot.outerStep != null && waterProfile(spot) === "sheltered" ? "lake" : waterProfile(spot));
 // Ocean seas → "NO-GO" | "CAUTION" | null. Steep (short-period) seas count
 // for more: 5 ft every 7 s is a beating, 5 ft every 12 s is a long swell.
 function oceanSeaRisk(ft, periodSec) {
@@ -2107,7 +2059,7 @@ export function buildRecommendation({ buoy, alerts, wind, waves, read, hours, pr
     // Great Lakes: waves are half the call (tiles/hours show "—" here), so
     // wind alone can't make the headline GO either.
     bump("CAUTION", "Wave data is unavailable right now. On the Great Lakes, check the NWS nearshore forecast before you launch");
-  } else if ((profile === "ocean" || spot?.bar || spot?.outerStep != null) && wv == null) {
+  } else if ((profile === "ocean" || spot?.bar) && wv == null) {
     // Ocean and bar harbors: light wind says nothing about the swell (or what
     // it does on the bar), so no wave data → no GO.
     bump("CAUTION", spot?.bar
@@ -2401,7 +2353,7 @@ function summaryTile(id, s, g, nowH, za = null) {
   // verdict: this hour or the next.
   const precipPct = Math.max(g?.precipPct.get(nowH) ?? 0, g?.precipPct.get(nowH + 1) ?? 0);
   const thunder = g?.thunder.get(nowH) === true || g?.thunder.get(nowH + 1) === true;
-  let level = riskLevel(windKt, gustKt, precipPct, thunder ? "thunderstorms" : "", waveFt, periodSec, hourlyProfile(s));
+  let level = riskLevel(windKt, gustKt, precipPct, thunder ? "thunderstorms" : "", waveFt, periodSec, waterProfile(s));
   // An overdue NWS grid can't carry a GO: no call ("—") instead.
   if (level === "GO" && gridStale(g)) level = null;
   // An advisory in effect for the spot's zones now or next hour raises the
@@ -2486,7 +2438,7 @@ export async function fetchWeeks(env, ids, { landBudget } = {}) {
   // data is "—", lake gusts count), raised by the zone's active alerts.
   // An overdue grid can't put a GO day in the email (gridStale → CAUTION, as
   // on the spot page's week strip).
-  return Object.fromEntries(entries.map(([id, s], i) => [id, capStaleGo(applyAlertsToWeek(buildWeek(grids[i], hourlyProfile(s)), zoneAlertsFor(za, s), zoneAlertsOkFor(za, s), grids[i]?.tz, Date.now(), s), gridStale(grids[i]))]));
+  return Object.fromEntries(entries.map(([id, s], i) => [id, capStaleGo(applyAlertsToWeek(buildWeek(grids[i], waterProfile(s)), zoneAlertsFor(za, s), zoneAlertsOkFor(za, s), grids[i]?.tz, Date.now(), s), gridStale(grids[i]))]));
 }
 
 // The full spot-page verdict (alerts, gusts, buoy, nearshore text) for one
@@ -2533,7 +2485,7 @@ export async function fetchTodayWindows({ landBudget } = {}) {
       if (loc.date !== today || loc.hour < 6 || loc.hour > 20) { run = null; continue; }
       const windKt = round(g.windKt.get(h), 0);
       const waveFt = round(g.waveFt.get(h), 1);
-      const lvl = riskLevel(windKt, round(g.gustKt.get(h), 0), g.precipPct.get(h) ?? 0, g.thunder.get(h) ? "thunderstorms" : "", waveFt, round(g.periodSec.get(h), 0), hourlyProfile(s));
+      const lvl = riskLevel(windKt, round(g.gustKt.get(h), 0), g.precipPct.get(h) ?? 0, g.thunder.get(h) ? "thunderstorms" : "", waveFt, round(g.periodSec.get(h), 0), waterProfile(s));
       const ok = worseLevel(lvl, alertLevelBetween(spotAlerts, h * 3600e3, (h + 1) * 3600e3, s)) === "GO";
       if (!ok) { run = null; continue; }
       if (!run) { run = { fromH: loc.hour, toH: loc.hour }; } else run.toH = loc.hour;
@@ -2632,7 +2584,7 @@ export async function onRequest(context) {
   const forecastStale = forecastAgeMin != null && forecastAgeMin >= STALE_LIMITS.forecastMin;
   // Alerts in effect raise the strips too, not just the headline, so the week
   // and hourly views never show GO under an active advisory.
-  const week = capStaleGo(applyAlertsToWeek(buildWeek(grid, hourlyProfile(spot)), allAlerts, alertsOk, grid?.tz, Date.now(), spot), forecastStale);
+  const week = capStaleGo(applyAlertsToWeek(buildWeek(grid, profile), allAlerts, alertsOk, grid?.tz, Date.now(), spot), forecastStale);
   const sun = sunTimes(spot.lat, spot.lon);
   // Merge hourly wave height (NWS grid) into the NWS hourly rows, then rate
   // risk. Keyed by epoch hour, so spots outside Eastern time line up too.
@@ -2650,7 +2602,7 @@ export async function onRequest(context) {
         gustKt: round(grid?.gustKt.get(eh), 0), // NWS hourly forecast has no gusts; the grid does
       };
     }),
-    hourlyProfile(spot)
+    profile
   ), allAlerts, alertsOk, Date.now(), spot);
   const hourly = capStaleGo(hourlyRaw, forecastStale);
   const outlook = computeOutlook(hourly);
