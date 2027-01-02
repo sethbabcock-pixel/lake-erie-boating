@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
 import Takeover from "./Takeover.jsx";
+import RegionMaps from "./RegionMaps.jsx";
 import LaunchMap from "./LaunchMap.jsx";
 import { IconStar, IconPin, IconWave, IconCheck, IconAlert } from "./icons.jsx";
 import VerdictMark from "./VerdictMark.jsx";
@@ -716,6 +717,7 @@ export default function Landing({ adFree, showAds, onSelect, favorites, onCookie
         {regionPage && directory}
         {regionPage && <RegionIntro region={regionPage} />}
         {!metro && !regionPage && <RightNow summary={summary} favorites={favorites} skipId={homeIdFor(favorites)} onSelect={onSelect} />}
+        {!metro && !regionPage && <RegionMaps summary={summary} onRegion={onRegion} />}
         {signedIn && (favorites || []).length === 0 && (
           <div className="joinstrip fav-nudge">
             <span><b><IconStar filled /> Star your home port</b> and it'll be front and center here, and in your morning verdict email. Tap any port below, then hit the star.</span>

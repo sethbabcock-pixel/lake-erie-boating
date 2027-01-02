@@ -762,3 +762,15 @@ body.has-takeover .lead { position: relative; z-index: 1; }
 /* Right now rows: the reading drops to its own line when the name needs the room. */
 .rightnow-chip { flex-wrap: wrap; row-gap: 0; } .rightnow-chip .rightnow-name { flex: 1 1 auto; max-width: calc(100% - 110px); }
 .rightnow-chip .rightnow-nums { margin-left: auto; text-align: right; } .rightnow-chip .rightnow-nums b { font-size: var(--fs-base); }
+
+/* ---------- Region maps (homepage showcase) ---------- */
+.rmaps { margin-top: var(--s6); } .rmap-defs { position: absolute; }
+.rmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s5) var(--s5); margin-top: var(--s4); }
+.rmap { display: grid; align-content: start; gap: 2px; color: var(--text); text-decoration: none; }
+.rmap-maps { display: flex; gap: 2px; aspect-ratio: 16 / 10; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-sm); margin-bottom: var(--s2); }
+.rmap-maps svg { flex: 1 1 0; min-width: 0; width: 100%; height: 100%; display: block; } .rmap-maps svg + svg { border-left: 1px solid var(--border); }
+.rmap-name { font-size: var(--fs-lg); font-weight: var(--fw-bold); line-height: 1.25; } .rmap-line { font-size: var(--fs-sm); color: var(--text-muted); }
+.rmap-line b { color: var(--text); } .rmap-line b.go { color: var(--success-text); } .rmap-line b.nogo { color: var(--danger-text); }
+.rmap:hover { text-decoration: none; } .rmap:hover .rmap-maps { border-color: var(--text); } .rmap:hover .rmap-name { text-decoration: underline; text-underline-offset: 3px; }
+.rmap-all { margin-top: var(--s5); }
+@media (max-width: 720px) { .rmap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4) var(--s3); } .rmap-name { font-size: var(--fs-base); } .rmap-line { font-size: var(--fs-xs); } .rmap-all { width: 100%; } }

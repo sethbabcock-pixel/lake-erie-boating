@@ -1403,5 +1403,20 @@
       "feature:more-coast",
       "agent:marine-data-scientist"
     ]
+  },
+  {
+    "key": "region-maps-on-the-homepage",
+    "title": "Show every region as a live map on the homepage",
+    "type": "feature",
+    "priority": "P1",
+    "status": "in_progress",
+    "track": "product",
+    "owner": "frontend-engineer",
+    "summary": "Owner's ask, Jan 2, 2027: highlight the regions. Six cards, in-season coasts first, each a small live map with its GO count; the rest open on request. Uses the directory summary already loaded.",
+    "links": [
+      "feature:more-coast",
+      "agent:frontend-engineer",
+      "agent:ux-designer"
+    ]
   }
 ]
