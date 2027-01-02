@@ -176,7 +176,7 @@ export const CAMS = [
   { name: "New York Harbor · Brooklyn Navy Yard", lat: 40.7, lon: -73.97, yt: "obqnslJKrxc", lake: "New York & New Jersey Coast" },
   { name: "Holgate · Little Egg Harbor Bay", lat: 39.5, lon: -74.28, yt: "fkE4O-5qsKU", lake: "New York & New Jersey Coast" },
   // Removed 2027-01-02, gone or embedding off in the 2026-12-28 health check, confirmed 2027-01-02 (issue #39): Traverse City W Bay (its
-  // replacement fxxrpMphW8c is mostly street), Isla Verde Royal Sonesta, Waikiki Marriott, Kahala Resort. San Juan and Fajardo have no cam:
+  // replacement fxxrpMphW8c is mostly street), Isla Verde Royal Sonesta, Waikiki Marriott, Kahala Resort, Cape Porpoise (gone 2027-01-02). San Juan and Fajardo have no cam:
   // USGS Isla Verde (cmgp-coastcam.s3.us-west-2.amazonaws.com/cameras/islaverde/latest/c1_snap.jpg) shows the beach but was 29 h old; add it once it updates daily.
   // Alaska. The city restarts this stream under new video ids, so follow its channel (one stream; frame seen 2027-01-02: harbor docks).
   { name: "Valdez · South Boat Harbor (City of Valdez, rotating)", lat: 61.125, lon: -146.35, ytChannel: "UCDdKMhG5rebdT_PmpTdAm2w", lake: "Southcentral Alaska" },
@@ -201,7 +201,6 @@ export const CAMS = [
   // FIX 2026-11-09: lighthouse is not in frame (roof, rocks, open water; overlay "Cape Elizabeth"), so named for what it shows.
   { name: "Cape Elizabeth · rocky shore & Casco Bay", lat: 43.623, lon: -70.208, yt: "rArvNLNmhOo", lake: "New England Coast" },
   { name: "Scarborough Beach · Surf", lat: 43.55, lon: -70.32, yt: "-JZf3deL-Rs", lake: "New England Coast" },
-  { name: "Cape Porpoise · Outer Harbor", lat: 43.362, lon: -70.428, yt: "xROnFN6dIZQ", lake: "New England Coast" },
   { name: "Weymouth · Fore River", lat: 42.25, lon: -70.95, yt: "dtIcEq1itmU", lake: "New England Coast" },
   { name: "Nahant · Ocean House Surf & Skate", lat: 42.425, lon: -70.93, yt: "KziwCV7db9s", lake: "New England Coast" },
   { name: "Plum Island · Beach South (Newburyport)", lat: 42.79, lon: -70.81, yt: "ZPbgf9jLD4E", lake: "New England Coast" },
@@ -227,10 +226,9 @@ export const CAMS = [
   { name: "Orange Beach · Turquoise Place beach", lat: 30.27, lon: -87.6, yt: "pJqrjIuvGFE", lake: "Alabama & Mississippi Coast" },
   { name: "Perdido Key · Gulf beach (ENCO)", lat: 30.28, lon: -87.44, yt: "Qoouv_9QG5Q", lake: "Alabama & Mississippi Coast" },
   { name: "D'Iberville · Back Bay of Biloxi (FOX10)", lat: 30.43, lon: -88.89, yt: "fYsEy6RFskY", lake: "Alabama & Mississippi Coast" },
+  // Port Aransas ship channel (ipcamlive "farley", Port Aransas Museum) was offline 2027-01-02; re-check before adding.
   // Restarts under a new video id most days, so follow the channel (frames seen 2027-01-02: surf and the Packery Channel jetty).
   { name: "Corpus Christi · Packery Channel surf cam", lat: 27.6, lon: -97.2, ytChannel: "UCrxFWEsUjk4f5YPfmahOs8Q", lake: "Louisiana & Texas Coast" },
-  // Port Aransas Museum's cam, also listed on portaransas.org/plan/webcam. Added on the operator's label ("view the channel"); position approximate.
-  { name: "Port Aransas · Ship Channel (Port Aransas Museum)", lat: 27.84, lon: -97.07, ipcamlive: "farley", lake: "Louisiana & Texas Coast" },
   { name: "South Padre · Courtyard beach cam", lat: 26.1, lon: -97.17, yt: "dzylsC0KcOE", lake: "Louisiana & Texas Coast" },
   // FIX 2026-11-09: operator title "South Padre Surf Cam 4K Isla Blanca Beach Park" (South Padre Surf Company); thumbnail is a logo, so label-only.
   { name: "South Padre · Isla Blanca (South Padre Surf Co)", lat: 26.07, lon: -97.16, yt: "0FaRaPPTS8M", lake: "Louisiana & Texas Coast" },
