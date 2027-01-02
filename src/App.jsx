@@ -416,7 +416,7 @@ function NearbyPorts({ lake, current, from, onSelect, sum, level, promoted }) {
   const better = order[level] != null && near.some((s) => (order[s.level] ?? 3) < order[level]);
   return (
     <section className={`card nearby${promoted ? " nearby-promoted" : ""}`}>
-      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (near.some((s) => s.level) ? "none calmer right now" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
+      <div className="card-head"><h2>Nearby on {lake}</h2><span className="legend">{promoted && order[level] != null && !better ? (near.every((s) => s.level) ? "none calmer right now" : near.some((s) => s.level) ? "some have no current call" : "no current calls nearby") : "calmer launch? tap to switch"}</span></div>
       <div className="nearby-row">
         {near.map((s) => (
           <button key={s.id} className="nearby-chip" onClick={() => onSelect(s.id)}>

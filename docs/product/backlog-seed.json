@@ -1625,7 +1625,7 @@
     "status": "todo",
     "track": "safety",
     "owner": "backend-engineer",
-    "summary": "From the launch summary review. A built page stores the land forecast office for its point, or CLE if that lookup fails, which may not write the marine text for its zone. Its tile then never shows GO. Store the zone's own office, refuse the build when the lookup fails, and check existing pages.",
+    "summary": "From the launch summary review. A built page stores the land forecast office for its point, or CLE if that lookup fails, which may not write the marine text for its zone. If that office has no marine text, the tile never shows GO. If its text lacks the zone, the tile can show GO without the official wave minimum, which is the riskier case. Store the zone's own office, refuse the build when the lookup fails, and check existing pages.",
     "links": [
       "area:spots",
       "feature:more-coast",

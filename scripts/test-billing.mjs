@@ -2357,6 +2357,11 @@ async function run() {
     eq("tiles: gale starting next hour → NO-GO", (await fetchSummary(env)).spots.find((x) => x.id === "sandusky")?.level, "NO-GO");
     zoneAlertSpan = { onsetH: 4, endsH: 12 };
     eq("tiles: gale starting in 4 h → CAUTION, not GO", (await fetchSummary(env)).spots.find((x) => x.id === "sandusky")?.level, "CAUTION");
+    textFails = () => 404;
+    const noText = (await fetchSummary(env)).spots;
+    eq("tiles: marine text missing, gale starting in 4 h → CAUTION, not hidden", noText.find((x) => x.id === "sandusky")?.level, "CAUTION");
+    eq("tiles: marine text missing, no advisory → no call", noText.find((x) => x.id === "erie")?.level, null);
+    textFails = () => null;
     zoneAlertSpan = { onsetH: 9, endsH: 12 };
     eq("tiles: gale starting in 9 h → tile follows the weather (GO)", (await fetchSummary(env)).spots.find((x) => x.id === "sandusky")?.level, "GO");
     zoneAlertSpan = { onsetH: -6, endsH: -1 };
@@ -2875,6 +2880,8 @@ async function run() {
   {
     const { SPOTS, spotFacts } = await import("../functions/marine/conditions.js");
     const { seoForPath } = await import("../functions/seo.js");
+    const partial = { spots: [{ id: "sandusky", name: "Sandusky", lake: "Lake Erie", level: null, windKt: 5 }, { id: "marquette", name: "Marquette", lake: "Lake Superior", level: "GO" }] };
+    check("seo: a launch with no call stays listed as no data", ["/", "/greatlakes"].every((p) => /\/spot\/sandusky"[^>]*>Sandusky<\/a>: <strong>no data/.test(seoForPath(p, partial).bodyHtml)));
     const fc = { source: "forecast" };
     const off = spotFacts(SPOTS.duluth, { buoy: null, wind: fc, waves: fc }).liveData;
     check("facts: pulled buoy (Duluth 45027) → not live, listed offline", off.checked && off.live === null && off.offline.join() === "45027", JSON.stringify(off));

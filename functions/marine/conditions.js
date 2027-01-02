@@ -2362,7 +2362,8 @@ function summaryTile(id, s, g, nowH, za, textOk) {
   // An overdue NWS grid can't carry a GO, nor can a grid without the zone's
   // official text, whose seas may be higher: no call ("—") instead. Not CAUTION,
   // which the GO alert email would read as improving once the text is back.
-  if (level === "GO" && (gridStale(g) || !textOk)) level = null;
+  const withheld = level === "GO" && (gridStale(g) || !textOk);
+  if (withheld) level = null;
   // An advisory in effect for the spot's zones now or next hour raises the
   // tile to its level (bar/inlet rule included); one starting within the
   // next few hours (a trip launched now is still out when it begins) leaves
@@ -2370,7 +2371,7 @@ function summaryTile(id, s, g, nowH, za, textOk) {
   if (za) {
     const zoneAlerts = zoneAlertsFor(za, s);
     level = worseLevel(level, alertLevelBetween(zoneAlerts, nowH * 3600e3, (nowH + 2) * 3600e3, s));
-    if (level === "GO" && alertLevelBetween(zoneAlerts, nowH * 3600e3, (nowH + TILE_ALERT_LOOKAHEAD_H) * 3600e3, s)) level = "CAUTION";
+    if ((level === "GO" || (withheld && !level)) && alertLevelBetween(zoneAlerts, nowH * 3600e3, (nowH + TILE_ALERT_LOOKAHEAD_H) * 3600e3, s)) level = "CAUTION";
     if (!zoneAlertsOkFor(za, s) && level === "GO") level = "CAUTION";
   }
   // lat/lon travel with each spot so the homepage can find the nearest launch

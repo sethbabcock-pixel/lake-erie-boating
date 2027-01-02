@@ -203,7 +203,9 @@ const regionSpots = (region, limit = 14) =>
 export function seoForPath(pathname, live = null) {
   // Only tiles with a verdict count as live data; during an NOAA outage every
   // tile comes back empty and the pages fall back to their static launch lists.
-  const tiles = ((live && live.spots) || []).filter((t) => t && t.level);
+  // Otherwise launches without a call stay listed, as "no data".
+  const all = ((live && live.spots) || []).filter(Boolean);
+  const tiles = all.filter((t) => t.level);
   const asOf = live && live.updatedAt ? ` as of ${fmtET(live.updatedAt)}` : "";
   if (pathname === "/" || pathname === "") {
     const description = "A clear GO / CAUTION / NO-GO call for boating on the Great Lakes and the US coasts: Florida, the Gulf, the Carolinas, California, the Pacific Northwest, Oregon, the Northeast, Alaska, Hawaii and Puerto Rico. Built from live NOAA wind, waves, swell, marine warnings, an hour-by-hour timeline, maps and webcams.";
@@ -217,7 +219,7 @@ export function seoForPath(pathname, live = null) {
         lede: `${description} Every launch gets its own page with the verdict, the numbers behind it, how the wind direction plays at that shore, and an hour-by-hour timeline.`,
         sections: [...(tiles.length
           ? [{ h2: `Today's verdicts${asOf}`, html: `<p style="margin:0">${esc(tally(tiles))} across ${tiles.length} launches.</p>` },
-             ...lakeSections(tiles, seasonalRegions().flatMap((r) => r.lakes))]
+             ...lakeSections(all, seasonalRegions().flatMap((r) => r.lakes))]
           : [{ h2: "Launches", html: `<p style="margin:0">${Object.entries(SPOTS).map(([id, s]) => link(`/spot/${id}`, s.name)).join(" · ")}</p>` }]), { h2: "Learn the water", html:
           `<p style="margin:0">Plain-English guides to reading the conditions behind every verdict: ${[
             ["/guides/boating-the-coast", "Boating the coast"],
@@ -246,7 +248,7 @@ export function seoForPath(pathname, live = null) {
         sections: [
           { h2: "Read before you go", html: `<p style="margin:0">${regionGuides(region).map((g) => link(g.href, g.text)).join(" · ")}</p>` },
           ...(tiles.length
-            ? lakeSections(tiles, region.lakes || [])
+            ? lakeSections(all, region.lakes || [])
             : [{ h2: "Launches", html: `<p style="margin:0">${regionSpots(region, 99).map((x) => link(x.href, x.text)).join(" · ")}</p>` }]),
           // Editorial intro: the unique, non-templated part of a region page.
           REGION_INTROS[region.slug] && { h2: REGION_INTROS[region.slug].heading, html:
