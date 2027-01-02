@@ -2359,10 +2359,10 @@ function summaryTile(id, s, g, nowH, za, textOk) {
   const precipPct = Math.max(g?.precipPct.get(nowH) ?? 0, g?.precipPct.get(nowH + 1) ?? 0);
   const thunder = g?.thunder.get(nowH) === true || g?.thunder.get(nowH + 1) === true;
   let level = riskLevel(windKt, gustKt, precipPct, thunder ? "thunderstorms" : "", waveFt, periodSec, waterProfile(s));
-  // An overdue NWS grid can't carry a GO: no call ("—") instead.
-  if (level === "GO" && gridStale(g)) level = null;
-  // The official text didn't load, so its seas may be higher than the grid's.
-  if (level === "GO" && !textOk) level = "CAUTION";
+  // An overdue NWS grid can't carry a GO, nor can a grid without the zone's
+  // official text, whose seas may be higher: no call ("—") instead. Not CAUTION,
+  // which the GO alert email would read as improving once the text is back.
+  if (level === "GO" && (gridStale(g) || !textOk)) level = null;
   // An advisory in effect for the spot's zones now or next hour raises the
   // tile to its level (bar/inlet rule included); one starting within the
   // next few hours (a trip launched now is still out when it begins) leaves

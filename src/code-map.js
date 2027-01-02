@@ -250,7 +250,7 @@ export const STORES = [
   ["pv", "analytics", false, "Page views by day"],
   ["uv", "analytics", false, "Visitors by day"],
   ["csp", "infra", true, "Browser security reports, with page addresses"],
-  ["ops", "infra", false, "Cron heartbeat and last Worker error"],
+  ["ops", "infra", false, "Cron heartbeat, last Worker error and last summary error"],
   ["indexnow", "seo", false, "Last search-engine ping"],
 ].map(([id, area, personal, desc]) => ({ id, area, personal, desc }));
 

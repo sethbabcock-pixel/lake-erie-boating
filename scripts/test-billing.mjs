@@ -1950,7 +1950,7 @@ async function run() {
       const fine = await levels();
       textFails = (o) => (o === "CLE" ? 404 : null);
       const out = await levels();
-      check("marine text missing: GO becomes CAUTION there only", fine.sandusky === "GO" && out.sandusky === "CAUTION" && Object.keys(fine).filter((k) => fine[k] !== out[k]).every((k) => (SPOTS48[k].office || "CLE") === "CLE"), JSON.stringify([fine.sandusky, out.sandusky]));
+      check("marine text missing: GO becomes no call, there only", fine.sandusky === "GO" && out.sandusky === null && Object.keys(fine).filter((k) => fine[k] !== out[k]).every((k) => (SPOTS48[k].office || "CLE") === "CLE"), JSON.stringify([fine.sandusky, out.sandusky]));
       let hits = 0; textFails = (o) => (o === "CLE" && hits++ === 0 ? 503 : null);
       eq("marine text: a one-off 503 is retried", (await levels()).sandusky, "GO"); textFails = () => null;
       edge.clear(); await run(REFRESH, "2026-07-11T10:45:00Z");
@@ -2053,6 +2053,13 @@ async function run() {
     await seedUser(env4, "go@example.com", { adFree: true, favorites: ["sandusky"], prefs: { goAlerts: true } });
     eq("go alerts: stale level from yesterday → no GO email", (await runScheduled(env4, 14)).goAlerts, 0);
     // First run of the window only records (an overnight change isn't an alert).
+    // GO, then an hour without the marine text, then GO again: nothing improved.
+    const env6 = { USERS: makeKV(), BREVO_API_KEY: "brevo_x" };
+    await seedUser(env6, "go@example.com", { adFree: true, favorites: ["sandusky"], prefs: { goAlerts: true } });
+    await runScheduled(env6, 12);
+    check("go alerts: a calm port is remembered as GO", String(await env6.USERS.get("lvl:sandusky")).startsWith("GO|"));
+    textFails = () => 404; await runScheduled(env6, 13); textFails = () => null;
+    eq("go alerts: marine text back after a gap → no false GO email", (await runScheduled(env6, 14)).goAlerts, 0);
     const env2 = { USERS: makeKV({ "lvl:sandusky": "NO-GO" }), BREVO_API_KEY: "brevo_x" };
     await seedUser(env2, "go@example.com", { adFree: true, favorites: ["sandusky"], prefs: { goAlerts: true } });
     eq("go alerts: first window run doesn't fire", (await runScheduled(env2, 9)).goAlerts, 0);

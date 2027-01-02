@@ -1544,7 +1544,7 @@
     "type": "bug",
     "priority": "P1",
     "owner": "marine-data-scientist",
-    "summary": "Launch tiles already stop at CAUTION when the zone's official text is missing. Spot pages, week strips, best windows and the weekend email still lose the wave minimum and can read GO on grid waves alone. Hold them at CAUTION at best.",
+    "summary": "Launch tiles already show no call instead of GO when the zone's official text is missing. Spot pages, week strips, best windows and the weekend email still lose the wave minimum and can read GO on grid waves alone. Hold them below GO too, also when the text loads but has no forecast for the launch's zone.",
     "links": [
       "area:verdicts",
       "source:nws",
@@ -1615,6 +1615,22 @@
       "feature:more-coast",
       "agent:marine-data-scientist",
       "agent:backend-engineer"
+    ]
+  },
+  {
+    "key": "built-pages-use-the-right-text-office",
+    "title": "Give built pages the office that forecasts their marine zone",
+    "type": "bug",
+    "priority": "P2",
+    "status": "todo",
+    "track": "safety",
+    "owner": "backend-engineer",
+    "summary": "From the launch summary review. A built page stores the land forecast office for its point, or CLE if that lookup fails, which may not write the marine text for its zone. Its tile then never shows GO. Store the zone's own office, refuse the build when the lookup fails, and check existing pages.",
+    "links": [
+      "area:spots",
+      "feature:more-coast",
+      "agent:backend-engineer",
+      "agent:marine-data-scientist"
     ]
   }
 ]
