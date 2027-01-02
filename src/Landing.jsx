@@ -499,7 +499,7 @@ function MyPorts({ summary, favorites, onSelect }) {
 // A launch card with distance + drive time, and (signed in) a comfort flag.
 function NearCard({ s, mi, prefs, onSelect }) {
   const fit = comfortFlag(prefs, s);
-  const flag = s.level || fit?.state === "over" ? fit : null; // no "within your limits" on a withheld call
+  const flag = !s.level && fit?.state === "ok" ? null : fit; // no "within your limits" on a withheld call
   return (
     <button className="loc-card" onClick={() => onSelect(s.id)}>
       <div className="loc-card-top"><StatusChip level={s.level} /><span className="loc-name">{s.name}</span></div>
